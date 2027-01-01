@@ -32,7 +32,7 @@ pub fn makers() -> Room {
     let looks = makers_looks()
     let paints = makers_paints()
     let day = Daylight { sun: v3(-0.46, 0.60, 0.66).norm(), sunlight: v3(2.9, 2.65, 2.3), skylight: v3(0.60, 0.64, 0.78), lamps: k.lamps.clone() }
-    let tint = Tint { shade: v3(0.28, 0.30, 0.16), deep: v3(0.38, 0.40, 0.22), sun: v3(0.0, 0.03, 0.10), rich: 1.1, lamp: 0.5 }
+    let tint = Tint { lamp: 0.5 }
     Room { kit: k, looks, paints, day, hand: Hand {}, tint, left: 19.0, right: 19.0, top: 26.5, bottom: 14.0 }
 }
 

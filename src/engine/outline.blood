@@ -245,7 +245,7 @@ pub fn edges(spots: [Spot], fr: Frame) -> Vec<Edge> needs { std.tasks.Tasks } {
     out
 }
 
-pub fn outline(list: Vec<Edge>, spots: [Spot], tone: [f32], looks: [Look], fr: Frame) -> Drawing {
+pub fn outline(list: Vec<Edge>, spots: [Spot], tone: [f32], looks: [Look], paints: [V3], fr: Frame) -> Drawing {
     let out = Drawing.new()
     let d = dice(4242)
     let dabs: Vec<Dab> = []
@@ -294,7 +294,7 @@ pub fn outline(list: Vec<Edge>, spots: [Spot], tone: [f32], looks: [Look], fr: F
                     if c.deep >= 0.0 && (near.deep < 0.0 || c.deep < near.deep) { near = c }
                 }
                 let lk = looks[near.look.to_u64()]
-                let own: u32 = if k == 1 || !lk.lined { ink_of(lk, near.dye) } else { lk.edge }
+                let own: u32 = if k == 1 || !lk.lined { ink_of(lk, paints, near.dye) } else { lk.edge }
                 if dabs.len() == 0 { ink = own }
                 strange = if own == ink { 0 } else { strange + 1 }
                 if strange == 2 {

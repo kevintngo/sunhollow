@@ -11,6 +11,5 @@ pub fn hillside() -> Room {
     k.hillside_dress()
     k.at = b
     let day = Daylight { sun: v3(-0.12, 0.68, 0.72).norm(), sunlight: v3(3.0, 2.7, 2.3), skylight: v3(0.60, 0.60, 0.78), lamps: k.lamps.clone() }
-    let tint = Tint { shade: v3(0.28, 0.32, 0.14), deep: v3(0.38, 0.42, 0.20), sun: v3(0.0, 0.03, 0.10), rich: 1.08 }
-    Room { kit: k, looks: hillside_looks(), paints: hillside_paints(), day, hand: Hand {}, tint, left: 19.0, right: 19.0, top: 28.0, bottom: 14.5 }
+    Room { kit: k, looks: hillside_looks(), paints: hillside_paints(), day, hand: Hand {}, tint: Tint {}, left: 19.0, right: 19.0, top: 28.0, bottom: 14.5 }
 }

@@ -30,8 +30,8 @@ export const shots = [
   near('grove', 4.5, 3, 9, 20),
   near('makers', 0.5, 8.5, 11, 0),
 
-  whole('savanna', 10, { y: 6, half: 19.5 }),
-  near('savanna', -6, 2, 7, 10),
+  whole('farm', 20, { y: 5, half: 19.5 }),
+  near('sakura', -3, 5, 12, 20),
   near('altiplano', -1, 5, 13, 0),
   near('oasis', -1, 6.5, 12.5, 20),
   near('geyser', -1, 10, 13, 62),

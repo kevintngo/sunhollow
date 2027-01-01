@@ -20,6 +20,6 @@ pub fn gorge() -> Room {
     let looks = gorge_looks()
     let paints = gorge_paints()
     let day = Daylight { sun: v3(-0.55, 0.55, 0.62).norm(), sunlight: v3(3.0, 2.5, 2.0), skylight: v3(0.56, 0.56, 0.78), lamps: k.lamps.clone() }
-    let tint = Tint { shade: v3(0.26, 0.32, 0.16), deep: v3(0.36, 0.42, 0.22), sun: v3(0.0, 0.05, 0.14), rich: 1.1, shallow: v3(0.50, 0.88, 0.88) }
-    Room { kit: k, looks, paints, day, hand: Hand { cross: hard(P_PLUM) }, tint, left: 19.0, right: 19.0, top: 28.0, bottom: 14.0 }
+    let tint = Tint { shallow: v3(0.50, 0.88, 0.88) }
+    Room { kit: k, looks, paints, day, hand: Hand {}, tint, left: 19.0, right: 19.0, top: 28.0, bottom: 14.0 }
 }

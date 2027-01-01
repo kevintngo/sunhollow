@@ -8,7 +8,6 @@ pub fn stage_of(name: str) -> Stage needs { std.tasks.Tasks } {
         "lido" => lido_folk()
         "hillside" => hillside_folk()
         "dyeworks" => dyeworks_folk()
-        "savanna" => savanna_folk()
         "caldera" => caldera_folk()
         "carnival" => carnival_folk()
         "grove" => grove_folk()
@@ -41,7 +40,6 @@ fn Kit.room_spun(mut k: Kit, m: Mover, t: f32) {
         13 => k.vineyard_spun(m, t)
         14 => k.lido_spun(m, t)
         15 => k.geyser_spun(m, t)
-        16 => k.savanna_spun(m, t)
         17 => k.carnival_spun(m, t)
         _ => {}
     }

@@ -2,7 +2,7 @@ namespace city
 
 @derive(Copy, std.Eq)
 pub enum Act {
-    Stand, Listen, Chat, Wave, Clap, Point, Sing, Fan
+    Stand, Listen, Chat, Wave, Clap, Point, Fan
     Stroll, Dash
     Sit, Talk, Cheer, Ponder
     Violin, Flute, Lute, Drum
@@ -68,12 +68,6 @@ pub fn pose_of(d: Doing, t: f32, b: Body) -> Pose {
             stand(t, d.side).lean(v3(-0.18 * up, 0.0, 0.0), v3(-0.12 * up, -0.10 * up, 0.0)).arms(
                 arm_so(0.165, 0.985, 0.020, v3(-0.5, -0.3, 0.6), v3(0.0, 0.2, 1.0), 2),
                 arm_so(mix(-0.20, -0.36, up), mix(1.00, 1.56, up) + 0.015 * w2, mix(0.24, 0.40, up), v3(-0.35, 0.35 * up, 0.85), v3(0.3, -0.9, 0.0), 2))
-        }
-        .Sing => {
-            let q = stand(t, d.side)
-            Pose { chest: v3(0.10 * w, -0.05 - 0.02 * w2, 0.03 * w), head: v3(0.10 * w, -0.16 - 0.04 * w2, 0.0), ..q.arms(
-                arm_so(0.36 + 0.05 * w, 1.24 + 0.09 * heave(t), 0.26, v3(0.45, 0.30, 0.8), v3(-0.2, 0.9, 0.3), 0),
-                arm_so(-0.05 - 0.22 * heave(t), 1.22 + 0.04 * w, 0.20 + 0.06 * heave(t), v3(0.5, 0.30, 0.6), v3(0.0, 0.4, -0.9), 0)) }
         }
         .Fan => {
             let q = sin(t * TAU * 4.0)

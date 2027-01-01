@@ -6,13 +6,10 @@ fn soak(c: V3) -> V3 { v3(-std.f32.ln(max(c.x, 0.02)), -std.f32.ln(max(c.y, 0.02
 
 @derive(Copy)
 pub struct Tint {
-    pub shade: V3 = V3 { x: 0.36, y: 0.30, z: 0.12 }
-    pub deep: V3 = V3 { x: 0.44, y: 0.40, z: 0.20 }
-    pub sun: V3 = V3 { x: 0.0, y: 0.025, z: 0.10 }
-    pub own: f32 = 1.08
+    pub shade: V3 = V3 { x: 0.34, y: 0.36, z: 0.13 }
+    pub deep: V3 = V3 { x: 0.46, y: 0.50, z: 0.22 }
     pub lamp: f32 = 0.75
-    pub rich: f32 = 0.96
-    pub deepen: f32 = 1.0
+    pub rich: f32 = 0.92
     pub dusk: V3 = V3 {}
     pub lift: f32 = 1.0
     pub halo: f32 = 0.0
@@ -30,6 +27,7 @@ pub struct Tint {
     pub stayers: f32 = 1.0
     pub anyhue: bool = false
     pub snug: bool = false
+    pub scheme: u32 = 0
 }
 
 fn is_night(tint: Tint) -> bool { tint.dusk.x + tint.dusk.y + tint.dusk.z > 0.0 }
@@ -105,30 +103,22 @@ fn ice_gleam(k: f32, x: f32, y: f32) -> f32 {
 }
 
 pub fn shaded(own: V3, half: f32, deep: f32, lk: Look, tint: Tint) -> V3 {
-    let base = own.mul(tint.own * (0.74 + (0.24 * sat(half) + 0.26 * sat(deep)) * tint.deepen))
+    let base = own.mul(0.68 + 0.26 * sat(half) + 0.30 * sat(deep))
     let dusk = tint.shade.mul(half).add(tint.deep.mul(deep))
     if lk.cool.x + lk.cool.y + lk.cool.z > 0.0 { dusk = lk.cool.mul(half * 0.95 + 1.25 * deep) }
-    if lk.ember.y > 0.0 { dusk = dusk.lerp(lk.ember.mul(half + 1.35 * deep), step(0.25, 0.9, own.y - own.x)) }
-    base.add(dusk).add(tint.sun.mul((1.0 - sat(half)) * lk.sunny))
+    let heat = step(0.2, 1.1, max(own.y, own.z) - own.x)
+    if heat > 0.0 {
+        let mean = (dusk.x + dusk.y + dusk.z) / 3.0
+        let self_ = own.mul(1.8 / (own.x + own.y + own.z)).add(v3(0.2, 0.46, 0.54))
+        dusk = dusk.lerp(self_.mul(mean), heat * 0.7)
+    }
+    base.add(dusk)
 }
 
 @inline
 fn calm(d: V3, rich: f32) -> V3 {
     let grey = d.x * 0.36 + d.y * 0.42 + d.z * 0.22
     v3(mix(grey, d.x, rich), mix(grey, d.y, rich), mix(grey, d.z, rich))
-}
-
-pub const FULLER: f32 = 0.7
-
-pub fn fuller(d: V3) -> V3 {
-    let g = v3(max(d.x, 0.0), max(d.y, 0.0), max(d.z, 0.0))
-    let lo = min(g.x, min(g.y, g.z))
-    let c = max(g.x, max(g.y, g.z)) - lo
-    if c <= 0.04 { return d }
-    let on = step(0.04, 0.18, c)
-    let gain = 1.0 + FULLER * (0.2 + 0.8 * (1.0 - step(0.3, 1.8, c))) * on
-    let grey = lo * (1.0 - 0.3 * FULLER * on * (1.0 - step(0.1, 0.6, lo)))
-    v3(grey + (g.x - lo) * gain, grey + (g.y - lo) * gain, grey + (g.z - lo) * gain)
 }
 
 @derive(Copy)
@@ -224,6 +214,7 @@ pub fn lay_wash(spots: [Spot], glows: [Glow], looks: [Look], paints: [V3], day: 
             let mx = (f(x) - fr.cx) / fr.ppm
             let my = (fr.cy - f(y)) / fr.ppm
             let own = soak(if by_hand { graded_color(lk, paints, s.grain, mx, my) } else if lk.lay == Lay.Meadow && s.dye == 0 { meadow_color(lk, paints, s.grain) } else { color_of(lk, paints, s.dye, s.piece) })
+            if lk.hush < 1.0 { own = calm(own, lk.hush) }
             let mark = (if lk.lay == Lay.Meadow { hash2(s.look, 5) } else { hash3(s.part, s.piece, s.look) }) | 1
             if by_hand && lk.glow > 0.0 { run[i] = Bed { light: 9.0, hue: V3 {}, own, key: mark, look: s.look }; continue }
             if lk.glow > 0.0 { run[i] = Bed { light: 9.0, hue: V3 {}, own: own.mul(1.0 + sway(hash(s.piece + 9)) * 0.45), key: mark, look: s.look }; continue }

@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 
-islands="commons courts tulip lido hillside dyeworks savanna caldera carnival grove altiplano makers oasis geyser vineyard farm gorge sakura"
+islands="commons courts tulip lido hillside dyeworks caldera carnival grove altiplano makers oasis geyser vineyard farm gorge sakura"
 blood=$(command -v blood || echo "$HOME/.blood/bin/blood")
 [ -d "$HOME/Documents/tools/blood" ] && export BLOOD_PKG_OFFICIAL_REPO="${BLOOD_PKG_OFFICIAL_REPO:-$HOME/Documents/tools/blood}"
 [ -x .tools/lld/bin/clang ] && export BLOOD_CC="${BLOOD_CC:-$PWD/.tools/lld/bin/clang}"
@@ -32,18 +32,17 @@ picture() {
         lido) name=04-high-dive-lido moment=20 ;;
         hillside) name=05-marigold-hill moment=40 ;;
         dyeworks) name=06-indigo-vats moment=20 ;;
-        savanna) name=07-baobab-reach moment=40 ;;
-        caldera) name=08-cobalt-steps moment=40 ;;
-        carnival) name=09-solstice-fair moment=40 ;;
-        grove) name=10-mango-hollow moment=40 ;;
-        altiplano) name=11-crimson-heights moment=20 ;;
-        makers) name=12-mustard-works moment=40 ;;
-        oasis) name=13-sunwell-oasis moment=40 ;;
-        geyser) name=14-cinder-springs moment=10 ;;
-        vineyard) name=15-vintage-terraces moment=40 ;;
-        farm) name=16-kite-meadow-farm moment=40 ;;
-        gorge) name=17-emberfall-gorge moment=40 ;;
-        sakura) name=18-blossom-vale moment=40 ;;
+        caldera) name=07-cobalt-steps moment=40 ;;
+        carnival) name=08-solstice-fair moment=40 ;;
+        grove) name=09-mango-hollow moment=40 ;;
+        altiplano) name=10-crimson-heights moment=20 ;;
+        makers) name=11-mustard-works moment=40 ;;
+        oasis) name=12-sunwell-oasis moment=40 ;;
+        geyser) name=13-cinder-springs moment=10 ;;
+        vineyard) name=14-vintage-terraces moment=40 ;;
+        farm) name=15-kite-meadow-farm moment=40 ;;
+        gorge) name=16-emberfall-gorge moment=40 ;;
+        sakura) name=17-blossom-vale moment=40 ;;
         *) echo "No island called $1" >&2; return 1 ;;
     esac
     "$bake" "$1" "pictures/$name.png,pictures/for-x/$name.jpg" 90 1.0 $moment 4096

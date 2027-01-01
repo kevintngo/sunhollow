@@ -1,0 +1,280 @@
+namespace city
+
+@derive(Copy)
+struct Pigment { hue: f32, chroma: f32, home: f32, drift: f32, pull: f32, ink: u32 }
+
+@derive(Copy)
+struct Band { from: f32 = 0.0, to: f32 = 0.0, pigment: u32, strong: f32 = 1.0, gate: f32 = -1.0, span: f32 = 0.06, least: f32 = 0.72, lift: f32 = 0.0, turn: f32 = 0.0 }
+
+struct Swap { which: Vec<u32>, look: bool = false, to: Band }
+
+@derive(Copy)
+struct Glaze { shade: V3, deep: V3 }
+
+struct Scheme {
+    bands: Vec<Band> = []
+    swaps: Vec<Swap> = []
+    earth: f32 = 0.045
+    hush: f32 = 1.0
+    lift: f32 = 0.04
+    weight: f32 = 1.0
+    glaze: Glaze = Glaze { shade: V3 { x: 0.34, y: 0.36, z: 0.13 }, deep: V3 { x: 0.46, y: 0.50, z: 0.22 } }
+    cross: u32 = 8
+}
+
+const BARE: u32 = 99
+const UNSET: u32 = 100
+const STONE_TONE: u32 = 98
+const SEEN_DEPTH: f32 = 0.76
+const SEEN_RICH: f32 = 0.92
+
+fn cube_root(x: f32) -> f32 { power(x, 1.0 / 3.0) }
+
+fn to_oklab(c: V3) -> V3 {
+    let l = cube_root(0.4122214708 * c.x + 0.5363325363 * c.y + 0.0514459929 * c.z)
+    let m = cube_root(0.2119034982 * c.x + 0.6806995451 * c.y + 0.1073969566 * c.z)
+    let s = cube_root(0.0883024619 * c.x + 0.2817188376 * c.y + 0.6299787005 * c.z)
+    v3(0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+}
+
+fn from_oklab(o: V3) -> V3 {
+    let l0 = o.x + 0.3963377774 * o.y + 0.2158037573 * o.z
+    let m0 = o.x - 0.1055613458 * o.y - 0.0638541728 * o.z
+    let s0 = o.x - 0.0894841775 * o.y - 1.2914855480 * o.z
+    let l = l0 * l0 * l0
+    let m = m0 * m0 * m0
+    let s = s0 * s0 * s0
+    v3(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+}
+
+fn chroma_of(o: V3) -> f32 { sqrt(o.y * o.y + o.z * o.z) }
+
+fn hue_of(o: V3) -> f32 {
+    let h = std.f32.atan2(o.z, o.y) * 180.0 / PI
+    if h < 0.0 { h + 360.0 } else { h }
+}
+
+fn hue_gap(a: f32, b: f32) -> f32 {
+    let d = b - a
+    d - 360.0 * std.f32.floor((d + 180.0) / 360.0)
+}
+
+fn lch(l: f32, c: f32, h: f32) -> V3 { v3(l, c * cos(h * PI / 180.0), c * sin(h * PI / 180.0)) }
+fn in_gamut(c: V3) -> bool { min(c.x, min(c.y, c.z)) >= -0.0005 && max(c.x, max(c.y, c.z)) <= 1.0005 }
+
+fn fitted(o: V3) -> V3 {
+    let l = min(max(o.x, 0.05), 1.0)
+    let c = from_oklab(v3(l, o.y, o.z))
+    if !in_gamut(c) {
+        let lo: f32 = 0.0
+        let hi: f32 = 1.0
+        for _ in 0..14 {
+            let k = (lo + hi) * 0.5
+            if in_gamut(from_oklab(v3(l, o.y * k, o.z * k))) { lo = k } else { hi = k }
+        }
+        c = from_oklab(v3(l, o.y * lo, o.z * lo))
+    }
+    v3(sat(c.x), sat(c.y), sat(c.z))
+}
+
+fn on_paper(c: V3) -> V3 {
+    let d = calm(soak(c).mul(SEEN_DEPTH), SEEN_RICH)
+    to_oklab(v3(PAPER.x * std.f32.exp(-d.x), PAPER.y * std.f32.exp(-d.y), PAPER.z * std.f32.exp(-d.z)))
+}
+
+fn depth_for(o: V3) -> V3 {
+    let c = from_oklab(o)
+    if c.x <= 0.0 || c.y <= 0.0 || c.z <= 0.0 { return v3(-1.0, -1.0, -1.0) }
+    calm(v3(-std.f32.ln(c.x / PAPER.x), -std.f32.ln(c.y / PAPER.y), -std.f32.ln(c.z / PAPER.z)), 1.0 / SEEN_RICH).mul(1.0 / SEEN_DEPTH)
+}
+
+fn paintable(d: V3) -> bool { min(d.x, min(d.y, d.z)) >= -0.002 && max(d.x, max(d.y, d.z)) <= 3.9 }
+
+fn paint_for(o: V3) -> V3 {
+    let l = min(max(o.x, 0.3), 0.927)
+    let anchor = to_oklab(PAPER).mul(l / 0.9277)
+    let a = v3(l, anchor.y * 0.5, anchor.z * 0.5)
+    let t = v3(l, o.y, o.z)
+    let d = depth_for(t)
+    if !paintable(d) {
+        let lo: f32 = 0.0
+        let hi: f32 = 1.0
+        for _ in 0..14 {
+            let k = (lo + hi) * 0.5
+            if paintable(depth_for(a.lerp(t, k))) { lo = k } else { hi = k }
+        }
+        d = depth_for(a.lerp(t, lo))
+    }
+    v3(std.f32.exp(-max(d.x, 0.0)), std.f32.exp(-max(d.y, 0.0)), std.f32.exp(-max(d.z, 0.0)))
+}
+
+fn Pigment.at(p: Pigment, l: f32, strong: f32, turn: f32) -> V3 {
+    let off = min(max(l - p.home, -0.18), 0.18)
+    let fade = 1.0 - 0.3 * sat(abs(l - p.home) / 0.2 - 0.4)
+    lch(l, p.chroma * strong * fade, p.hue + p.drift * off + turn)
+}
+
+fn Pigment.settle(p: Pigment, l: f32, strong: f32, turn: f32) -> V3 {
+    let at = l
+    for _ in 0..6 {
+        let o = p.at(at, strong, turn)
+        if paintable(depth_for(v3(o.x, o.y * 0.85, o.z * 0.85))) { break }
+        at = mix(at, p.home, 0.2)
+    }
+    p.at(at, strong, turn)
+}
+
+fn Band.offset(b: Band, h: f32) -> f32 { if h < b.from { h - b.from + 360.0 } else { h - b.from } }
+
+fn Scheme.band(s: Scheme, h: f32) -> Band {
+    for b in s.bands { if b.offset(h) < b.to - b.from { return b } }
+    Band { pigment: BARE }
+}
+
+fn Scheme.swap(s: Scheme, which: u32, look: bool) -> Band {
+    for w in s.swaps { if w.look == look { for q in w.which { if q == which { return w.to } } } }
+    Band { pigment: UNSET }
+}
+
+fn warm_hue(h: f32) -> bool { h < 116.0 || h > 345.0 }
+
+fn knee(x: f32, soft: f32, cap: f32) -> f32 {
+    if x <= soft { return x }
+    soft + (cap - soft) * (1.0 - std.f32.exp(-(x - soft) / (cap - soft)))
+}
+
+fn Scheme.bare(s: Scheme, o: V3) -> V3 {
+    let c = chroma_of(o)
+    let h = hue_of(o)
+    let l = o.x
+    if warm_hue(h) {
+        let cap = s.earth * mix(1.6, 0.9, step(0.62, 0.96, l))
+        let aim = mix(64.0, 84.0, step(0.65, 0.95, l))
+        let was = if h > 180.0 { h - 360.0 } else { h }
+        return on_paper(fitted(lch(l, knee(c, cap * 0.65, cap), aim + min(max((was - aim) * 0.4, -10.0), 10.0))))
+    }
+    let aim: f32 = if h < 200.0 { 150.0 } else if h < 290.0 { 270.0 } else { 320.0 }
+    on_paper(fitted(lch(l, knee(c, 0.012, 0.026), h + hue_gap(h, aim) * 0.6)))
+}
+
+fn Scheme.lay_on(s: Scheme, o: V3, b: Band, forced: bool) -> V3 {
+    let c = chroma_of(o)
+    let h = hue_of(o)
+    if b.pigment == STONE_TONE { return on_paper(fitted(lch(o.x + b.lift, 0.03 * b.strong, 75.0 + b.turn))) }
+    let base = s.bare(o)
+    if b.pigment == BARE { return base }
+    let p = pigment(b.pigment)
+    let gate = if b.gate >= 0.0 { b.gate } else if warm_hue(h) { 0.085 } else { 0.035 }
+    let on = if forced { 1.0 } else { step(gate * 0.8, gate * 1.15, c) }
+    if on <= 0.0 { return base }
+    let body = if forced { 1.0 } else { mix(b.least, 1.0, step(gate, gate + b.span, c)) }
+    let strong = b.strong * body
+    let l = mix(base.x, p.home, p.pull * sat(strong)) + b.lift
+    let lean = if forced { 0.0 } else { min(max((b.offset(h) - (b.to - b.from) * 0.5) * 0.12, -4.0), 4.0) }
+    base.lerp(p.settle(l, strong, b.turn + lean), on)
+}
+
+fn Scheme.mix_in(s: Scheme, c: V3, weight: f32, forced: Band) -> V3 {
+    let o = to_oklab(v3(power(max(c.x, 0.02), weight), power(max(c.y, 0.02), weight), power(max(c.z, 0.02), weight)))
+    let out = if forced.pigment != UNSET { s.lay_on(o, forced, true) } else { s.lay_on(o, s.band(hue_of(o)), false) }
+    paint_for(v3(out.x + s.lift * (0.93 - out.x), out.y, out.z))
+}
+
+fn ink_for(c: V3) -> u32 {
+    let o = to_oklab(c)
+    let chroma = chroma_of(o)
+    let hue = hue_of(o)
+    if chroma < 0.022 { return if o.x > 0.9 { 8 } else { 11 } }
+    if hue >= 345.0 || hue < 40.0 { return if chroma < 0.05 { 7 } else { 10 } }
+    if hue < 110.0 { return 7 }
+    if hue < 165.0 { return 6 }
+    if hue < 228.0 { return 9 }
+    if hue < 288.0 { return 8 }
+    12
+}
+
+fn Scheme.families(s: Scheme) -> u32 {
+    let m: u32 = 0
+    for b in s.bands { if b.pigment < STONE_TONE && b.strong > 0.3 { m = m | (1 << b.pigment) } }
+    for w in s.swaps { if w.to.pigment < STONE_TONE && w.to.strong > 0.3 { m = m | (1 << w.to.pigment) } }
+    m
+}
+
+fn Scheme.reink(s: Scheme, ink: u32, box_: PencilBox) -> u32 {
+    if ink >= 16 {
+        let was = authored_pencil((ink - 16) % 48)
+        let o = to_oklab(v3(min(was.x / PAPER.x, 1.0), min(was.y / PAPER.y, 1.0), min(was.z / PAPER.z, 1.0)))
+        let now = s.lay_on(v3(0.45 + o.x * 0.55, o.y, o.z), s.band(hue_of(o)), false)
+        let pick = box_.nearest(fitted(v3(to_oklab(was).x, now.y, now.z)))
+        return if ink >= 64 { hard(pick) } else { pick }
+    }
+    let hue: f32 = match ink {
+        2 | 10 | 13 => 25.0
+        6 => 135.0
+        9 => 200.0
+        12 => 310.0
+        _ => -1.0
+    }
+    if hue < 0.0 { return ink }
+    let b = s.band(hue)
+    let bright = ink == 2 || ink == 13
+    if b.pigment >= STONE_TONE || b.strong < 0.3 { return if bright { hard(box_.nearest(fitted(lch(0.6, 0.04, 65.0)))) } else if ink == 6 || ink == 10 { 7 } else { 11 } }
+    let k = pigment(b.pigment).ink
+    if bright && k != 10 { return hard(box_.nearest(fitted(pigment(b.pigment).at(0.6, 1.0, 0.0)))) }
+    if bright { ink } else { k }
+}
+
+fn quiet(d: V3, toward: V3, by: f32) -> V3 {
+    if d.x + d.y + d.z <= 0.0 { return d }
+    let was = (d.x + d.y + d.z) / 3.0
+    let now = (toward.x + toward.y + toward.z) / 3.0
+    d.lerp(toward.mul(was / now), by)
+}
+
+fn hued_ink(i: u32) -> bool { i >= 16 || i == 6 || i == 9 || i == 10 || i == 12 }
+
+pub fn repaint_room(name: str, mut room: Room) {
+    let s = scheme_of(name)
+    if s.bands.len() == 0 { return }
+    for i in 1..room.paints.len() {
+        if i >= FAIR.to_u64() && i <= SILVER.to_u64() { continue }
+        room.paints[i] = s.mix_in(room.paints[i], s.weight, s.swap(i.to_u32(), false))
+    }
+    for i in 0..room.looks.len() {
+        if i == FLESH.to_u64() || i == LOCKS.to_u64() { continue }
+        let lk = room.looks[i]
+        let forced = s.swap(i.to_u32(), true)
+        let wash = s.mix_in(lk.wash, s.weight, forced)
+        let fresh = forced.pigment != UNSET
+        let ink = if hued_ink(lk.ink) || (fresh && lk.ink != 0) { ink_for(wash) } else { lk.ink }
+        let edge = if hued_ink(lk.edge) || (fresh && lk.edge != 0) { ink_for(wash) } else { lk.edge }
+        let hush = if (lk.lay == Lay.Meadow && lk.span >= 0.0) || lk.lay == Lay.Soil { s.hush } else { 1.0 }
+        room.looks[i] = Look { wash, ink, edge, hush, cool: quiet(lk.cool, s.glaze.shade, if fresh { 1.0 } else if lk.cool.x < lk.cool.y * 0.7 { 0.4 } else { 0.65 }), ..lk }
+    }
+    let t = room.tint
+    room.tint = Tint { shade: s.glaze.shade, deep: s.glaze.deep, rich: SEEN_RICH, shallow: s.mix_in(t.shallow, 1.0, Band { pigment: UNSET }), scheme: scheme_id(name), ..t }
+    room.hand = Hand { cross: s.cross, families: s.families(), ..room.hand }
+}
+
+fn reink(scheme: u32, mut d: Drawing) {
+    if scheme == 0 || d.strokes.len() == 0 { return }
+    let s = scheme_at(scheme)
+    let box_ = pencil_box(s.families())
+    let table = Vec.filled<u32>(112, 999)
+    for i in 0..d.strokes.len() {
+        let k = d.strokes[i]
+        if k.ink >= 112 { continue }
+        let at = k.ink.to_u64()
+        if table[at] == 999 { table[at] = s.reink(k.ink, box_) }
+        d.strokes[i] = Stroke { ink: table[at], ..k }
+    }
+}
+
+fn scheme_id(name: str) -> u32 {
+    if name == "icon" { return 100 }
+    let all = places()
+    for i in 0..all.len() { if all[i].name == name { return i.to_u32() + 1 } }
+    0
+}
+
+fn scheme_at(id: u32) -> Scheme { if id == 100 { scheme_of("icon") } else { scheme_of(places()[id.to_u64() - 1].name) } }

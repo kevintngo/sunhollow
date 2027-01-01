@@ -258,11 +258,15 @@ pub fn draw_cel(sc: Scene, kit: Kit, anchor: V3, ppm: f32, hides: bool, hand: Ha
     let glows = even_out(light_all(sc, g, fr, spots, rays), spots, fr)
     let tone = tones(spots, glows, sc.looks, hand)
     let lines = Drawing.new()
-    lines.append(hatch(spots, tone, sc.looks, fr, hand))
+    lines.append(hatch(spots, tone, sc.looks, sc.paints, fr, hand))
     let edge = edges(spots, fr)
-    lines.append(outline(edge, spots, tone, sc.looks, fr))
+    lines.append(outline(edge, spots, tone, sc.looks, sc.paints, fr))
     lines.append(creases(spots, tone, sc.looks, fr))
-    if kit.marks.len() > 0 { if hides { lines.append(loose_marks(kit, beyond(sc, spots, fr), tone, fr)) } else { lines.append(loose_marks(kit, spots, tone, fr)) } }
+    if kit.marks.len() > 0 {
+        let marks = if hides { loose_marks(kit, beyond(sc, spots, fr), tone, fr) } else { loose_marks(kit, spots, tone, fr) }
+        reink(tint.scheme, mut marks)
+        lines.append(marks)
+    }
     lines.append(heighten(edge, spots, glows, tone, sc.looks, fr, 1.0))
     let kept = trim(lines, cover, fr)
     let cw = fr.w / 2
@@ -305,7 +309,7 @@ pub fn draw_cel(sc: Scene, kit: Kit, anchor: V3, ppm: f32, hides: bool, hand: Ha
             n += 1.0
         } }
         let l = sum / n
-        let own = soak(color_of(lk, sc.paints, s.dye, s.piece))
+        let own = calm(soak(color_of(lk, sc.paints, s.dye, s.piece)), lk.hush)
         let c = if lk.glow > 0.0 { calm(own, tint.rich) } else {
             let half: f32 = if l < 0.58 { 1.0 } else if l < 0.68 { 0.5 } else { 0.0 }
             let deep: f32 = if l < 0.33 { 1.0 } else if l < 0.43 { 0.5 } else { 0.0 }
@@ -323,7 +327,6 @@ pub fn draw_cel(sc: Scene, kit: Kit, anchor: V3, ppm: f32, hides: bool, hand: Ha
                 calm(if home > 0.0 { c0.lerp(in_warmth(own, half, deep, lk, tint), home) } else { c0 }, tint.rich)
             } else { calm(shaded(own, half, deep, lk, tint).add(hue), tint.rich) }
         }
-        c = fuller(c)
         let r = shade_of(c.x)
         let gr = shade_of(c.y)
         let b = shade_of(c.z)
@@ -378,7 +381,7 @@ pub fn draw_shade(sc: Scene, kit: Kit, anchor: V3, ppm: f32, hand: Hand) -> Cel 
     let laid = hatch_set(spots, tone, sc.looks, fr, hand, 1)
     let lines = Drawing.new()
     for q in laid.dabs { lines.dabs.push(Dab { w: q.w * 0.82, ..q }) }
-    for q in laid.strokes { lines.strokes.push(Stroke { ink: hard(P_SHADOW), strong: q.strong * 0.7, ..q }) }
+    for q in laid.strokes { lines.strokes.push(Stroke { ink: 0, strong: q.strong * 0.85, ..q }) }
     let cell: u64 = 4
     let cw = fr.w / cell
     let ch = fr.h / cell

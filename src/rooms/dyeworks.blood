@@ -11,6 +11,6 @@ pub fn dyeworks() -> Room {
     k.dyeworks_grounds(shore)
     k.dyeworks_extras()
     let day = Daylight { sun: v3(-0.50, 0.70, 0.52).norm(), sunlight: v3(2.9, 2.8, 2.6), skylight: v3(0.58, 0.60, 0.84), lamps: k.lamps.clone() }
-    let tint = Tint { shade: v3(0.34, 0.32, 0.12), deep: v3(0.42, 0.42, 0.18), sun: v3(0.0, 0.02, 0.07), rich: 1.08, shallow: v3(0.74, 0.84, 0.90), shelve: 1.0 }
+    let tint = Tint { shallow: v3(0.74, 0.84, 0.90), shelve: 1.0 }
     Room { kit: k, looks: dyeworks_looks(), paints: dyeworks_paints(), day, hand: Hand {}, tint, left: 19.0, right: 19.0, top: 27.5, bottom: 14.0 }
 }

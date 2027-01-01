@@ -17,6 +17,5 @@ pub fn grove() -> Room {
     k.grove_patch()
     k.grove_planting()
     let day = Daylight { sun: v3(-0.50, 0.70, 0.52).norm(), sunlight: v3(3.1, 2.85, 2.4), skylight: v3(0.58, 0.68, 0.78), lamps: k.lamps.clone() }
-    let tint = Tint { shade: v3(0.42, 0.30, 0.14), deep: v3(0.50, 0.40, 0.22), sun: v3(0.0, 0.03, 0.12), rich: 1.06 }
-    Room { kit: k, looks: grove_looks(), paints: grove_paints(), day, hand: Hand { cross: hard(P_FOREST) }, tint, left: 20.5, right: 20.5, top: 25.0, bottom: 14.0 }
+    Room { kit: k, looks: grove_looks(), paints: grove_paints(), day, hand: Hand {}, tint: Tint {}, left: 20.5, right: 20.5, top: 25.0, bottom: 14.0 }
 }

@@ -68,7 +68,7 @@ pub fn commons() -> Room {
     let looks = cm_looks()
     let paints = cm_paints()
     let day = Daylight { sun: v3(-0.46, 0.68, 0.58).norm(), sunlight: v3(2.8, 2.7, 2.5), skylight: v3(0.54, 0.62, 0.82), lamps: k.lamps.clone() }
-    let tint = Tint { shade: v3(0.34, 0.30, 0.10), deep: v3(0.42, 0.40, 0.18), sun: v3(0.0, 0.02, 0.07), rich: 1.16, shallow: v3(0.70, 0.90, 0.82) }
+    let tint = Tint { shallow: v3(0.70, 0.90, 0.82) }
     Room { kit: k, looks, paints, day, hand: Hand {}, tint, left: 19.0, right: 19.0, top: 28.5, bottom: 14.0 }
 }
 

@@ -64,8 +64,8 @@ pub fn oasis() -> Room {
     let paints = oasis_paints()
     let looks = oasis_looks(mut paints)
     let day = Daylight { sun: OASIS_SUN.norm(), sunlight: v3(2.9, 2.6, 2.25), skylight: v3(0.605, 0.53, 0.595), lamps: k.lamps.clone() }
-    let tint = Tint { shade: v3(0.26, 0.34, 0.24), deep: v3(0.34, 0.44, 0.32), sun: v3(0.0, 0.03, 0.10), rich: 1.18, shallow: v3(0.50, 0.94, 0.82), halo: 0.3 }
-    Room { kit: k, looks, paints, day, hand: Hand { cross: hard(P_UMBER) }, tint, left: 19.0, right: 19.0, top: 28.0, bottom: 14.0 }
+    let tint = Tint { shallow: v3(0.50, 0.94, 0.82), halo: 0.3 }
+    Room { kit: k, looks, paints, day, hand: Hand {}, tint, left: 19.0, right: 19.0, top: 28.0, bottom: 14.0 }
 }
 
 fn Kit.oasis_ripples(mut k: Kit, shore: Shore) {

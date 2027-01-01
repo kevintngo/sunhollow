@@ -1,9 +1,9 @@
 namespace city
 
-pub struct PencilBox { pub colors: Vec<V3> }
+pub struct PencilBox { pub colors: Vec<V3>, pub families: u32 }
 
 fn to_eye(c: V3) -> V3 { v3(sqrt(c.x), sqrt(c.y), sqrt(c.z)) }
-pub fn pencil_box() -> PencilBox { PencilBox { colors: [to_eye(pencil_color(i.to_u32())) for i in 0..PENCILS] } }
+pub fn pencil_box(families: u32) -> PencilBox { PencilBox { colors: [to_eye(pencil_color(i.to_u32())) for i in 0..PENCILS], families } }
 
 pub fn PencilBox.nearest(b: PencilBox, c: V3) -> u32 {
     let e = to_eye(c)
@@ -11,6 +11,7 @@ pub fn PencilBox.nearest(b: PencilBox, c: V3) -> u32 {
     let pick: u64 = 0
     let ge = (e.x + e.y + e.z) / 3.0
     for i in 0..PENCILS {
+        if i < 32 && (b.families >> (i / 4).to_u32()) & 1 == 0 { continue }
         let p = b.colors[i]
         let gp = (p.x + p.y + p.z) / 3.0
         let hue = v3((p.x - gp) - (e.x - ge), (p.y - gp) - (e.y - ge), (p.z - gp) - (e.z - ge))
@@ -27,7 +28,7 @@ fn seen_color(wash: Wash, x: f32, y: f32) -> V3 {
 
 fn push_color(c: V3, by: f32) -> V3 {
     let g = (c.x + c.y + c.z) / 3.0
-    let full = v3(max(g + (c.x - g) * 1.25, 0.0), max(g + (c.y - g) * 1.25, 0.0), max(g + (c.z - g) * 1.25, 0.0))
+    let full = v3(max(g + (c.x - g) * 1.05, 0.0), max(g + (c.y - g) * 1.05, 0.0), max(g + (c.z - g) * 1.05, 0.0))
     if by < 0.0 { return full.mul(1.0 + by) }
     full.mul(1.0 + by).lerp(v3(1.0, 0.93, 0.70), by * 0.5)
 }
@@ -77,7 +78,7 @@ fn room_for(spots: [Spot], fr: Frame, s: Spot, lk: Look, a: V2, way: V2, long: f
 pub fn pencil_over(spots: [Spot], glows: [Glow], looks: [Look], wash: Wash, fr: Frame, hand: Hand) -> Drawing needs { std.tasks.Tasks } {
     let out = Drawing.new()
     if hand.pencil <= 0.0 { return out }
-    let box_ = pencil_box()
+    let box_ = pencil_box(hand.families)
     let cell_: u64 = 15
     let rows = fr.h / cell_
     let cols = fr.w / cell_

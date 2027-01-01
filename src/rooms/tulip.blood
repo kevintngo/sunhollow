@@ -10,6 +10,6 @@ pub fn tulip() -> Room {
     k.tulip_bridge()
     k.tulip_grounds()
     let day = Daylight { sun: v3(-0.42, 0.72, 0.56).norm(), sunlight: v3(2.9, 2.8, 2.6), skylight: v3(0.56, 0.64, 0.84) }
-    let tint = Tint { shade: v3(0.32, 0.28, 0.10), deep: v3(0.40, 0.38, 0.18), sun: v3(0.0, 0.02, 0.06), rich: 1.12, shallow: v3(0.40, 0.76, 0.98), shelve: 1.2 }
+    let tint = Tint { shallow: v3(0.40, 0.76, 0.98), shelve: 1.2 }
     Room { kit: k, looks: tulip_looks(), paints: tulip_paints(), day, hand: Hand {}, tint, left: 19.0, right: 19.0, top: 22.0, bottom: 14.0 }
 }

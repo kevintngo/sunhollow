@@ -10,6 +10,6 @@ pub fn vineyard() -> Room {
     k.vineyard_grounds()
     k.vineyard_plant()
     let day = Daylight { sun: v3(-0.30, 0.66, 0.70).norm(), sunlight: v3(3.0, 2.7, 2.3), skylight: v3(0.58, 0.58, 0.78), lamps: k.lamps.clone() }
-    let tint = Tint { shade: v3(0.26, 0.34, 0.18), deep: v3(0.36, 0.44, 0.24), sun: v3(0.0, 0.04, 0.12), rich: 1.06, lamp: 0.5 }
-    Room { kit: k, looks: vineyard_looks(), paints: vineyard_paints(), day, hand: Hand { cross: hard(P_PLUM) }, tint, left: 19.0, right: 19.0, top: 26.0, bottom: 14.0 }
+    let tint = Tint { lamp: 0.5 }
+    Room { kit: k, looks: vineyard_looks(), paints: vineyard_paints(), day, hand: Hand {}, tint, left: 19.0, right: 19.0, top: 26.0, bottom: 14.0 }
 }

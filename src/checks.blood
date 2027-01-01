@@ -60,15 +60,20 @@ test "drifting things share their drawings and close their loops" {
     assert nearly(vspot(1.0, 0.0, 2.0, 0.3).turn(), 1.085398)
 }
 
-test "all eighteen islands have a place on the sheet" {
-    assert places().len() == 18
+test "all seventeen islands have a place on the sheet" {
+    assert places().len() == 17
 }
 
-test "fuller color deepens pale hues and leaves greys alone" {
-    let grey = fuller(v3(0.4, 0.4, 0.4))
-    assert nearly(grey.x, 0.4) && nearly(grey.z, 0.4)
-    let pale = fuller(v3(0.05, 0.30, 0.20))
-    assert pale.y - pale.x > 0.35 && pale.x < 0.05
-    let strong = fuller(v3(0.0, 2.5, 1.0))
-    assert strong.y > 2.5 && strong.y < 3.0
+test "every island folds its colors into a few shared pigments" {
+    for p in places() { assert scheme_of(p.name).bands.len() > 0 && scheme_at(scheme_id(p.name)).families() == scheme_of(p.name).families() }
+    let s = scheme_of("dyeworks")
+    let free = Band { pigment: UNSET }
+    let blue = on_paper(s.mix_in(v3(0.05, 0.1, 0.9), 1.0, free))
+    assert abs(hue_gap(hue_of(blue), pigment(PIG_LAPIS).hue)) < 15.0 && chroma_of(blue) > 0.05 && chroma_of(blue) < 0.13
+    let stray = to_oklab(s.mix_in(v3(0.9, 0.05, 0.3), 1.0, free))
+    assert chroma_of(stray) < 0.08
+    let white = s.mix_in(v3(1.0, 1.0, 1.0), 1.0, free)
+    assert white.x > 0.97 && white.z > 0.97
+    let there = lch(0.6, 0.1, 22.0)
+    assert on_paper(paint_for(there)).sub(there).len() < 0.005
 }

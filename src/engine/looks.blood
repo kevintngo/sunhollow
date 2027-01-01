@@ -53,14 +53,13 @@ pub struct Look {
     pub least: f32 = 0.0
     pub thin: f32 = 0.0
     pub level: bool = false
-    pub ember: V3 = V3 {}
     pub tinted: bool = false
     pub sheer: bool = false
     pub pencil: f32 = 1.0
     pub dabbed: bool = false
     pub cool: V3 = V3 {}
-    pub sunny: f32 = 1.0
     pub crisp: bool = false
+    pub hush: f32 = 1.0
 }
 
 pub const STONE: u32 = 0
@@ -195,7 +194,6 @@ pub const BLUSH: u32 = 26
 pub const OLIVE: u32 = 27
 pub const CLAY: u32 = 28
 pub const DUSK: u32 = 29
-pub const GRAPHITE: u32 = 30
 pub const PLUM: u32 = 31
 pub const MUSTARD: u32 = 32
 pub const IVORY: u32 = 33
@@ -212,8 +210,6 @@ pub const SALMON: u32 = 43
 pub const SURF: u32 = 44
 pub const SEA: u32 = 45
 pub const FATHOM: u32 = 46
-pub const ABYSS: u32 = 47
-pub const PETROL: u32 = 48
 pub const FAIR: u32 = 49
 pub const PEACH: u32 = 50
 pub const HONEY: u32 = 51
@@ -243,18 +239,9 @@ pub fn dyes() -> Vec<V3> {
     ]
 }
 
-pub fn ink_of(lk: Look, dye: u32) -> u32 {
-    if (lk.lined && !lk.tinted) || dye == 0 { return lk.ink }
-    if dye >= 100 { return new_ink(dye) }
-    match dye {
-        CRIMSON | SCARLET | RUBY | WINE | ROSE | BLUSH | CORAL | PINK => 10
-        ORANGE | YELLOW | AMBER | RUST | OCHRE | UMBER | CREAM | CLAY | MUSTARD | IVORY | TERRACOTTA | SAND | LEMON | SALMON => 7
-        FAIR | PEACH | HONEY | BRONZE | EBONY | RAVEN | CHESTNUT | AUBURN | BLOND | SILVER => 7
-        SURF | SEA | FATHOM | ABYSS | PETROL => 9
-        LILAC | WISTERIA | VIOLET | PLUM | LAVENDER => 12
-        WHITE | SKYBLUE | COBALT | NAVY | DUSK | GRAPHITE | ULTRAMARINE | LAPIS => 8
-        _ => 6
-    }
+pub fn ink_of(lk: Look, paints: [V3], dye: u32) -> u32 {
+    if (lk.lined && !lk.tinted) || dye == 0 || dye.to_u64() >= paints.len() { return lk.ink }
+    ink_for(paints[dye.to_u64()])
 }
 
 pub fn color_of(lk: Look, paints: [V3], dye: u32, piece: u32) -> V3 {

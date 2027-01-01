@@ -1,6 +1,6 @@
 # Sunhollow
 
-Eighteen solarpunk islands in colored pencil, ink and watercolor, full of people and things in motion. Every line, wash and figure is drawn by code written in the [Blood](https://github.com/anomalyco/blood) language, and the film's music is composed and synthesized by it too. No picture, photo, recording or image generator was used.
+Seventeen solarpunk islands in colored pencil, ink and watercolor, full of people and things in motion. Every line, wash and figure is drawn by code written in the [Blood](https://github.com/anomalyco/blood) language, and the film's music is composed and synthesized by it too. No picture, photo, recording or image generator was used.
 
 ![Some of the islands of Sunhollow](page/share.jpg)
 
@@ -14,7 +14,6 @@ Eighteen solarpunk islands in colored pencil, ink and watercolor, full of people
 | High Dive Lido | `lido` | Divers leap from a sculpted tower and riders shoot down the flume at a busy open-air pool. |
 | Marigold Hill | `hillside` | Painted houses climb beside a mosaic stair and a wooden funicular while neighbors dance salsa below. |
 | Indigo Vats | `dyeworks` | Great lengths of dyed cloth rise on a timber tower above terraces of indigo and saffron vats. |
-| Baobab Reach | `savanna` | Elephants bathe and herds roam below a giant baobab while drums play outside a thatched lodge. |
 | Cobalt Steps | `caldera` | Whitewashed houses and cobalt domes tumble down a cliff to a busy promenade and a sea pool. |
 | Solstice Fair | `carnival` | A midsummer fair where a giant sun wheel turns above a carousel, a brass band and dancing crowds. |
 | Mango Hollow | `grove` | Bananas ride a cableway to a bamboo packing hall while mangoes tumble down the chute. |
@@ -30,6 +29,7 @@ Eighteen solarpunk islands in colored pencil, ink and watercolor, full of people
 ## What is where
 
 - `src/engine/`: the renderer. It models each island in 3D, lights it, and turns that into washes, hatching and pencil strokes.
+- `src/schemes.blood`: the eight pigments every island is painted with, and the few that each island uses.
 - `src/world/`: shared building blocks for ground, plants, buildings, energy and motion.
 - `src/folk/`: the people and animals, their clothes and what they do.
 - `src/rooms/`: the islands. Each has a main file and several more that begin with the same name.
@@ -56,7 +56,7 @@ Drawing everything takes a while. `.tools/` holds the built drawing program. If 
 
 After a change, run `./build.sh page NAME` and reload the page. One meter is one unit, and each island stands on a square of ground 24 meters across.
 
-A new island needs a line in `places`, `make`, `move_part` and `move_carried` in `src/sheet.blood`, lines in `src/casts.blood`, an entry in `page/guide.js`, and its name in `build.sh`.
+A new island needs a line in `places`, `make`, `move_part` and `move_carried` in `src/sheet.blood`, lines in `src/casts.blood`, a scheme in `src/schemes.blood`, an entry in `page/guide.js`, and its name in `build.sh`.
 
 ## The film and its music
 

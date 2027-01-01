@@ -87,20 +87,6 @@ pub const THATCH: u32 = 128
 pub const SOD: u32 = 129
 pub const WICKER: u32 = 130
 
-pub fn new_ink(dye: u32) -> u32 {
-    if dye >= OWN_DYE { let inks: [u32; 6] = [7, 10, 12, 8, 9, 6]; return inks[umin(((dye - OWN_DYE) / 8).to_u64(), 5)] }
-    match dye {
-        LIME | SPRING | GRASS | FERN | MOSS | MEADOW_A | MEADOW_B => 6
-        PINE | FOREST | MINT | AQUA | TURQUOISE | TILE_TEAL | GLOWTEAL => 9
-        CERULEAN | DENIM | INDIGO | ZINC | SLATEBLUE | CHARCOAL | CHALK | PANEL | TILE_BLUE => 8
-        PERIWINKLE | AUBERGINE => 12
-        MAGENTA | POPPY | BARN | BLOSSOM => 10
-        APRICOT | TANGERINE | MARIGOLD | SUNFLOWER | BUTTER | WHEAT | HONEYWOOD | CEDAR | WALNUT | COPPER | BRASS | KHAKI | PEACHY | LOAM | TOPSOIL | SUBSOIL | MARL | MEADOW_C | WOOL | TILE_GOLD | BAMBOO | SOIL_DARK | PATH | FLEECE => 7
-        LINEN | BIRCH => 11
-        _ => 11
-    }
-}
-
 pub fn sun_paints() -> Vec<V3> {
     let p = dyes()
     while p.len() < 100 { p.push(v3(1.0, 1.0, 1.0)) }
@@ -173,10 +159,10 @@ pub fn sun_looks() -> Vec<Look> {
     let l = all_looks()
     while l.len() < 100 { l.push(Look {}) }
     l.push(Look { lay: .Meadow, w: 5.0, bevel: 0.0, pale: 0.95, rough: 0.12, mixed: 0.0, wash: v3(0.50, 0.72, 0.22), pair: MEADOW_A, net: MEADOW_B, spot: MEADOW_C, lined: false, ink: 6, edge: 6, line: 0.7, dabbed: true, pencil: 1.1, cool: v3(0.62, 0.30, 0.12), most: 0.5 })
-    l.push(Look { pale: 0.95, rough: 0.0, wash: v3(0.34, 0.56, 0.18), lined: false, ink: 6, edge: 6, line: 0.55, dabbed: true, pencil: 1.2, cool: v3(0.60, 0.30, 0.12), most: 0.6, ember: v3(0.20, 0.42, 0.26) })
+    l.push(Look { pale: 0.95, rough: 0.0, wash: v3(0.34, 0.56, 0.18), lined: false, ink: 6, edge: 6, line: 0.55, dabbed: true, pencil: 1.2, cool: v3(0.60, 0.30, 0.12), most: 0.6 })
     l.push(Look { pale: 0.95, rough: 0.0, wash: v3(0.30, 0.58, 0.18), pitch: 7.0, ink: 6, edge: 6, line: 0.75, most: 0.5, thin: 0.45, cool: v3(0.46, 0.24, 0.12), tinted: true })
-    l.push(Look { lay: .Cells, w: 0.42, h: 0.42, bevel: 0.0, pale: 0.9, rough: 0.0, mixed: 0.08, wash: v3(0.10, 0.20, 0.58), pair: PANEL, pitch: 9.0, ink: 8, edge: 8, line: 0.7, most: 0.4, crisp: true, pencil: 0.5, sunny: 0.3 })
-    l.push(Look { lay: .Scale, w: 0.5, h: 0.46, bevel: 0.0, pale: 0.9, rough: 0.0, mixed: 0.1, wash: v3(0.14, 0.30, 0.60), pitch: 9.0, ink: 8, edge: 8, line: 0.7, most: 0.4, crisp: true, pencil: 0.5, sunny: 0.3 })
+    l.push(Look { lay: .Cells, w: 0.42, h: 0.42, bevel: 0.0, pale: 0.9, rough: 0.0, mixed: 0.08, wash: v3(0.10, 0.20, 0.58), pair: PANEL, pitch: 9.0, ink: 8, edge: 8, line: 0.7, most: 0.4, crisp: true, pencil: 0.5 })
+    l.push(Look { lay: .Scale, w: 0.5, h: 0.46, bevel: 0.0, pale: 0.9, rough: 0.0, mixed: 0.1, wash: v3(0.14, 0.30, 0.60), pitch: 9.0, ink: 8, edge: 8, line: 0.7, most: 0.4, crisp: true, pencil: 0.5 })
     l.push(Look { lay: .Zellige, w: 0.62, h: 0.62, bevel: 0.0, pale: 1.0, rough: 0.0, mixed: 0.06, wash: v3(0.98, 0.95, 0.86), pair: TILE_BLUE, net: TILE_TEAL, spot: TILE_GOLD, ink: 8, line: 0.8, most: 0.45, crisp: true, pencil: 0.3 })
     l.push(Look { lay: .Zellige, w: 0.62, h: 0.62, bevel: 0.0, pale: 1.0, rough: 0.0, mixed: 0.06, wash: v3(0.99, 0.93, 0.80), pair: TERRACOTTA, net: TILE_TEAL, spot: TILE_GOLD, ink: 7, line: 0.8, most: 0.45, crisp: true, pencil: 0.3 })
     l.push(Look { lay: .Strata, w: 4.0, h: 0.42, bevel: 0.0, pale: 0.9, rough: 0.2, mixed: 0.08, wash: v3(0.93, 0.74, 0.54), pair: SUBSOIL, net: MARL, spot: CLAY, ink: 7, level: true, most: 0.6 })
@@ -186,7 +172,7 @@ pub fn sun_looks() -> Vec<Look> {
     l.push(Look { pale: 0.9, rough: 0.05, wash: v3(0.82, 0.58, 0.34), pitch: 8.0, ink: 7, tinted: true, most: 0.7, line: 0.9 })
     l.push(Look { pale: 1.05, rough: 0.0, wash: v3(0.98, 0.96, 0.90), pitch: 8.0, ink: 11, tinted: true, most: 0.55, line: 0.9, pencil: 0.6 })
     l.push(Look { sheer: true, wash: v3(0.80, 0.92, 0.95) })
-    l.push(Look { lay: .Mullion, w: 1.1, h: 1.4, bevel: 0.0, pale: 1.0, rough: 0.0, mixed: 0.1, wash: v3(0.56, 0.78, 0.88), ink: 8, edge: 8, line: 0.8, most: 0.35, crisp: true, pencil: 0.6, sunny: 0.4 })
+    l.push(Look { lay: .Mullion, w: 1.1, h: 1.4, bevel: 0.0, pale: 1.0, rough: 0.0, mixed: 0.1, wash: v3(0.56, 0.78, 0.88), ink: 8, edge: 8, line: 0.8, most: 0.35, crisp: true, pencil: 0.6 })
     l.push(Look { pale: 1.0, rough: 0.0, glow: 1.2, wash: v3(1.0, 0.82, 0.46), edge: 7, line: 0.8 })
     l.push(Look { lay: .Soil, pale: 1.0, rough: 0.15, wash: v3(0.95, 0.78, 0.54), lined: false, ink: 7, edge: 7, line: 0.45, most: 0.45, pencil: 0.45, cool: v3(0.30, 0.32, 0.20) })
     l.push(Look { lay: .Soil, pale: 0.9, rough: 0.3, wash: v3(0.62, 0.43, 0.30), lined: false, ink: 7, edge: 7, line: 0.6, most: 0.45, pitch: 8.0, pencil: 1.2 })
@@ -197,14 +183,14 @@ pub fn sun_looks() -> Vec<Look> {
     l.push(Look { lay: .Tiles, w: 0.8, h: 0.8, bevel: 0.02, pale: 1.05, rough: 0.03, wash: v3(0.96, 0.86, 0.70), pair: CLAY, ink: 7, most: 0.6 })
     l.push(Look { pale: 1.0, rough: 0.0, glow: 1.5, wash: v3(1.0, 0.86, 0.5), edge: 7, line: 0.6 })
     l.push(Look { pale: 1.05, rough: 0.0, wash: v3(0.95, 0.9, 0.8), lined: false, ink: 11, line: 0.6, most: 0.4, pencil: 0.4 })
-    l.push(Look { pale: 1.05, rough: 0.0, wash: v3(0.95, 0.5, 0.1), lined: false, ink: 7, line: 0.8, most: 0.35, pencil: 0.0, ember: v3(0.12, 0.40, 0.30) })
+    l.push(Look { pale: 1.05, rough: 0.0, wash: v3(0.95, 0.5, 0.1), lined: false, ink: 7, line: 0.8, most: 0.35, pencil: 0.0 })
     l.push(Look { pale: 0.85, rough: 0.0, wash: v3(0.66, 0.72, 0.76), pitch: 7.0, ink: 8, tinted: true, most: 0.6, line: 0.85, pencil: 0.4 })
-    l.push(Look { pale: 1.0, rough: 0.0, wash: v3(0.20, 0.62, 0.72), lined: false, ink: 9, edge: 9, line: 0.7, most: 0.2, pencil: 0.0, cool: v3(0.10, 0.06, 0.02), sunny: 0.0 })
+    l.push(Look { pale: 1.0, rough: 0.0, wash: v3(0.20, 0.62, 0.72), lined: false, ink: 9, edge: 9, line: 0.7, most: 0.2, pencil: 0.0, cool: v3(0.10, 0.06, 0.02) })
     l.push(Look { lay: .Slate, w: 0.9, h: 0.5, pale: 0.9, rough: 0.2, motley: 0.4, wash: v3(0.92, 0.74, 0.42), pitch: 7.0, ink: 7, least: 0.3, most: 0.7 })
     l.push(Look { lay: .Soil, pale: 0.9, rough: 0.3, wash: v3(0.44, 0.64, 0.20), lined: false, ink: 6, edge: 6, line: 0.7, dabbed: true, cool: v3(0.50, 0.26, 0.14), most: 0.5 })
     l.push(Look { pale: 0.95, rough: 0.1, wash: v3(0.88, 0.68, 0.40), pitch: 5.5, ink: 7, edge: 7, line: 0.8, least: 0.28, most: 0.6 })
     while l.len() < (OWN_LOOK + 24).to_u64() { l.push(Look {}) }
-    l[LEAF.to_u64()] = Look { pale: 0.95, dabbed: true, cool: v3(0.60, 0.30, 0.12), most: 0.6, ember: v3(0.20, 0.42, 0.26), ..l[LEAF.to_u64()] }
+    l[LEAF.to_u64()] = Look { pale: 0.95, dabbed: true, cool: v3(0.60, 0.30, 0.12), most: 0.6, ..l[LEAF.to_u64()] }
     l[PETAL.to_u64()] = Look { pale: 1.05, pencil: 0.3, most: 0.4, ..l[PETAL.to_u64()] }
     l[HEART.to_u64()] = Look { pale: 0.45, wash: v3(0.14, 0.38, 0.22), dabbed: true, cool: v3(0.40, 0.22, 0.12), most: 0.6, ..l[HEART.to_u64()] }
     l[LAWN.to_u64()] = Look { pale: 0.9, dabbed: true, cool: v3(0.50, 0.26, 0.14), most: 0.5, ..l[LAWN.to_u64()] }

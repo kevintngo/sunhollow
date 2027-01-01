@@ -61,7 +61,7 @@ fn farm_looks() -> Vec<Look> {
     set_look(mut l, LITWINDOW, Look { wash: v3(0.46, 0.52, 0.56), ..look_of(l, ENAMEL) })
     set_look(mut l, GLOW, look_of(l, ENAMEL))
     set_look(mut l, FARM_SAIL, Look { pale: 1.8, thin: 0.9, most: 0.15, pitch: 10.0, cool: v3(0.06, 0.12, 0.22), ..look_of(l, CANVAS) })
-    set_look(mut l, SOLAR, Look { wash: v3(0.17, 0.20, 0.24), ink: 11, edge: 11, sunny: 0.6, ..look_of(l, SOLAR) })
+    set_look(mut l, SOLAR, Look { wash: v3(0.17, 0.20, 0.24), ink: 11, edge: 11, ..look_of(l, SOLAR) })
     repaint(mut l, WATER, v3(0.32, 0.60, 0.56))
     l
 }
