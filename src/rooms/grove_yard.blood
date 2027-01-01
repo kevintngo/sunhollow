@@ -1,0 +1,276 @@
+namespace city
+
+fn grove_pack_at(i: u64) -> Xf {
+    let at: [(f32, f32, f32); 3] = [(-0.9, 1.3, 0.0), (1.6, 3.4, 0.0), (4.2, 1.0, 0.0)]
+    grove_hall().then(shift(at[i].0, GROVE_DECKY, at[i].1))
+}
+
+fn grove_press_at() -> Xf { grove_hall().then(shift(5.0, GROVE_DECKY, 3.2)).then(turn_y(-1.4)) }
+
+fn grove_rack_at(i: u64) -> Xf {
+    if i == 0 { return spot(3.6, 0.0, 10.9, 0.0) }
+    if i == 1 { return spot(6.4, 0.0, 10.9, 0.0) }
+    spot(10.9, 0.0, 5.9, PI * 0.5)
+}
+
+fn Kit.grove_furnish(mut k: Kit) {
+    let b = k.put(grove_hall())
+    let y = GROVE_DECKY
+    let l = GROVE_LOFT
+    k.use(GROVE_INSIDE, GROVE_TEAK)
+    for j in 0..3 {
+        let h = y + 0.5 + 0.8 * f(j)
+        k.box(-2.6, h, -2.8, 2.6, h + 0.06, -2.3)
+        for i in 0..16 {
+            let x = -2.45 + 0.325 * f(i)
+            k.use(GROVE_FRUIT, nth([GROVE_MANGO, GROVE_GOLD, GROVE_AMBER], j + i / 8))
+            k.turned(x, h + 0.06, -2.5, [v2(0.11, 0.0), v2(0.12, 0.3), v2(0.08, 0.36), v2(0.0, 0.36)], 8)
+        }
+    }
+    for i in 0..5 { k.grove_stack(v3(-2.2 + 1.05 * f(i), l, -2.3), 0.0, 2 + i % 2, 1 + i % 4) }
+    k.grove_cane(v3(-2.7, l + 2.9, -1.5), v3(2.7, l + 2.9, -1.5), 0.07)
+    for i in 0..6 {
+        let x = -2.2 + 0.88 * f(i)
+        if i % 2 == 0 {
+            k.moving(GROVE_M_SWING, shift(x, l + 2.9, -1.5), 1.15, 0.3, GROVE_BANANA, 0, 12, 3, 80.0)
+            k.stands_on(l)
+        } else {
+            k.wire([v3(x, l + 2.9, -1.5), v3(x, l + 2.5, -1.5)], 1.8, 7, 1.0)
+            k.grove_bunch(v3(x, l + 2.5, -1.5), 1.15, GROVE_CHART, false)
+        }
+    }
+    k.wire([v3(0.6, 11.5, 1.2), v3(0.6, 7.4, 1.2)], 2.0, 7, 1.0)
+    k.moving(GROVE_M_FAN, shift(0.6, 7.4, 1.2), 1.3, 0.0, 0, 0, 8, 2, 80.0)
+    k.stands_on(y)
+
+    for m in [-1.0f32, 1.0] {
+        k.moving(M_BANNER, shift(m * 2.8, 6.4, 2.75), 0.7, 2.0, GROVE_EMERALD2, GROVE_GOLD, 12, 2, 90.0)
+        k.stands_on(y)
+    }
+
+    for i in 0..3 { k.grove_stack(v3(-5.0 + 0.9 * f(i % 2), y, -2.2 + 0.7 * f(i / 2)), 0.0, 3 + i % 2, 4) }
+    k.grove_stack(v3(-4.6, y, 0.4), 0.3, 2, 4)
+    k.grove_stack(v3(-3.7, y, -0.6), -0.2, 4, 2)
+    let tb = k.put(shift(-4.2, y, 2.0))
+    k.grove_table(1.8, 0.8, 0.85, GROVE_INSIDE)
+    for i in 0..6 { k.grove_hand(v3(-0.7 + 0.28 * f(i), 0.88, 0.15 * sin(f(i) * 2.0)), 1.1, f(i) * 1.3) }
+    k.at = tb
+
+    for i in 0..4 { k.grove_stack(v3(3.6 + 0.95 * f(i % 2), y, -2.2 + 0.7 * f(i / 2)), 0.0, 3 + (i + 1) % 3, 1 + i) }
+
+    k.grove_stack(v3(-5.3, y, 4.3), 0.1, 2, 1)
+    k.grove_stack(v3(5.3, y, 2.4), 1.4, 3, 3)
+    k.grove_stack(v3(2.2, y, -1.7), 0.2, 3, 5)
+    k.grove_stack(v3(-2.2, y, -1.7), -0.1, 2, 2)
+    k.at = b
+
+    for i in 0..3 {
+        let c = k.put(grove_pack_at(i))
+        k.grove_table(2.0, 0.9, 0.85, GROVE_INSIDE)
+        k.grove_crate(v3(-0.5, 0.85, 0.05), 0.0, 1 + i, if i == 1 { GROVE_TEAK } else { 0 })
+        k.grove_crate(v3(0.5, 0.85, 0.05), 0.1, if i == 2 { 5u64 } else { 1 }, GROVE_STRAW)
+        k.grove_crate(v3(0.0, 0.0, 0.0), 0.0, 0, 0)
+        k.at = c
+    }
+    k.grove_press_frame()
+}
+
+fn Kit.grove_press_frame(mut k: Kit) {
+    let b = k.put(grove_press_at())
+    let z: f32 = 0.95
+    k.use(GROVE_POLE, GROVE_TEAK)
+    k.box(-0.7, 0.0, z - 0.5, 0.7, 0.7, z + 0.5)
+    k.use(GROVE_PAINT, GROVE_STEEL)
+    k.drum(0.0, 0.7, z, 0.55, 0.08)
+    k.use(GROVE_POLE, GROVE_STRAW)
+    for i in 0..14 { let o = heading(f(i) / 14.0 * TAU).mul(0.4); k.block(o.x, 0.78, z + o.z, 0.12, 0.6, 0.12) }
+    k.use(GROVE_PAINT, GROVE_EMERALD)
+    for h in [0.9f32, 1.25] { k.hoop_level(v3(0.0, h, z), 0.46, 0.03) }
+    for m in [-0.62f32, 0.62] { k.block(m, 0.7, z, 0.1, 1.5, 0.1) }
+    k.box(-0.7, 2.15, z - 0.08, 0.7, 2.3, z + 0.08)
+    k.use(GROVE_PAINT, GROVE_STEEL)
+    k.rod(v3(0.5, 0.74, z), v3(0.95, 0.66, z), 0.05, 6)
+    k.use(GROVE_PAINT, GROVE_WHITE)
+    k.turned(1.1, 0.0, z, [v2(0.0, 0.0), v2(0.26, 0.0), v2(0.32, 0.45), v2(0.29, 0.45)], 16)
+    k.use(GROVE_FRUIT, GROVE_MANGO)
+    k.drum(1.1, 0.3, z, 0.29, 0.1)
+    k.at = b
+}
+
+fn Kit.grove_build_stall(mut k: Kit) {
+    let b = k.put(grove_stall())
+    k.use(GROVE_DECK, 0)
+    k.box(-2.0, -0.1, -1.1, 2.0, 0.12, 1.0)
+    for i in 0..12 {
+        k.use(GROVE_PAINT, if i % 2 == 0 { GROVE_EMERALD2 } else { GROVE_CREAM })
+        let x = -1.8 + 0.3 * f(i)
+        k.box(x, 0.12, 0.55, x + 0.3, 1.0, 0.62)
+    }
+    k.use(GROVE_PAINT, GROVE_EMERALD2)
+    k.box(-1.8, 0.12, 0.0, -1.74, 1.0, 0.6)
+    k.box(1.74, 0.12, 0.0, 1.8, 1.0, 0.6)
+    k.use(GROVE_POLE, GROVE_STRAW)
+    k.box(-1.95, 1.0, -0.05, 1.95, 1.08, 0.75)
+    for x in [-1.85f32, 1.85] {
+        k.grove_cane(v3(x, 0.1, -0.95), v3(x, 3.3, -0.95), 0.08)
+        k.grove_cane(v3(x, 0.1, 0.7), v3(x, 3.3, 0.7), 0.08)
+    }
+    k.use(GROVE_WEAVE, 0)
+    k.box(-1.85, 0.12, -1.0, 1.85, 2.6, -0.94)
+    k.use(GROVE_POLE, GROVE_TEAK)
+    for h in [1.5f32, 2.1] {
+        k.box(-1.7, h, -0.94, 1.7, h + 0.05, -0.65)
+        for i in 0..11 {
+            k.use(GROVE_FRUIT, nth([GROVE_MANGO, GROVE_GOLD, GROVE_AMBER], i / 4 + (h * 2.0).to_u64()))
+            k.turned(-1.5 + 0.3 * f(i), h + 0.05, -0.8, [v2(0.08, 0.0), v2(0.08, 0.22), v2(0.035, 0.3), v2(0.035, 0.38), v2(0.0, 0.38)], 8)
+        }
+    }
+    let vb = k.put(shift(0.0, 0.0, -0.15).then(turn_y(PI * 0.5)))
+    k.grove_vault(GroveVault { cx: 0.0, half: 1.3, z0: -2.3, z1: 2.3, eave: 2.9, r0: 3.8, r1: 3.8, prow: 0.2 }, true)
+    k.at = vb
+    k.cloth(20, 3, 1.0, 0, { u, _ => (GROVE_CLOTH, if (u * 10.0).to_u64() % 2 == 0 { GROVE_MANGO } else { GROVE_CREAM }) }, { u, v => v3(mix(-2.2, 2.2, u), 3.0 - 0.4 * v - 0.05 * sin(v * PI), 1.2 + 0.8 * v) })
+    k.moving(GROVE_M_AWNING, shift(0.0, 2.6, 2.0), 4.4, 0.0, GROVE_MANGO, GROVE_CREAM, 12, 2, 90.0)
+    let sb = k.put(shift(0.0, 3.55, -0.15).then(turn_y(-0.6)))
+    k.use(GROVE_POLE, GROVE_TEAK)
+    for x in [-0.4f32, 0.4] { k.rod(v3(x, -0.1, 0.0), v3(x, 0.5, 0.0), 0.05, 5) }
+    let mb = k.put(shift(0.0, 0.95, 0.0).then(turn_z(0.5)))
+    k.use(GROVE_FRUIT, GROVE_MANGO)
+    k.ball(V3 {}, v3(0.5, 0.68, 0.2), 16)
+    k.use(GROVE_FRUIT, GROVE_TANGER)
+    k.ball(v3(0.08, 0.2, 0.06), v3(0.38, 0.42, 0.17), 14)
+    k.use(GROVE_BIG, GROVE_EMERALD)
+    k.leaf(v3(0.0, 0.6, 0.0), v3(0.8, 0.6, 0.0).norm(), v3(0.0, 0.0, 1.0), 0.7, 0.3)
+    k.at = mb
+    k.at = sb
+    for i in 0..3 {
+        let x = -1.5 + 0.42 * f(i)
+        k.use(GROVE_FRUIT, nth([GROVE_MANGO, GROVE_GOLD, GROVE_TANGER], i))
+        k.turned(x, 1.08, 0.3, [v2(0.16, 0.0), v2(0.17, 0.4), v2(0.12, 0.48), v2(0.0, 0.48)], 12)
+        k.use(GROVE_PAINT, GROVE_STEEL)
+        k.drum(x, 1.55, 0.3, 0.13, 0.05)
+    }
+    k.grove_pineapple(v3(1.5, 1.08, 0.35), 1.2, GROVE_GOLD)
+    k.grove_pineapple(v3(1.15, 1.08, 0.45), 1.0, GROVE_MANGO)
+    k.use(GROVE_FRUIT, GROVE_EMERALD)
+    k.turned(0.5, 1.08, 0.4, [v2(0.0, 0.0), v2(0.2, 0.06), v2(0.26, 0.2)], 14)
+    k.use(GROVE_FRUIT, GROVE_TANGER)
+    k.drum(0.5, 1.27, 0.4, 0.24, 0.02)
+    for i in 0..4 { k.grove_ripe(v3(-0.2 + 0.17 * f(i % 2), 1.17, 0.3 + 0.2 * f(i / 2)), 0.1, i) }
+    for x in [-1.2f32, 1.2] { k.moving(GROVE_M_SWING, shift(x, 3.0, 1.3), 0.7, 0.15, GROVE_BANANA, 0, 12, 3, 90.0) }
+    k.grove_stack(v3(2.6, 0.0, 0.6), 0.2, 2, 3)
+    k.grove_basket(v3(2.5, 0.0, 1.6), 0.42, true)
+    k.grove_basket(v3(-1.9, 0.0, 1.5), 0.36, true)
+    k.at = b
+}
+
+fn Kit.grove_grounds(mut k: Kit) {
+    for i in 0..3 {
+        let b = k.put(grove_rack_at(i))
+        k.grove_rack(2.5, i)
+        k.at = b
+    }
+
+    let yp = seen_from(grove_young(), 0.8, 0.0, 1.9)
+    k.grove_basket(v3(yp.x, grove_h(yp.x, yp.z), yp.z), 0.4, true)
+    let pp = grove_part_at(GROVE_P_POLE)
+    k.grove_basket(pp.point(v3(0.8, 0.0, -0.2)), 0.42, true)
+    k.grove_basket(v3(7.5, 0.0, 8.2), 0.35, false)
+    k.grove_crate(v3(7.4, 0.0, 9.9), 0.3, 3, GROVE_TEAK)
+
+    let w = grove_works()
+    let wb = k.put(w)
+    k.grove_stack(v3(-7.6, 0.0, 1.2), 0.2, 3, 1)
+    k.grove_stack(v3(-7.0, 0.0, -1.4), -0.1, 2, 1)
+    k.grove_stack(v3(4.2, 0.0, 2.3), 0.1, 2, 1)
+    k.grove_stack(v3(5.0, 0.0, 2.5), -0.1, 1, 2)
+    k.grove_stack(v3(6.2, 0.0, 2.3), 0.3, 2, 4)
+    k.at = wb
+    let tb = k.put(grove_tower())
+    k.grove_basket(v3(3.4, 0.0, 1.3), 0.42, true)
+    k.grove_basket(v3(1.2, 0.0, 2.0), 0.38, true)
+    k.grove_stack(v3(0.0, 0.0, 0.0), 0.2, 3, 1)
+    k.grove_stack(v3(-0.6, 0.0, 0.5), 0.5, 2, 2)
+    k.at = tb
+
+    let flags: [u32; 4] = [GROVE_MANGO, GROVE_CREAM, GROVE_GOLD, GROVE_CREAM]
+    k.bunting(grove_in_hall(5.4, 5.0, 1.9), grove_in_tower(-1.2, 6.2, 1.2), 0.6, flags, 3)
+    let pole = grove_in_works(-7.9, 0.0, -1.3)
+    let pole2 = grove_in_works(-0.6, 0.0, -1.6)
+    k.grove_cane(pole, pole.add(v3(0.0, 4.2, 0.0)), 0.08)
+    k.grove_cane(pole2, pole2.add(v3(0.0, 4.2, 0.0)), 0.08)
+    k.bunting(pole.add(v3(0.0, 4.0, 0.0)), pole2.add(v3(0.0, 4.0, 0.0)), 0.6, flags, 5)
+    k.moving(GROVE_M_FLAGS, Xf { o: pole.add(v3(0.0, 4.3, 0.0)) }, 1.8, 0.0, 1, 0, 12, 2, 80.0)
+
+    let bushes: [(f32, f32, f32, u32); 9] = [(-13.2, 2.9, 0.5, GROVE_MANGO), (-8.4, 7.8, 0.6, GROVE_CREAM), (-6.6, 9.6, 0.6, GROVE_MANGO),
+        (5.2, 10.9, 0.55, GROVE_MANGO), (7.6, 8.6, 0.7, GROVE_CREAM), (8.6, 7.6, 0.6, GROVE_GOLD),
+        (-5.0, -1.6, 0.6, GROVE_MANGO), (8.6, -3.4, 0.7, GROVE_CREAM), (-3.4, -10.6, 0.8, 0)]
+    for i in 0..bushes.len() {
+        let (r, t, s, c) = bushes[i]
+        let p = grove_on(r, t)
+        if grove_in(p) { k.grove_bush(p, s, i % 2, c) }
+    }
+    let gingers: [(f32, f32); 8] = [(-12.6, 3.8), (-7.4, 8.9), (-4.6, 0.6), (4.4, 9.4), (12.2, 4.0), (9.0, -4.0), (-11.4, -0.6), (-5.6, 9.6)]
+    for i in 0..gingers.len() {
+        let p = grove_on(gingers[i].0, gingers[i].1)
+        if grove_in(p) { k.grove_ginger(p, 1.2, if i % 2 == 0 { GROVE_GOLD } else { GROVE_MANGO }) }
+    }
+    let d = dice(12)
+    let lane = grove_lane()
+    let cable = grove_cable()
+    for i in 0..500 {
+        let x = d.span(-11.7, 11.7)
+        let z = d.span(-11.7, 11.7)
+        if grove_in_field(x, z) || grove_yard(x, z) > -0.3 || grove_off(lane, x, z) < 1.5 || grove_off(cable, x, z) < 1.2 { continue }
+        k.tuft(v3(x, grove_h(x, z), z), d.span(0.25, 0.45))
+    }
+}
+
+fn Kit.grove_margins(mut k: Kit) {
+    let d = dice(88)
+    for i in 0..26 {
+        let a = -11.0 + f(i) * 0.88
+        for q in 0..2 {
+            let p = if q == 0 { v3(a, 0.0, 11.6) } else { v3(11.6, 0.0, a) }
+            let v = in_view(p.x, p.z)
+            if grove_in_field(p.x - 0.3, p.z - 0.3) || grove_yard(p.x, p.z) > -0.2 { continue }
+            if (q == 0 && a > 2.0 && a < 8.0) || (q == 1 && a > 4.4) { continue }
+            if v.y < 1.0 { continue }
+            if i % 3 == 0 { k.grove_ginger(v3(p.x * 0.98, 0.0, p.z * 0.98), d.span(0.8, 1.1), nth([GROVE_MANGO, GROVE_GOLD], i / 3)) }
+            else {
+                for j in 0..5 {
+                    let o = heading(f(j) * 1.26 + a)
+                    k.blade(p.add(v3(0.0, 0.0, 0.0)), o.add(v3(0.0, 1.0, 0.0)), 0.5, 0.2, nth([GROVE_LEAFY, GROVE_EMERALD, GROVE_LIME], j))
+                }
+                k.bloom(p.add(v3(0.0, 0.4, 0.0)), UPWARD.go(TOWARD, 0.6).norm(), 0.3, nth([GROVE_GOLD, GROVE_CREAM], i), GROVE_MANGO, 5)
+            }
+        }
+    }
+    let b = k.put(grove_hall())
+    let y = GROVE_DECKY
+    k.grove_basket(v3(-3.6, y, 4.2), 0.4, true)
+    k.grove_basket(v3(-2.8, y, 4.3), 0.34, true)
+    k.grove_stack(v3(-1.9, y, 3.9), 0.3, 2, 3)
+    k.grove_stack(v3(0.2, y, -0.2), -0.2, 1, 5)
+    k.grove_stack(v3(3.3, y, -0.4), 0.4, 2, 1)
+    for i in 0..3 { k.sack(-1.6 + 0.5 * f(i), y, -0.4 - 0.2 * f(i % 2), 1.0, f(i), GROVE_SAND) }
+    k.at = b
+}
+
+fn grove_in_patch(x: f32, z: f32) -> bool {
+    let v = in_view(x, z)
+    sq((v.x - 9.2) / 1.5) + sq((v.y - 5.9) / 0.9) < 1.0 + 0.2 * noise2(x, z, 9)
+}
+
+fn Kit.grove_patch(mut k: Kit) {
+    let d = dice(5)
+    for i in 0..28 {
+        let a = d.roll() * TAU
+        let q = sqrt(d.roll())
+        let p = vat(9.2 + cos(a) * 1.3 * q, 0.0, 5.9 + sin(a) * 0.8 * q)
+        for j in 0..3 { k.blade(p.add(v3(0.0, 0.05, 0.0)), heading(d.roll() * TAU).add(v3(0.0, 0.4, 0.0)), 0.45, 0.36, nth([GROVE_LEAFY, GROVE_EMERALD, GROVE_LIME], j)) }
+        if i % 3 == 0 {
+            k.use(GROVE_FRUIT, if i % 2 == 0 { GROVE_EMERALD2 } else { GROVE_GOLD })
+            k.ball(p.add(v3(0.0, 0.2, 0.0)), v3(0.3, 0.23, 0.24), 10)
+        }
+    }
+}

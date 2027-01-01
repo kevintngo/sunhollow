@@ -1,0 +1,158 @@
+namespace city
+
+fn courts_tower_at() -> Xf { spot(COURTS_KX, 0.0, COURTS_KZ, 0.40) }
+
+const COURTS_KFACE: f32 = 1.5
+
+fn courts_lean(y: f32) -> f32 { COURTS_KFACE - 0.4 * sin(sat(y / 9.0) * PI * 0.5) + 1.7 * power(sat((y - 4.0) / 10.0), 1.3) }
+fn courts_khalf(y: f32) -> f32 { 2.5 - 0.6 * sin(sat(y / 12.0) * PI) + 0.2 * step(9.0, 14.0, y) }
+fn courts_drift(y: f32) -> f32 { 0.5 * sin(y / 14.0 * PI) - 0.4 * step(6.0, 14.0, y) }
+fn courts_kface(x: f32, y: f32, out: f32) -> V3 { v3(x + courts_drift(y), y, courts_lean(y) + out) }
+
+fn courts_kring(y: f32) -> Vec<V3> {
+    let h = courts_khalf(y)
+    let f_ = courts_lean(y)
+    let d = courts_drift(y)
+    let t = sat(y / COURTS_KTOP)
+    let flare = 1.0 - step(0.0, 0.45, t)
+    let back = -2.4 + 1.6 * t
+    let side = h + 0.5 + 0.35 * flare
+    let tw = 0.5 * sin(t * PI * 1.5)
+    [v3(d - h, y, f_), v3(d + h, y, f_), v3(d + side, y, f_ - 1.4 - tw), v3(d + side * 0.75, y, back + 0.7), v3(d + tw, y, back - 0.4), v3(d - side * 0.75, y, back + 0.7), v3(d - side, y, f_ - 1.4 + tw)]
+}
+
+fn courts_kpeak(i: u64) -> f32 { COURTS_KTOP + [1.6f32, -0.6, -1.0, -0.2, 1.0, 2.2, 2.2][i] }
+
+fn courts_klevel(l: u64, rows: u64) -> Vec<V3> {
+    let out: Vec<V3> = []
+    for i in 0..7 {
+        let y = if l == rows { courts_kpeak(i) } else { (COURTS_KTOP - 2.4) * f(l) / f(rows - 1) }
+        out.push(courts_kring(y)[i])
+    }
+    out
+}
+
+fn Kit.courts_tower(mut k: Kit) {
+    let b = k.put(courts_tower_at())
+    let n: u64 = 7
+    let rows: u64 = 8
+    let fam: [[u32; 2]; 7] = [[COURTS_COURT, COURTS_DEEP], [COURTS_DEEP, COURTS_PINE], [COURTS_DEEP, COURTS_PINE], [COURTS_DEEP, COURTS_PINE], [COURTS_DEEP, COURTS_PINE], [COURTS_COURT, COURTS_DEEP], [COURTS_COURT, COURTS_DEEP]]
+    let pair: [[u32; 2]; 3] = [[COURTS_COURT, COURTS_DEEP], [COURTS_DEEP, COURTS_COURT], [COURTS_COURT, COURTS_DEEP]]
+    for s in 0..n {
+        let s2 = (s + 1) % n
+        for l in 0..rows {
+            let r0 = courts_klevel(l, rows)
+            let r1 = courts_klevel(l + 1, rows)
+            let a = r0[s]
+            let c = r0[s2]
+            let d = r1[s2]
+            let e = r1[s]
+            if s == 0 {
+                for q in 0..3 {
+                    let u0 = f(q) / 3.0
+                    let u1 = f(q + 1) / 3.0
+                    let p0 = a.lerp(c, u0)
+                    let p1 = a.lerp(c, u1)
+                    let p2 = e.lerp(d, u1)
+                    let p3 = e.lerp(d, u0)
+                    let sw = (l + q) % 2
+                    k.use(COURTS_PAINT, pair[q][sw])
+                    k.flat([p0, p1, p2])
+                    k.use(COURTS_PAINT, pair[q][1 - sw])
+                    k.flat([p0, p2, p3])
+                    k.courts_holds(p0, p1, p2, p3, 5, (q * 10 + l).to_u32(), nth([COURTS_TRACK, COURTS_CREAM, COURTS_CLAY], q))
+                }
+                continue
+            }
+            k.use(COURTS_PAINT, fam[s][l % 2])
+            k.flat([a, c, d])
+            k.use(COURTS_PAINT, fam[s][(l + 1) % 2])
+            k.flat([a, d, e])
+            if s == 1 || s == 6 || s == 2 { k.courts_holds(a, c, d, e, 5, (s * 10 + l + 50).to_u32(), nth([COURTS_CLAY, COURTS_TRACK, COURTS_CREAM], s)) }
+        }
+    }
+    let dd = dice(41)
+    for i in 0..8 {
+        let y = 2.0 + 1.4 * f(i)
+        let x = (if i % 2 == 0 { -1.0f32 } else { 1.0 }) * courts_khalf(y) / 3.0
+        k.courts_volume(courts_kface(x, y, 0.0), dd.span(0.35, 0.5), nth([COURTS_CREAM, COURTS_STONE], i))
+    }
+    let top = courts_klevel(rows, rows)
+    let mid = v3(courts_drift(COURTS_KTOP), COURTS_KTOP + 0.6, 0.6)
+    k.use(COURTS_CELLS, 0)
+    let _ = k.fresh()
+    for i in 0..7 { k.flat3(top[i], top[(i + 1) % 7], mid) }
+    let rim: Vec<V3> = [p for p in top]
+    rim.push(top[0])
+    k.use(COURTS_TIMBER, COURTS_WOOD)
+    k.tube(rim, [0.16], 8)
+    k.use(COURTS_PAINT, COURTS_WHITE)
+    k.tube([p.sub(v3(0.0, 0.4, 0.0)) for p in rim], [0.07], 6)
+    for i in 0..2 {
+        k.use(COURTS_PAINT, COURTS_STEEL)
+        k.orb(courts_kface(courts_route(i), COURTS_KTOP - 1.0, 0.12), 0.1)
+    }
+    for i in 0..3 {
+        k.use(COURTS_PAINT, if i % 2 == 0 { COURTS_TRACK } else { COURTS_TRACK2 })
+        let x = -2.9 + 1.3 * f(i)
+        k.box(x + 0.03, 0.0, COURTS_KFACE + 0.05, x + 1.27, 0.3, COURTS_KFACE + 2.0)
+    }
+    let m = courts_mast()
+    let base = mid.y - 0.6
+    let tall = m.y - base
+    k.use(COURTS_PAINT, COURTS_WHITE)
+    k.turned(m.x, base, m.z, [v2(0.32, 0.0), v2(0.14, tall)], 14)
+    for i in 0..2 { k.use(COURTS_PAINT, COURTS_TRACK); let y = 2.0 + 1.0 * f(i); let r = mix(0.32, 0.14, y / tall) + 0.012; k.turned(m.x, base + y, m.z, [v2(r, 0.0), v2(r - 0.015, 0.4)], 14) }
+    k.at = b
+    let hub = courts_tower_at().point(m)
+    let fr = spot(hub.x, hub.y, hub.z, TO_US - 0.25)
+    let c = k.put(fr)
+    k.use(COURTS_PAINT, COURTS_WHITE)
+    k.ball(v3(0.0, 0.0, -0.2), v3(0.3, 0.3, 0.75), 14)
+    k.at = c
+    k.moving(COURTS_M_ROTOR, fr.then(shift(0.0, 0.0, 0.55)), 3.0, 0.0, 0, 0, 12, 1, 80.0)
+    k.stands_on(COURTS_KTOP)
+}
+
+fn courts_mast() -> V3 { v3(courts_drift(COURTS_KTOP), COURTS_KTOP + 5.0, 0.6) }
+fn courts_route(i: u64) -> f32 { -1.25 + 1.25 * f(i) }
+
+fn Kit.courts_holds(mut k: Kit, a: V3, b: V3, c: V3, d: V3, n: u64, seed: u32, main: u32) {
+    let r = dice(seed + 100)
+    let nrm = b.sub(a).cross(d.sub(a)).norm()
+    let ex = b.sub(a).norm()
+    for i in 0..n {
+        let u = r.span(0.1, 0.9)
+        let v = r.span(0.08, 0.92)
+        let p = a.lerp(b, u).lerp(d.lerp(c, u), v)
+        let s = r.span(0.09, 0.18)
+        k.use(FRUIT, if r.roll() < 0.7 { main } else { r.any([COURTS_CLAY, COURTS_CREAM]) })
+        let m = k.put(Xf { o: p, x: ex, y: nrm.cross(ex), z: nrm })
+        k.ball(V3 {}, v3(s * 1.3, s, s * 0.7), 8)
+        k.at = m
+    }
+}
+
+fn Kit.courts_volume(mut k: Kit, p: V3, s: f32, c: u32) {
+    k.use(COURTS_PAINT, c)
+    let a = p.add(v3(-s, -s * 0.7, -0.15))
+    let b = p.add(v3(s, -s * 0.5, -0.12))
+    let t = p.add(v3(s * 0.1, s, 0.1))
+    let o = p.add(v3(s * 0.15, -s * 0.1, s * 0.7))
+    k.flat([a, b, o]); k.flat([b, t, o]); k.flat([t, a, o])
+}
+
+fn Kit.courts_rotor(mut k: Kit, r: f32, spin: f32) {
+    for i in 0..3 {
+        let b = k.put(turn_z(spin + f(i) / 3.0 * TAU))
+        k.cloth(16, 2, 1.0, 0, { u, _ => (COURTS_PAINT, if u > 0.80 { COURTS_CREAM } else { COURTS_TRACK }) }, { u, v =>
+            let w = r * through([v2(0.0, 0.05), v2(0.22, 0.17), v2(0.6, 0.11), v2(1.0, 0.025)], u)
+            v3((v - 0.35) * w * 1.4, r * (0.05 + 0.95 * u), (v - 0.5) * w * 0.5)
+        })
+        k.at = b
+    }
+    k.use(COURTS_GILT, COURTS_TRACK)
+    k.prism(star_plan(V2 {}, r * 0.17, r * 0.11, 9), -0.05, 0.05)
+    k.use(COURTS_GILT, 0)
+    k.ball(v3(0.0, 0.0, 0.08), v3(r * 0.09, r * 0.09, r * 0.08), 14)
+}

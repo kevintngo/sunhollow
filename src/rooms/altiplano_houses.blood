@@ -1,0 +1,164 @@
+namespace city
+
+fn Kit.altiplano_opening(mut k: Kit, x: f32, y: f32, half: f32, tall: f32, fill: u32, frame: u32, door: bool) {
+    let t = half * 0.82
+    k.use(ALTIPLANO_STONE, 0)
+    k.prism([v2(x - half - 0.16, y), v2(x + half + 0.16, y), v2(x + t + 0.16, y + tall + 0.1), v2(x - t - 0.16, y + tall + 0.1)], -0.02, 0.08)
+    k.box(x - t - 0.3, y + tall + 0.06, -0.02, x + t + 0.3, y + tall + 0.3, 0.14)
+    if door {
+        k.use(BOARDS, fill)
+        k.prism([v2(x - half, y), v2(x + half, y), v2(x + t, y + tall), v2(x - t, y + tall)], 0.0, 0.11)
+        k.mark([v3(x, y, 0.12), v3(x, y + tall, 0.12)], 2.2, 11)
+        k.use(ALTIPLANO_GILT, 0)
+        for m in [1.0f32, -1.0] { for j in 0..3 { k.orb(v3(x + m * half * 0.5, y + tall * (0.25 + 0.25 * f(j)), 0.12), 0.04) } }
+    } else {
+        k.use(ALTIPLANO_GLASS, 0)
+        k.prism([v2(x - half, y), v2(x + half, y), v2(x + t, y + tall), v2(x - t, y + tall)], 0.0, 0.10)
+        k.faint_mark([v3(x - half * 0.5, y + tall * 0.5, 0.11), v3(x, y + tall * 0.85, 0.11)], 3.5, 1, 0.6)
+        k.use(ALTIPLANO_TIMBER, frame)
+        k.box(x - 0.03, y, 0.08, x + 0.03, y + tall, 0.14)
+        k.box(x - half * 0.9, y + tall * 0.5, 0.08, x + half * 0.9, y + tall * 0.5 + 0.05, 0.14)
+        for m in [1.0f32, -1.0] {
+            let x0 = x + m * (half + 0.18)
+            let x1 = x0 + m * half * 0.8
+            k.use(BOARDS, fill)
+            k.box(min(x0, x1), y, 0.02, max(x0, x1), y + tall, 0.08)
+        }
+        k.use(ALTIPLANO_STONE, 0)
+        k.box(x - half - 0.22, y - 0.12, 0.0, x + half + 0.22, y, 0.22)
+    }
+}
+
+fn Kit.altiplano_balcony(mut k: Kit, x: f32, y: f32, w: f32, color: u32, closed: bool) {
+    let a = w * 0.5
+    let out: f32 = 0.85
+    let tall: f32 = 1.85
+    k.use(ALTIPLANO_DARK, 0)
+    k.decal([v2(x - a * 0.7, y), v2(x + a * 0.7, y), v2(x + a * 0.7, y + tall), v2(x - a * 0.7, y + tall)], 0.03)
+    k.use(ALTIPLANO_TIMBER, color)
+    k.box(x - a - 0.08, y - 0.18, 0.0, x + a + 0.08, y, out + 0.08)
+    let n = umax((w / 0.7).to_u64(), 2)
+    for i in 0..n + 1 {
+        let px = mix(x - a + 0.1, x + a - 0.1, f(i) / f(n))
+        k.beam(v3(px, y - 0.75, 0.0), v3(px, y - 0.15, out * 0.8), 0.14, 0.14)
+        k.box(px - 0.08, y - 0.34, 0.0, px + 0.08, y - 0.18, out)
+    }
+    k.box(x - a, y, out - 0.08, x + a, y + 0.85, out)
+    k.box(x - a, y, 0.0, x - a + 0.08, y + 0.85, out)
+    k.box(x + a - 0.08, y, 0.0, x + a, y + 0.85, out)
+    k.box(x - a - 0.05, y + 0.85, 0.0, x + a + 0.05, y + 0.95, out + 0.06)
+    let panels = umax((w / 0.5).to_u64(), 2)
+    for i in 0..panels {
+        let px = mix(x - a, x + a, (f(i) + 0.5) / f(panels))
+        let s = w / f(panels) * 0.36
+        k.use(ALTIPLANO_TIMBER, ALTIPLANO_WOOD)
+        k.prism([v2(px, y + 0.14), v2(px + s, y + 0.43), v2(px, y + 0.72), v2(px - s, y + 0.43)], out, out + 0.04)
+        k.use(ALTIPLANO_GILT, 0)
+        k.orb(v3(px, y + 0.43, out + 0.05), 0.045)
+    }
+    k.use(ALTIPLANO_TIMBER, color)
+    for i in 0..n + 1 {
+        let px = mix(x - a + 0.05, x + a - 0.05, f(i) / f(n))
+        k.box(px - 0.05, y + 0.9, out - 0.1, px + 0.05, y + tall, out)
+        if i < n {
+            let qx = mix(x - a + 0.05, x + a - 0.05, f(i + 1) / f(n))
+            let arch = [v3(mix(px, qx, f(j) / 8.0), y + tall - 0.42 + 0.3 * sin(f(j) / 8.0 * PI), out - 0.05) for j in 0..9]
+            k.tube(arch, [0.04], 5)
+            if closed { for j in 1..4 { let lx = mix(px, qx, f(j) / 4.0); k.box(lx - 0.015, y + 0.95, out - 0.07, lx + 0.015, y + tall - 0.2, out - 0.04) } }
+        }
+    }
+    k.box(x - a - 0.05, y + tall - 0.12, 0.0, x + a + 0.05, y + tall + 0.05, out + 0.06)
+    k.use(ALTIPLANO_TILE, 0)
+    k.roof_slab(v3(x - a - 0.2, y + tall + 0.02, out + 0.25), v3(x + a + 0.2, y + tall + 0.02, out + 0.25), v3(x + a + 0.1, y + tall + 0.45, 0.0), v3(x - a - 0.1, y + tall + 0.45, 0.0), 0.1)
+    for i in 0..panels {
+        let px = mix(x - a, x + a, (f(i) + 0.5) / f(panels))
+        k.use(ALTIPLANO_PAINT, TERRACOTTA)
+        k.turned(px, y + 0.95, out, [v2(0.08, 0.0), v2(0.12, 0.16), v2(0.0, 0.16)], 10)
+        k.puff(v3(px, y + 1.18, out), v3(0.18, 0.12, 0.16), 26, 0.13, [ALTIPLANO_LEAF1, ALTIPLANO_LEAF2, ALTIPLANO_LEAF3])
+        for j in 0..3 {
+            k.use(ALTIPLANO_BLOOM, ALTIPLANO_CRIMSON)
+            k.altiplano_bud(v3(px + k.dice.sway(0.13), y + 1.28 + k.dice.span(0.0, 0.06), out + k.dice.span(0.0, 0.14)), 0.07, 0.06, 0.0)
+        }
+    }
+}
+
+fn Kit.altiplano_roof(mut k: Kit, w: f32, d: f32, h: f32, rise: f32, solar: f32) {
+    let o: f32 = 0.45
+    let a = w * 0.5 + o
+    let z0 = o
+    let z1 = -d - o
+    let zm = -d * 0.5
+    let inset = min(d * 0.5, w * 0.3)
+    let e = h - 0.2
+    let r0 = v3(-a + inset + o, h + rise, zm)
+    let r1 = v3(a - inset - o, h + rise, zm)
+    let c0 = v3(-a, e, z0)
+    let c1 = v3(a, e, z0)
+    let c2 = v3(a, e, z1)
+    let c3 = v3(-a, e, z1)
+    k.use(ALTIPLANO_TILE, 0)
+    k.panel(c0, c1, r1, r0)
+    k.panel(c2, c3, r0, r1)
+    k.flat([c1, c2, r1])
+    k.flat([c3, c0, r0])
+    k.use(ALTIPLANO_TIMBER, ALTIPLANO_WOOD)
+    k.flat([c0, c3, c2, c1])
+    let eaves: [(V3, V3); 4] = [(c0, c1), (c1, c2), (c2, c3), (c3, c0)]
+    for q in eaves { k.beam(q.0, q.1, 0.12, 0.16) }
+    k.use(ALTIPLANO_PAINT, ALTIPLANO_CLAY)
+    k.rod(r0, r1, 0.11, 8)
+    let hips: [(V3, V3); 4] = [(c0, r0), (c1, r1), (c2, r1), (c3, r0)]
+    for q in hips { k.rod(q.0, q.1, 0.08, 6) }
+    k.use(ALTIPLANO_TIMBER, ALTIPLANO_WOOD)
+    let n = (w / 0.5).to_u64()
+    for i in 0..n + 1 { let x = mix(-w * 0.5, w * 0.5, f(i) / f(n)); k.box(x - 0.05, e - 0.12, 0.0, x + 0.05, e, o - 0.05) }
+    if solar > 0.0 {
+        let q: [V3; 4] = [c0, c1, r1, r0]
+        let nrm = c1.sub(c0).cross(r0.sub(c0)).norm()
+        let u0 = 0.5 - solar * 0.5 + 0.12
+        let u1 = u0 + solar
+        let lift_ = nrm.mul(0.06)
+        k.use(ALTIPLANO_CELLS, 0)
+        let p0 = on_quad(q, u0, 0.18).add(lift_)
+        let p1 = on_quad(q, u1, 0.18).add(lift_)
+        let p2 = on_quad(q, u1, 0.82).add(lift_)
+        let p3 = on_quad(q, u0, 0.82).add(lift_)
+        k.panel(p0, p1, p2, p3)
+        k.use(METAL, ZINC)
+        let rim: [(V3, V3); 4] = [(p0, p1), (p1, p2), (p2, p3), (p3, p0)]
+        for s in rim { k.rod(s.0, s.1, 0.035, 5) }
+    }
+}
+
+fn Kit.altiplano_house(mut k: Kit, hs: AltiplanoHouse) {
+    let b = k.put(hs.at)
+    let a = hs.w * 0.5
+    let d = hs.d
+    let h = hs.h
+    let foot: f32 = 1.3
+    k.use(ALTIPLANO_WALL, 0)
+    k.box(-a - 0.3, -min(hs.at.o.y, 1.8) - 0.1, -d - 0.2, a + 0.3, 0.0, 1.0)
+    k.use(ALTIPLANO_PAVE, 0)
+    k.box(-a - 0.35, -0.1, -d - 0.25, a + 0.35, 0.03, 1.05)
+    k.use(ALTIPLANO_ASHLAR, 0)
+    k.taper(0.0, 0.0, -d * 0.5, hs.w + 0.12, d + 0.12, foot, hs.w + 0.04, d + 0.04)
+    k.use(ALTIPLANO_PLASTER, hs.wall)
+    k.box(-a, foot - 0.05, -d, a, h, 0.0)
+    k.use(ALTIPLANO_PLASTER, hs.trim_)
+    k.box(-a - 0.03, h - 0.62, -d - 0.03, a + 0.03, h - 0.42, 0.03)
+    let f0 = k.put(shift(0.0, 0.0, 0.06))
+    k.altiplano_opening(-a * 0.45, 0.0, 0.55, 1.9, hs.trim_, ALTIPLANO_WOOD, true)
+    k.altiplano_opening(a * 0.5, 1.0, 0.36, 0.8, hs.trim_, ALTIPLANO_WOOD, false)
+    k.altiplano_balcony(0.0, 2.55, hs.w * 0.72, ALTIPLANO_WOOD, hs.kind == 1)
+    k.at = f0
+    for m in [1.0f32, -1.0] {
+        let s = k.put(shift(m * (a + 0.06), 0.0, -d * 0.5).then(turn_y(m * PI * 0.5)))
+        k.altiplano_opening(0.0, 3.0, 0.36, 0.9, hs.trim_, ALTIPLANO_WOOD, false)
+        k.altiplano_opening(0.0, 1.0, 0.36, 0.9, hs.trim_, ALTIPLANO_WOOD, false)
+        k.at = s
+    }
+    k.altiplano_roof(hs.w, d, h + 0.35, 1.5, 0.55)
+    k.use(ALTIPLANO_PLASTER, hs.wall)
+    k.box(-a, h - 0.05, -d, a, h + 0.35, 0.0)
+    k.at = b
+}

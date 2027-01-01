@@ -1,0 +1,93 @@
+namespace city
+
+fn Stage.carnival_pace(mut s: Stage, i: u32, a: V3, b: V3, beats: u64, wait: u64, loops: u64, cels: u64, airy: bool, ppm: f32) {
+    let shots: Vec<Shot> = []
+    let track: Vec<Beat> = []
+    let way = toward(a, b)
+    for leg in 0..2 {
+        for n in 0..beats + wait {
+            let u = if n < wait { 0.0 } else { f(n - wait) / f(beats) }
+            let ph = if n < wait { 0.0 } else { f(((n - wait) * loops * cels / beats) % cels) / f(cels) }
+            let at = if leg == 0 { a.lerp(b, u) } else { b.lerp(a, u) }
+            track.push(Beat { cel: plan(mut shots, Shot { who: i, part: 3, t: ph, turn: way + PI * f(leg) }), at })
+        }
+    }
+    s.actors.push(Actor { shots, track, fixed: false, ppm, airy })
+}
+
+fn carnival_crowd(mut s: Stage) needs { std.tasks.Tasks } {
+    for i in 1..6 { s.part(i.to_u32(), carnival_part_at(i.to_u32()).o, 12, 2, 120.0); s.late(i * 5) }
+    s.part(CARNIVAL_P_JUGGLE, carnival_part_at(CARNIVAL_P_JUGGLE).o, 24, 1, 110.0)
+    s.part(CARNIVAL_P_BOUNCE, carnival_part_at(CARNIVAL_P_BOUNCE).o, 36, 1, 100.0)
+    s.part(CARNIVAL_P_RIBBON, carnival_part_at(CARNIVAL_P_RIBBON).o, 16, 1, 110.0)
+    s.part(CARNIVAL_P_RIBBON2, carnival_part_at(CARNIVAL_P_RIBBON2).o, 16, 1, 110.0)
+    s.late(8)
+    s.part(CARNIVAL_P_HOP, carnival_part_at(CARNIVAL_P_HOP).o, 12, 1, 120.0)
+    s.part(CARNIVAL_P_HOP2, carnival_part_at(CARNIVAL_P_HOP2).o, 12, 1, 120.0)
+    s.late(4)
+    s.part(CARNIVAL_P_KITE, carnival_kite_at(0), 12, 2, 110.0)
+    s.part(CARNIVAL_P_KITE2, carnival_kite_at(1), 12, 2, 110.0)
+    s.late(9)
+
+    s.carnival_pace(CARNIVAL_C_STILTS, ground_at(-5.5, 0.6), ground_at(-3.0, 0.0), 60, 24, 2, 12, false, 100.0)
+
+    let man = s.dress(carnival_guest(80))
+    let lady = s.dress(carnival_dancer(81, CARNIVAL_BURGUNDY, CARNIVAL_CREAM))
+    s.waltz(man, lady, [carnival_on_floor(-1.0 + cos(f(i) * 1.2566) * 0.45, 0.1 + sin(f(i) * 1.2566) * 0.45) for i in 0..5], 6, 12)
+    s.pirouette(s.dress(carnival_dancer(82, CARNIVAL_CREAM, CARNIVAL_RED)), carnival_on_floor(1.7, -0.2), TO_US, 2)
+
+    for i in 0..3 {
+        let m = carnival_booth_at(i)
+        let n = 90 + i.to_u32() * 5
+        if i != 2 { s.here_in(aproned(carnival_guest(n), CARNIVAL_CREAM), m, 0.5, -0.8, 0.0, holding(.Sell, if i == 0 { .Fruit } else { .Bloom }, CARNIVAL_SUN)) }
+        s.here_in(carnival_child(n + 1), m, -0.6, if i == 2 { 0.65 } else { 0.9 }, PI - 0.3, if i == 1 { doing(.Point) } else { doing(.Clap) })
+        if i == 1 { s.here_in(carnival_guest(n + 2), m, 0.7, 1.2, PI + 0.5, holding(.Stand, .Pinwheel, CARNIVAL_RED)) }
+    }
+
+    let j = carnival_jug_at()
+
+    let w = carnival_swing_at()
+    let w1 = seen_from(w, 3.3, 0.0, 1.9)
+    s.here(carnival_child(114), w1, toward(w1, w), doing(.Point))
+    let deck = carnival_wheel_at().then(shift(0.0, CARNIVAL_HUB - CARNIVAL_RIM - CARNIVAL_HANG - 0.12, 0.0))
+    s.here_in(carnival_bandsman(115, CARNIVAL_BURGUNDY), deck, -2.1, CARNIVAL_OUT + 1.15, 0.3, doing(.Wave))
+
+    s.here_in(hatted(carnival_guest(118), .Cook, CARNIVAL_CREAM, 0), carnival_cart_at(), 0.2, -0.85, 0.0, holding(.Sell, .Bread, CARNIVAL_BAY))
+
+    let g = carnival_arch_at()
+    let g0 = g.point(v3(0.45, 0.0, 1.0))
+    let g1 = g.point(v3(0.45, 0.0, -1.4))
+    let g4 = g.point(v3(-0.45, 0.0, -1.4))
+    let g5 = g.point(v3(-0.45, 0.0, 1.0))
+    let look = toward(ground_at(-0.7, 4.7), carnival_dance_at())
+    s.tour(s.dress(carnival_guest(122)), 0.0, holding(.Stroll, .Flowers, CARNIVAL_SUN), [go_to(g0.x, g0.z), go_to(g1.x, g1.z), vgo(-1.05, 8.8), vgo(-1.15, 6.4), vstop(-0.7, 4.7, look, doing(.Clap), 2), vgo(-1.6, 4.7), vgo(-2.05, 6.4), vgo(-1.95, 8.8), go_to(g4.x, g4.z), go_to(g5.x, g5.z)])
+    let chase = [seen_from(j, cos(f(i) / 6.0 * TAU) * 1.65, 0.0, sin(f(i) / 6.0 * TAU) * 1.65) for i in 0..6]
+    s.tour(s.dress(carnival_child(124)), 0.0, holding(.Dash, .Pinwheel, CARNIVAL_RED), [go_to(p.x, p.z) for p in chase])
+    s.chase(s.dress(carnival_child(125)), 14, holding(.Dash, .Pinwheel, CARNIVAL_GOLD))
+
+    for i in 0..3 {
+        s.swarm(CARNIVAL_C_FLAKE + i.to_u32(), carnival_dance_at().add(v3(0.0, 6.0, 0.0)), 3.4, -5.9, 14, 96, 8, 8, false, 120.0)
+        for q in 0..14 { let n = s.actors.len() - 1 - q; s.actors[n].mote = true }
+    }
+    for i in 0..3 {
+        s.carry_part(CARNIVAL_C_DUCK, ring_path(carnival_fount_at().add(v3(0.0, 0.48, 0.0)), 1.25, 1.0, false), 180, 1, 1, 16, true, 120.0)
+        s.late(i * 60)
+    }
+    s.butterfly(vat(-11.0, 1.2, 4.0), 1.2, CARNIVAL_SUN)
+    s.butterfly(vat(0.8, 1.3, 14.4), 1.0, CARNIVAL_RED)
+    for i in 0..2 {
+        let o = aloft(7.4 + 0.9 * f(i), 19.6 + 0.7 * f(i), -4.0)
+        let path = [o.go(RIGHT, cos(f(q) * 1.2566) * 2.2).go(TOWARD, sin(f(q) * 1.2566) * 1.8).add(v3(0.0, 0.5 * sin(f(q) * 2.5), 0.0)) for q in 0..5]
+        s.glide(Doing { act: .Flyer, dye: if i == 0 { CARNIVAL_RED } else { CARNIVAL_GOLD }, high: 1.8, far: 0.3 }, path, 160, 14, 8)
+    }
+}
+
+fn Kit.carnival_carried_more(mut k: Kit, id: u32, t: f32, stage: Stage) {
+    if id == CARNIVAL_C_STILTS { k.carnival_stilts(stage.folk[carnival_player(CARNIVAL_P_STILTS)], t); return }
+    if id < CARNIVAL_C_DUCK { k.carnival_flake(V3 {}, 0.09, t * TAU, nth([CARNIVAL_GOLD, CARNIVAL_CREAM, CARNIVAL_RED], (id - CARNIVAL_C_FLAKE).to_u64())); return }
+    k.use(CARNIVAL_PAINT, CARNIVAL_SUN)
+    k.ball(v3(0.0, 0.08, 0.0), v3(0.12, 0.10, 0.16), 10)
+    k.orb(v3(0.0, 0.22, 0.09), 0.08)
+    k.use(CARNIVAL_PAINT, CARNIVAL_FLAME)
+    k.ball(v3(0.0, 0.21, 0.18), v3(0.04, 0.02, 0.05), 6)
+}

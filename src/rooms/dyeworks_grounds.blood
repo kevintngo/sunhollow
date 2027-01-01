@@ -1,0 +1,122 @@
+namespace city
+
+fn dyeworks_table() -> Xf { spot(-6.1, 0.0, 8.3, 0.3) }
+fn dyeworks_shake() -> Xf { spot(-5.4, 0.0, 10.7, 0.25) }
+
+const DYEWORKS_TABLE_H: f32 = 0.85
+const DYEWORKS_OVAL: V3 = V3 { x: 5.3, y: 0.0, z: -1.0 }
+
+fn dyeworks_oval(a: f32, big: f32, small: f32) -> V3 {
+    let t: f32 = 1.95
+    let x = big * cos(a)
+    let z = small * sin(a)
+    DYEWORKS_OVAL.add(v3(x * cos(t) - z * sin(t), 0.0, x * sin(t) + z * cos(t)))
+}
+
+fn dyeworks_cart_path() -> Vec<V3> { [dyeworks_oval(f(i) / 16.0 * TAU, 2.7, 1.7) for i in 0..16] }
+
+fn Kit.dyeworks_grounds(mut k: Kit, shore: Shore) {
+    k.dyeworks_print_table()
+    k.dyeworks_filter()
+    k.dyeworks_roundel()
+    k.dyeworks_clutter()
+    k.dyeworks_planting(shore)
+}
+
+fn Kit.dyeworks_print_table(mut k: Kit) {
+    let b = k.put(dyeworks_table())
+    let h = DYEWORKS_TABLE_H
+    k.use(DYEWORKS_BEAM, DYEWORKS_TIMBER)
+    for x in [-1.9f32, 0.0, 1.9] { for z in [-0.45f32, 0.45] { k.block(x, 0.0, z, 0.12, h - 0.08, 0.12) } }
+    k.box(-1.9, 0.25, -0.04, 1.9, 0.33, 0.04)
+    k.use(DYEWORKS_BOARDS, DYEWORKS_WOOD)
+    k.box(-2.2, h - 0.1, -0.6, 2.2, h, 0.6)
+    k.cloth(60, 14, 1.0, 0, { u, v =>
+        let x = u * 5.0
+        let y = v * 1.0
+        let e = min(y, 1.0 - y)
+        let gx = abs(fract(x / 0.5) - 0.5)
+        let gy = abs(fract(y / 0.5) - 0.5)
+        let c = if x > 3.3 { DYEWORKS_CREAM } else if e < 0.08 { DYEWORKS_INDIGO } else if gx + gy < 0.13 { DYEWORKS_SAFFRON } else if gx + gy < 0.3 { DYEWORKS_INDIGO } else if gx + gy > 0.85 { DYEWORKS_AI } else { DYEWORKS_CREAM }
+        (dyeworks_silk(c), c)
+    }, { u, v =>
+        let s = u * 5.0
+        let z = v - 0.5
+        if s < 0.75 { v3(-2.24 - 0.03 * sin(v * 12.0), h - 0.75 + s, z) } else { v3(-2.22 + s - 0.75, h + 0.012, z) }
+    })
+    for i in 0..3 {
+        let x = -1.9 + 1.75 * f(i) + 0.2
+        k.use(DYEWORKS_BEAM, DYEWORKS_WOOD)
+        k.block(x, h, 0.42, 0.36, 0.06, 0.3)
+        let c = nth([DYEWORKS_INDIGO, DYEWORKS_COBALT, DYEWORKS_SAFFRON], i)
+        k.use(dyeworks_liquid(c), c)
+        k.block(x, h + 0.06, 0.42, 0.3, 0.01, 0.24)
+    }
+    for i in 0..4 { k.use(DYEWORKS_BEAM, DYEWORKS_TIMBER); k.block(1.2 + 0.25 * f(i), h + 0.01, 0.3, 0.18, 0.08, 0.18); k.post(1.2 + 0.25 * f(i), h + 0.09, 0.3, 0.03, 0.07) }
+    k.at = b
+}
+
+fn Kit.dyeworks_filter(mut k: Kit) {
+    let tones: [u32; 3] = [DYEWORKS_AI, DYEWORKS_PERI, DYEWORKS_SEA2]
+    for i in 0..3 {
+        let z0 = 6.6 + 1.72 * f(i)
+        let z1 = z0 + 1.57
+        let x0: f32 = -11.6
+        let x1: f32 = -9.3
+        let h = 0.62 - 0.16 * f(i)
+        k.use(DYEWORKS_WALL, 0)
+        k.box(x0, -0.05, z0, x1, h, z0 + 0.18)
+        k.box(x0, -0.05, z1 - 0.18, x1, h, z1)
+        k.box(x0, -0.05, z0, x0 + 0.18, h, z1)
+        k.box(x1 - 0.18, -0.05, z0, x1, h, z1)
+        k.use(DYEWORKS_RIM, DYEWORKS_SAND)
+        k.box(x0 - 0.04, h, z0 - 0.04, x1 + 0.04, h + 0.07, z0 + 0.22)
+        k.box(x0 - 0.04, h, z1 - 0.22, x1 + 0.04, h + 0.07, z1 + 0.04)
+        k.box(x0 - 0.04, h, z0, x0 + 0.22, h + 0.07, z1)
+        k.box(x1 - 0.22, h, z0, x1 + 0.04, h + 0.07, z1)
+        k.use(DYEWORKS_DYE, tones[i])
+        k.ground(x0 + 0.18, z0 + 0.18, x1 - 0.18, z1 - 0.18, h - 0.08)
+        for j in 0..(2 + i * 3) {
+            let x = mix(x0 + 0.45, x1 - 0.45, k.dice.roll())
+            let z = mix(z0 + 0.4, z1 - 0.4, k.dice.roll())
+            k.reeds(x, h - 0.08, z, 0.25, 12, 0.9 + 0.2 * f(i), if j % 2 == 0 { if i == 2 { DYEWORKS_SAFFRON } else { DYEWORKS_COBALT } } else { 0 })
+        }
+        k.glint(v3(-10.2, h - 0.06, z0 + 0.8), 0.3, 2.4, 1)
+        if i < 2 {
+            let b = k.put(shift(-10.45, h - 0.08, z1 - 0.1))
+            k.fall(-0.25, 0.25, [v2(0.0, 0.0), v2(0.3, 0.0), v2(0.45, -0.08), v2(0.5, -0.18)])
+            k.at = b
+            k.splash(v3(-10.45, h - 0.22, z1 + 0.45), 0.4)
+        }
+    }
+    k.use(DYEWORKS_RIM, DYEWORKS_SAND)
+    k.box(-10.7, 0.62, 5.4, -10.2, 0.78, 6.9)
+    k.use(DYEWORKS_DYE, DYEWORKS_COBALT)
+    k.ground(-10.62, 5.6, -10.28, 6.9, 0.79)
+    k.strand([v3(-10.45, 0.8, 6.0), v3(-10.45, 0.8, 6.9), v3(-10.45, 0.56, 7.05)], 3.0, 1)
+}
+
+fn dyeworks_tun(i: u64) -> V3 { dyeworks_oval(if i == 0 { 0.0 } else { PI }, 1.0, 0.0) }
+
+fn Kit.dyeworks_roundel(mut k: Kit) {
+    for i in 0..2 {
+        let at = dyeworks_tun(i)
+        let c = if i == 0 { DYEWORKS_INDIGO } else { DYEWORKS_COBALT }
+        let o = k.put(shift(at.x, 0.0, at.z).then(scale(0.85, 1.0, 0.85)))
+        let p = V3 {}
+        k.use(DYEWORKS_BOARDS, DYEWORKS_WOOD)
+        k.turned(p.x, 0.0, p.z, [v2(0.72, 0.0), v2(0.8, 0.4), v2(0.78, 0.85), v2(0.7, 0.85), v2(0.7, 0.7)], 28)
+        k.use(METAL, DYEWORKS_SLATE)
+        for y in [0.2f32, 0.62] { k.hoop_level(v3(p.x, y, p.z), 0.8, 0.03) }
+        k.use(DYEWORKS_DYE, c)
+        k.floor(ring2(p.x, p.z, 0.71, 28), 0.76)
+        let b = k.put(spot(p.x, 0.86, p.z, 0.5 + f(i)))
+        k.cloth(8, 10, 1.0, 0, { u, v => (DYEWORKS_SILK, if fract(v * 3.0) < 0.3 { dyeworks_light(c) } else { c }) }, { u, v =>
+            let a = (u - 0.5) * 0.8
+            let r = 0.6 + 0.25 * sat(v * 3.0) + 0.03 * sin(u * 15.0)
+            v3(sin(a) * r, 0.03 - 0.7 * sat(v * 1.4 - 0.4), cos(a) * r)
+        })
+        k.at = b
+        k.at = o
+    }
+}

@@ -1,0 +1,131 @@
+namespace city
+
+fn Kit.courts_planter(mut k: Kit, m: Xf, long: f32, flower: u32) {
+    let b = k.put(m)
+    k.use(COURTS_SLATS, 0)
+    k.box(-long * 0.5, 0.0, -0.35, long * 0.5, 0.5, 0.35)
+    k.use(COURTS_TIMBER, COURTS_WOOD2)
+    k.box(-long * 0.5 - 0.04, 0.5, -0.39, long * 0.5 + 0.04, 0.56, 0.39)
+    let n = umax((long / 0.7).to_u64(), 1)
+    for i in 0..n {
+        let x = -long * 0.5 + long * (f(i) + 0.5) / f(n)
+        k.bush(x, 0.5, 0.0, 0.42, 0.55, [COURTS_LEAF1, COURTS_LEAF2, COURTS_LEAF3], flower, 7)
+    }
+    k.at = b
+}
+
+fn Kit.courts_flagpole(mut k: Kit, p: V3, h: f32, one: u32, two: u32) {
+    k.use(COURTS_CAST, COURTS_CONCRETE)
+    k.drum(p.x, p.y, p.z, 0.25, 0.3)
+    k.use(COURTS_PAINT, COURTS_WHITE)
+    k.tube([p, p.add(v3(0.0, h, 0.0))], [0.07, 0.04], 8)
+    k.use(COURTS_GILT, 0)
+    k.orb(p.add(v3(0.0, h + 0.05, 0.0)), 0.1)
+    k.moving(COURTS_M_FLAG, Xf { o: p.add(v3(0.0, h - 0.1, 0.0)) }, 1.7, 1.05, one, two, 12, 2, 90.0)
+    if p.y > 0.5 { k.stands_on(p.y) }
+}
+
+fn Kit.courts_feather(mut k: Kit, p: V3, h: f32, one: u32, two: u32) {
+    k.use(COURTS_PAINT, COURTS_INK)
+    k.drum(p.x, p.y, p.z, 0.22, 0.08)
+    k.rod(p, p.add(v3(0.0, h, 0.0)), 0.025, 5)
+    k.moving(COURTS_M_FEATHER, Xf { o: p.add(v3(0.0, h, 0.0)) }, h * 0.7, 0.0, one, two, 10, 2, 90.0)
+}
+
+fn Kit.courts_bench(mut k: Kit, m: Xf, long: f32, c: u32) {
+    let b = k.put(m)
+    k.seat(long, true, c)
+    k.at = b
+}
+
+fn Kit.courts_kitbag(mut k: Kit, p: V3, turn: f32, c: u32) {
+    let b = k.put(spot(p.x, p.y, p.z, turn))
+    k.use(COURTS_CLOTH, c)
+    k.ball(v3(0.0, 0.16, 0.0), v3(0.36, 0.17, 0.18), 10)
+    k.use(COURTS_PAINT, COURTS_WHITE)
+    k.box(-0.05, 0.05, -0.185, 0.05, 0.3, 0.185)
+    for i in 0..2 { k.use(COURTS_PAINT, courts_hue(i + c.to_u64())); k.drum(0.5 + 0.15 * f(i), 0.0, 0.1 * f(i), 0.05, 0.26) }
+    k.at = b
+}
+
+fn Kit.courts_cone(mut k: Kit, p: V3, c: u32) {
+    k.use(COURTS_PAINT, c)
+    k.turned(p.x, p.y, p.z, [v2(0.16, 0.0), v2(0.16, 0.03), v2(0.11, 0.04), v2(0.02, 0.36), v2(0.0, 0.36)], 10)
+}
+
+fn Kit.courts_ballcart(mut k: Kit, p: V3, foot: bool) {
+    k.use(COURTS_PAINT, COURTS_PINE)
+    for x in [-0.4f32, 0.4] { for z in [-0.3f32, 0.3] { k.rod(p.add(v3(x, 0.0, z)), p.add(v3(x, 0.9, z)), 0.025, 5) } }
+    k.box(p.x - 0.4, p.y + 0.3, p.z - 0.3, p.x + 0.4, p.y + 0.34, p.z + 0.3)
+    for i in 0..6 {
+        let c = if i < 4 { p.add(v3(-0.19 + 0.38 * f(i % 2), 0.52, -0.14 + 0.28 * f(i / 2))) } else { p.add(v3(-0.17 + 0.34 * f(i - 4), 0.82, 0.0)) }
+        if foot { k.courts_football(c, 0.17, f(i)) } else { k.courts_basketball(c, 0.17, f(i)) }
+    }
+    for y in [0.6f32, 0.9] { k.wire([p.add(v3(-0.4, y, -0.3)), p.add(v3(0.4, y, -0.3)), p.add(v3(0.4, y, 0.3)), p.add(v3(-0.4, y, 0.3)), p.add(v3(-0.4, y, -0.3))], 1.5, 8, 1.0) }
+}
+
+fn Kit.courts_fountain(mut k: Kit, p: V3) {
+    k.use(COURTS_PAINT, COURTS_COURT)
+    k.turned(p.x, p.y, p.z, [v2(0.22, 0.0), v2(0.14, 0.2), v2(0.14, 0.85), v2(0.3, 0.95), v2(0.3, 1.02), v2(0.0, 0.98)], 14)
+    k.moving(M_FOUNTAIN, Xf { o: p.add(v3(0.0, 1.0, 0.0)) }, 0.22, 0.3, 0, 0, 8, 2, 120.0)
+}
+
+fn courts_green(x: f32, z: f32) -> bool {
+    if abs(x) > 11.8 || abs(z) > 11.8 { return false }
+    if z < -0.5 { return false }
+    if x < -4.9 && z < 2.7 { return false }
+    if courts_off_track(x, z) < COURTS_LANE * f(COURTS_LANES) + 0.7 { return false }
+    courts_bowl_out(x, z) > COURTS_BW + 0.75
+}
+
+fn courts_corner(i: u64) -> V3 {
+    let c: [V2; 4] = [v2(10.6, 10.8), v2(10.5, 0.6), v2(-4.4, 0.6), v2(-4.5, 10.9)]
+    v3(c[i].x, 0.0, c[i].y)
+}
+
+fn Kit.courts_pad(mut k: Kit, c: V3, r: f32, one: u32, two: u32) {
+    k.use(COURTS_RUBBER, one)
+    k.slab(ring2(c.x, c.z, r, 32), 0.0, 0.05)
+    k.use(COURTS_RUBBER, two)
+    k.courts_band(ring2(c.x, c.z, r - 0.22, 32), ring2(c.x, c.z, r - 0.1, 32), 0.058)
+}
+
+fn Kit.courts_park(mut k: Kit) {
+    let g = courts_greens()
+    let _ = k.broadleaf(-11.2, 0.0, -5.2, Treeish { tall: 8.0, wide: 2.4, clear: 3.4, thick: 0.25, colors: g.clone(), seed: 3 })
+    let _ = k.broadleaf(11.3, 0.0, -11.2, Treeish { tall: 6.8, wide: 1.9, clear: 2.6, thick: 0.2, colors: g.clone(), seed: 5 })
+    let _ = k.broadleaf(-11.2, 0.0, 3.6, Treeish { tall: 5.0, wide: 1.6, clear: 1.9, thick: 0.16, colors: g.clone(), seed: 9 })
+
+    k.courts_pad(courts_corner(0), 1.15, COURTS_STONE, COURTS_TRACK)
+    k.courts_pad(courts_corner(1), 1.1, COURTS_STONE, COURTS_TRACK)
+    k.courts_pad(courts_corner(2), 1.1, COURTS_STONE, COURTS_TRACK)
+    k.courts_pad(courts_corner(3), 1.0, COURTS_STONE, COURTS_TRACK)
+
+    k.courts_flagpole(v3(-11.6, 0.0, 1.6), 7.0, COURTS_TRACK, COURTS_WHITE)
+    k.courts_feather(v3(11.6, 0.0, 3.4), 3.0, COURTS_DEEP, COURTS_WHITE)
+    k.courts_feather(v3(-5.6, 0.0, -2.6), 3.2, COURTS_TRACK, COURTS_WHITE)
+
+    k.courts_bench(spot(-3.6, 0.0, -1.9, 0.0), 1.8, COURTS_WOOD)
+    k.courts_kitbag(v3(-2.2, 0.02, -1.9), 0.3, COURTS_TRACK)
+    k.courts_fountain(v3(-0.4, 0.0, -1.9))
+    for i in 0..5 { k.courts_cone(v3(COURTS_TX + 1.6 + 0.6 * f(i), COURTS_GROUND, COURTS_TZ - 2.5 + 0.3 * f(i % 2)), COURTS_TRACK) }
+    k.courts_ballcart(v3(COURTS_CX + 5.6, COURTS_ROOF, COURTS_CZ - 2.6), false)
+    k.courts_kitbag(v3(COURTS_CX + 4.4, COURTS_ROOF, COURTS_CZ - 2.8), 0.2, COURTS_CREAM)
+
+    k.courts_planter(spot(11.3, 0.0, -8.0, PI * 0.5), 2.6, COURTS_CREAM)
+    k.courts_planter(spot(11.3, 0.0, -2.6, PI * 0.5), 1.6, COURTS_CLAY)
+
+    k.courts_planter(spot(COURTS_HX1 - 0.5, COURTS_ROOF, -5.6, PI * 0.5), 2.0, COURTS_CLAY)
+    k.spillover(v3(COURTS_HX1 + 0.05, COURTS_ROOF, -11.0), v3(COURTS_HX1 + 0.05, COURTS_ROOF, -9.6), v3(1.0, 0.0, 0.0), 0.4, 1.4, COURTS_CLAY)
+    k.spillover(v3(-5.6, COURTS_ROOF, COURTS_HZ1 + 0.05), v3(-4.2, COURTS_ROOF, COURTS_HZ1 + 0.05), v3(0.0, 0.0, 1.0), 0.4, 1.2, COURTS_CREAM)
+
+    let shrubs: [(f32, f32, f32); 9] = [(11.5, 11.5, 0.5), (11.5, 9.6, 0.4), (9.4, 11.6, 0.4), (-11.4, 11.4, 0.6), (-10.6, 11.6, 0.4), (-11.5, 10.4, 0.45), (-5.9, 11.5, 0.5), (-8.2, 3.4, 0.45), (11.5, 1.6, 0.4)]
+    for i in 0..shrubs.len() { let q = shrubs[i]; k.shrub(q.0, 0.0, q.1, q.2, g, nth([COURTS_WHITE, COURTS_CLAY], i), 6) }
+    k.wildflowers(-12.0, 0.0, 12.0, 12.0, 0.0, 1200, [COURTS_WHITE, COURTS_WHITE, COURTS_CLAY], { x, z => courts_green(x, z) && courts_clear(x, z) })
+    k.tufts(-12.0, 0.0, 12.0, 12.0, 0.0, 3.0, 0.3, { x, z => courts_green(x, z) && courts_clear(x, z) })
+}
+
+fn courts_clear(x: f32, z: f32) -> bool {
+    for i in 0..4 { let c = courts_corner(i); if v2(x - c.x, z - c.z).len() < 1.3 { return false } }
+    true
+}

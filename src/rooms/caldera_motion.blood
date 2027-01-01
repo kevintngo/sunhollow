@@ -1,0 +1,152 @@
+namespace city
+
+const CALDERA_M_BELLS: u32 = 1100
+const CALDERA_M_MILL: u32 = 1101
+const CALDERA_M_AWNING: u32 = 1102
+const CALDERA_M_FLAG: u32 = 1103
+const CALDERA_M_TURBINE: u32 = 1104
+const CALDERA_M_SPINNER: u32 = 1105
+const CALDERA_M_WEED: u32 = 1106
+const CALDERA_M_LAP: u32 = 1109
+const CALDERA_M_WASH: u32 = 1110
+const CALDERA_M_SWELL: u32 = 1112
+const CALDERA_M_SURF: u32 = 1113
+const CALDERA_M_KITE: u32 = 1114
+
+fn caldera_laps() -> Vec<Vec<V2>> {
+    [
+        [v2(-11.7, 2.8), v2(-11.0, 4.3), v2(-10.1, 5.4), v2(-8.9, 6.2), v2(-7.2, 6.8)],
+        [v2(-6.6, 7.2), v2(-6.6, 8.8), v2(-3.2, 12.2)],
+        [v2(-3.0, 12.2), v2(2.2, 12.2)],
+        [v2(2.7, 12.1), v2(4.4, 10.4), v2(4.4, 6.8)],
+        [v2(4.8, 6.32), v2(7.0, 5.85), v2(8.5, 5.3), v2(9.8, 4.5)],
+    ]
+}
+
+fn caldera_on_line(line: [V2], u: f32) -> (V2, V2) {
+    let g = sat(u) * f(line.len() - 1)
+    let i = umin(g.to_u64(), line.len() - 2)
+    let d = line[i + 1].sub(line[i]).norm()
+    (line[i].lerp(line[i + 1], g - f(i)), v2(-d.y, d.x))
+}
+
+fn Kit.caldera_spun(mut k: Kit, m: Mover, t: f32) {
+    match m.what {
+        CALDERA_M_MILL => k.caldera_millsails(m.s, t * TAU / 4.0)
+        CALDERA_M_BELLS => {
+            let bells = caldera_bells()
+            for i in 0..3 {
+                let p = bells[i]
+                let b = k.put(shift(p.x, p.y, p.z).then(turn_x(0.6 * sin(t * TAU + f(i) * 2.0))))
+                k.caldera_bell(if i < 2 { 0.55 } else { 0.68 })
+                k.at = b
+            }
+        }
+        CALDERA_M_AWNING => {
+            let n = (m.s / 0.42).to_u64()
+            let g = CalderaAwning { long: m.s, out: m.more, t }
+            k.cloth(n * 2, 6, 1.0, 0, { u, _ => (CALDERA_CLOTH, if (u * f(n)).to_u64() % 2 == 0 { m.one } else { m.two }) }, { u, v => g.at(u, v) })
+            k.cloth(n * 4, 2, 1.0, 0, { u, _ => (CALDERA_CLOTH, if (u * f(n)).to_u64() % 2 == 0 { m.one } else { m.two }) }, { u, v =>
+                let flap = 0.10 * sin(u * 14.0 - t * TAU * 2.0) * v
+                g.at(u, 1.0).add(v3(0.0, -v * (0.2 + 0.12 * sin(fract(u * f(n)) * PI)), flap + 0.05 * v))
+            })
+        }
+        CALDERA_M_FLAG => {
+            k.cloth(14, 7, 1.0, 0, { u, v => (CALDERA_CLOTH, if u < 0.43 && v < 0.57 { if u > 0.14 && u < 0.29 && v > 0.14 && v < 0.43 { CALDERA_GOLD } else { CALDERA_COBALT } } else if (v * 7.0).to_u64() % 2 == 0 { CALDERA_COBALT } else { CALDERA_WHITE }) }, { u, v =>
+                v3(u * m.s, -v * m.more - 0.15 * u * u + 0.06 * u * sin(u * 6.0 - t * TAU), 0.22 * u * sin(u * 7.0 - t * TAU + v))
+            })
+        }
+        CALDERA_M_TURBINE => {
+            for i in 0..3 {
+                let b = k.put(turn_z((t + f(i)) / 3.0 * TAU))
+                k.use(CALDERA_LIFE, CALDERA_WHITE)
+                k.sheet(2, 6, { u, v => v3((u - 0.5) * 0.3 * (1.0 - 0.6 * v) * sin(PI * (0.2 + 0.8 * v) * 0.95), m.s * v, (u - 0.5) * 0.1) })
+                k.at = b
+            }
+            k.use(CALDERA_LIFE, CALDERA_LEMON)
+            k.orb(V3 {}, 0.16)
+        }
+        CALDERA_M_WEED => { for i in 0..3 { k.caldera_weed(v3((f(i) - 1.0) * 0.5, 0.0, 0.0), m.s * (1.0 - 0.25 * f(i % 2)), 0.3 * sin(t * TAU + f(i))) } }
+        CALDERA_M_SPINNER => {
+            for i in 0..6 {
+                let a0 = (t * 2.0 + f(i)) / 6.0 * TAU
+                let col = if i % 2 == 0 { m.one } else { m.two }
+                k.cloth(3, 10, 1.0, 0, { _, _ => (CALDERA_PAINT, col) }, { u, v =>
+                    let a = a0 + v * 1.3 + u * 0.6
+                    let r = m.s * (0.15 + 0.85 * power(sin(v * PI), 0.7))
+                    v3(cos(a) * r, m.more * v, sin(a) * r)
+                })
+            }
+            k.use(CALDERA_PAINT, CALDERA_WHITE)
+            k.rod(V3 {}, v3(0.0, m.more + 0.1, 0.0), 0.04, 6)
+            k.use(CALDERA_GILT, 0)
+            k.orb(v3(0.0, m.more + 0.18, 0.0), 0.13)
+        }
+        CALDERA_M_LAP => {
+            let line = caldera_laps()[m.s.to_u64()].clone()
+            let _ = k.put(shift(-m.at.o.x, 0.0, -m.at.o.z))
+            for i in 0..3 {
+                let u = fract(t + f(i) / 3.0)
+                let off = 1.0 * (1.0 - u) + 0.08
+                let run: Vec<V3> = []
+                for j in 0..25 {
+                    let s = f(j) / 24.0
+                    let (p, o) = caldera_on_line(line, s)
+                    let q = p.add(o.mul(off + 0.1 * sin(s * 20.0 + f(i))))
+                    run.push(vat(q.x, 0.04, q.y))
+                    if run.len() == 6 || j == 24 {
+                        if run.len() > 2 { k.faint_mark(run, 3.5 + 4.5 * u, 1, min(sin(u * PI) * 1.3, 1.0) * 0.95 + 0.05) }
+                        run.clear()
+                    }
+                }
+            }
+        }
+        CALDERA_M_WASH => {
+            let a = V3 {}
+            let b = v3(m.s, 0.0, 0.0)
+            k.wire([slung(a, b, 0.2, f(i) / 10.0) for i in 0..11], 1.5, 11, 0.9)
+            let n = umax((m.s / 0.75).to_u64(), 2)
+            for i in 0..n {
+                let g = CalderaWash { p: slung(a, b, 0.2, (f(i) + 0.1) / f(n)), q: slung(a, b, 0.2, (f(i) + 0.9) / f(n)), h: if i % 2 == 0 { 0.95 } else { 0.65 }, ph: f(i) * 1.3, t }
+                let c1 = nth([CALDERA_WHITE, CALDERA_COBALT, CALDERA_LEMON, CALDERA_RED, CALDERA_BLOOM2, CALDERA_TEAL], i + m.one.to_u64())
+                k.cloth(6, 6, 1.0, 0, { _, v => (CALDERA_CLOTH, if i % 3 == 0 && (v * 6.0).to_u64() % 2 == 1 { CALDERA_COBALT } else { c1 }) }, { u, v => g.at(u, v) })
+            }
+        }
+        CALDERA_M_SWELL => {
+            for i in 0..9 {
+                let h = hash2(m.seed, i.to_u32())
+                let u = fract(t + unit(h))
+                let c = V3 {}.go(RIGHT, sway(hash(h + 1)) * m.s + u * 0.5).go(TOWARD, sway(hash(h + 2)) * m.s * (if m.one == 1 { 0.45 } else { 0.6 })).add(v3(0.0, 0.04, 0.0))
+                let l = (0.3 + 0.4 * unit(hash(h + 3))) * sin(u * PI)
+                if l < 0.1 { continue }
+                let here_ = in_view(k.at.point(c).x, k.at.point(c).z)
+                if abs(here_.x) + l + abs(here_.y) > 16.6 { continue }
+                k.faint_mark([c.go(RIGHT, l * (f(j) / 3.0 - 1.0)).go(TOWARD, -0.12 * sin(f(j) / 6.0 * PI)) for j in 0..7], 4.0, if i % 3 == 0 { hard(P_SKY) } else { 1 }, 0.9 * sin(u * PI))
+            }
+        }
+        CALDERA_M_SURF => {
+            for i in 0..3 {
+                let v = fract(t + f(i) / 3.0)
+                k.caldera_splash(v3((f(i) - 1.0) * m.s, 0.0, 0.2 * f(i % 2)), 1.1, v * 1.3)
+            }
+        }
+        CALDERA_M_KITE => k.caldera_kite(t)
+        _ => {}
+    }
+}
+
+@derive(Copy)
+struct CalderaAwning { long: f32, out: f32, t: f32 }
+
+fn CalderaAwning.at(g: CalderaAwning, u: f32, v: f32) -> V3 {
+    let lift_ = 0.10 * sin(u * 9.0 + v * 3.0 - g.t * TAU) * sin(v * PI * 0.8)
+    v3(u * g.long, -0.45 * v - 0.06 * sin(v * PI) + lift_, g.out * v)
+}
+
+@derive(Copy)
+struct CalderaWash { p: V3, q: V3, h: f32, ph: f32, t: f32 }
+
+fn CalderaWash.at(g: CalderaWash, u: f32, v: f32) -> V3 {
+    let blow = (0.25 + 0.18 * sin(g.t * TAU + g.ph)) * v * v + 0.06 * sin(u * 7.0 + g.t * TAU * 2.0 + g.ph) * v
+    g.p.lerp(g.q, u).add(v3(0.05 * v * sin(g.t * TAU + g.ph), -g.h * v * (1.0 - blow * 0.4), blow))
+}

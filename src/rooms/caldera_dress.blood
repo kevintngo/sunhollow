@@ -1,0 +1,98 @@
+namespace city
+
+fn caldera_brink(tiers: [CalderaTier], i: u64, r: f32, inset: f32) -> V3 {
+    let line = tiers[i].front
+    let best = line[0]
+    let far: f32 = 99.0
+    for j in 0..line.len() - 1 {
+        let a = in_view(line[j].x, line[j].y)
+        let b = in_view(line[j + 1].x, line[j + 1].y)
+        if (a.x - r) * (b.x - r) <= 0.0 && abs(b.x - a.x) > 0.0001 {
+            let p = line[j].lerp(line[j + 1], (r - a.x) / (b.x - a.x))
+            return v3(p.x, tiers[i].top, p.y).go(TOWARD, -inset)
+        }
+        if abs(a.x - r) < far { far = abs(a.x - r); best = line[j] }
+    }
+    v3(best.x, tiers[i].top, best.y)
+}
+
+fn Kit.caldera_rimwall(mut k: Kit, tiers: [CalderaTier], i: u64, r0: f32, r1: f32) {
+    let n = umax(((r1 - r0) / 0.5).to_u64(), 2)
+    let line = [caldera_brink(tiers, i, mix(r0, r1, f(j) / f(n)), 0.15) for j in 0..n + 1]
+    k.use(CALDERA_LIME, 0)
+    k.sweep(line, [v2(-0.13, -0.3), v2(-0.13, 0.5), v2(-0.06, 0.58), v2(0.06, 0.58), v2(0.13, 0.5), v2(0.13, -0.3)], UPWARD, false)
+}
+
+fn Kit.caldera_washline(mut k: Kit, a: V3, b: V3, high: f32, seed: u32) {
+    k.use(TIMBER, CALDERA_WOOD)
+    for p in [a, b] { k.post(p.x, p.y, p.z, 0.04, high + 0.1) }
+    let d = b.sub(a)
+    k.moving(CALDERA_M_WASH, spot(a.x, a.y + high, a.z, std.f32.atan2(-d.z, d.x)), d.len(), 0.0, seed, 0, 12, 2, 90.0)
+    k.stands_on(a.y)
+}
+
+fn Kit.caldera_dress(mut k: Kit, tiers: [CalderaTier]) {
+    k.caldera_rimwall(tiers, 3, -6.6, -4.4)
+    k.caldera_rimwall(tiers, 3, -1.8, 0.0)
+    k.caldera_rimwall(tiers, 2, -3.0, -0.3)
+    k.caldera_rimwall(tiers, 2, -14.6, -12.0)
+    k.caldera_rimwall(tiers, 1, -16.0, -13.9)
+
+    let lemons: [(f32, f32, f32, f32); 4] = [(-2.6, CALDERA_T2, -3.8, 1.0), (-13.2, CALDERA_T2, -1.4, 0.95), (8.7, CALDERA_QUAY, -2.9, 0.9), (-14.6, CALDERA_T1, 0.0, 0.85)]
+    for i in 0..4 { let q = lemons[i]; k.caldera_lemon(vat(q.0, q.1, q.2), q.3, 20 + i.to_u32()) }
+    k.caldera_olive(vat(-8.8, CALDERA_T3, -6.4), 1.0, 5)
+    k.caldera_olive(vat(2.6, CALDERA_T2, -12.6), 1.0, 6)
+    k.caldera_pot(vat(12.9, CALDERA_QUAY, -2.3), 1.5, CALDERA_RED)
+    k.caldera_pot(vat(12.3, CALDERA_QUAY, -2.0), 1.1, 0)
+    let cyp: [(f32, f32, f32, f32); 6] = [(-5.9, CALDERA_T3, -6.3, 4.0), (0.0, CALDERA_T3, -15.6, 5.0), (-2.6, CALDERA_T3, -13.4, 4.6), (1.8, CALDERA_T3, -13.6, 4.0), (-11.6, CALDERA_T2, -2.0, 3.6), (9.8, CALDERA_T1, -6.4, 3.4)]
+    for q in cyp { let p = vat(q.0, q.1, q.2); k.cypress(p.x, p.y, p.z, q.3, 0.5) }
+
+    let spills: [(f32, f32, f32, f32); 6] = [(2.0, -13.8, -12.4, 2.2), (1.0, -15.4, -14.0, 2.4), (3.0, -6.4, -5.0, 1.8), (1.0, -5.6, -5.0, 1.6), (2.0, -2.6, -1.2, 1.6), (3.0, -12.8, -11.8, 2.0)]
+    for q in spills {
+        let i = q.0.to_u64()
+        k.caldera_cascade(caldera_brink(tiers, i, q.1, -0.3).add(v3(0.0, 0.3, 0.0)), caldera_brink(tiers, i, q.2, -0.3).add(v3(0.0, 0.3, 0.0)), TOWARD, q.3)
+    }
+    for q in [v3(-14.2, 2.0, 0.6), v3(-12.4, 3.0, 0.8), v3(-15.8, 1.0, 0.5), v3(5.4, 1.0, 0.7)] { k.caldera_agave(caldera_brink(tiers, q.y.to_u64(), q.x, q.z), 0.7) }
+    k.petals(vat(-7.9, CALDERA_T1, -0.6), 2.2, 3.2, 8, [CALDERA_BLOOM1, CALDERA_BLOOM2])
+
+    let d = dice(88)
+    for i in 0..12 {
+        let r = mix(-15.9, -12.2, f(i) / 11.0)
+        let p = caldera_brink(tiers, 1, r, -d.span(0.3, 0.8))
+        let s = d.span(0.35, 0.7)
+        k.use(CALDERA_CLIFF, 0)
+        k.caldera_crag(v3(p.x, -0.5, p.z), s, s * d.span(0.8, 1.6) + 0.3, s * 0.3, V3 {}, d.seed())
+    }
+    let sp = caldera_brink(tiers, 1, -13.8, -1.2)
+    k.moving(CALDERA_M_SURF, spot(sp.x, 0.0, sp.z, 0.785 - 0.4), 0.9, 0.0, 0, 0, 16, 2, 70.0)
+
+    k.caldera_washline(vat(-3.8, CALDERA_T2, -2.3), vat(-1.9, CALDERA_T2, -2.45), 2.0, 0)
+    let roof = caldera_houses()[2]
+    k.caldera_washline(roof.at().point(v3(-1.0, roof.h, 0.5)), roof.at().point(v3(1.0, roof.h, 0.5)), 1.9, 2)
+    k.caldera_washline(vat(11.7, CALDERA_QUAY, -0.9), vat(13.6, CALDERA_QUAY, -1.9), 2.0, 3)
+    let flat_ = caldera_houses()[11]
+    k.caldera_washline(flat_.at().point(v3(-1.1, flat_.h, 0.7)), flat_.at().point(v3(1.1, flat_.h, 0.7)), 1.9, 4)
+    let small = caldera_houses()[12]
+    k.caldera_washline(small.at().point(v3(-0.75, small.h, -0.2)), small.at().point(v3(0.75, small.h, -0.2)), 1.8, 1)
+
+    let pole = vat(-0.2, CALDERA_T3, -8.6)
+    k.use(CALDERA_PAINT, CALDERA_WHITE)
+    k.post(pole.x, pole.y, pole.z, 0.05, 5.6)
+    k.use(CALDERA_GILT, 0)
+    k.orb(pole.add(v3(0.0, 5.65, 0.0)), 0.09)
+    k.moving(CALDERA_M_FLAG, spot(pole.x, pole.y + 5.55, pole.z, 0.785), 1.9, 1.2, 0, 0, 12, 2, 90.0)
+    k.stands_on(CALDERA_T3)
+
+    k.wire([slung(caldera_kite_tie(), caldera_kite_knot(), 0.4, f(i) / 16.0) for i in 0..17], 1.6, 11, 0.8)
+    k.moving(CALDERA_M_KITE, facing_eye(caldera_kite_knot()), 1.0, 0.0, 0, 0, 16, 2, 80.0)
+}
+
+fn Kit.caldera_afloat(mut k: Kit) {
+    let laps = caldera_laps()
+    for i in 0..laps.len() {
+        let (p, o) = caldera_on_line(laps[i], 0.5)
+        let c = vat(p.x + o.x * 0.6, 0.0, p.y + o.y * 0.6)
+        k.moving(CALDERA_M_LAP, shift(c.x, 0.0, c.z), f(i), 0.0, 0, 0, 12, 3, 60.0)
+    }
+    for q in [v2(-0.2, 14.6), v2(3.2, 12.6), v2(7.4, 6.6), v2(13.6, 2.2), v2(-8.4, 7.6), v2(-2.6, 13.6)] { k.moving(CALDERA_M_SWELL, vspot(q.x, 0.0, q.y, 0.0), 1.0, 0.0, 0, 0, 12, 3, 60.0) }
+}

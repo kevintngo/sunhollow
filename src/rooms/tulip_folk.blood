@@ -1,0 +1,135 @@
+namespace city
+
+fn tulip_lass(n: u32, dress: u32, sash: u32) -> (Body, Wear) {
+    let (b, w) = sundress(n, dress, sash)
+    (b, Wear { vest: if n % 2 == 0 { sash } else { 0 }, long: 3.9, flare: 0.24, arms: 4, shoes: TULIP_GOLD, hat: if n % 3 == 1 { .Wreath } else { .No }, hat_dye: TULIP_GOLDEN, ..w })
+}
+
+fn tulip_lad(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let (b, w) = casual(n, top, legs)
+    (Body { woman: false, tall: max(b.tall, 1.72), ..b }, Wear { style: .Short, vest: if n % 2 == 0 { TULIP_NAVY } else { 0 }, band: TULIP_SCARLET, shoes: TULIP_GOLD, shorts: false, hat: if n % 3 == 0 { .Cap } else { .No }, hat_dye: TULIP_NAVY, ..w })
+}
+
+fn tulip_sporty(n: u32, top: u32, legs: u32, woman: bool) -> (Body, Wear) {
+    let (b, w) = casual(n, top, legs)
+    (Body { woman, ..b }, Wear { style: if woman { .Bun } else { .Short }, beard: .No, arms: 4, shorts: false, band: 0, ..w })
+}
+
+fn tulip_folk() -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(800)
+    let _ = s.dress(hatted(grower(3, TULIP_TANGERINE, TULIP_NAVY), .Cap, TULIP_DELFT, 0))
+    let _ = s.dress(tulip_lass(4, TULIP_WHITE, TULIP_NAVY))
+    let _ = s.dress(tulip_lad(5, TULIP_GOLDEN, TULIP_NAVY))
+    let _ = s.dress(tulip_lass(7, TULIP_SCARLET, TULIP_NAVY))
+    let _ = s.dress(straw_hat(grower(8, TULIP_DELFT, TULIP_NAVY), TULIP_SCARLET))
+    let _ = s.dress(hatted(grower(10, TULIP_WHITE, TULIP_DELFT), .Scarf, TULIP_NAVY, 0))
+    let _ = s.dress(hatted(grower(11, TULIP_WHITE, TULIP_NAVY), .Cap, TULIP_DELFT, 0))
+    let _ = s.dress(aproned(casual(12, TULIP_DELFT2, TULIP_NAVY), TULIP_WHITE))
+    let _ = s.dress(aproned(tulip_lad(13, TULIP_WHITE, TULIP_NAVY), TULIP_DELFT))
+    let _ = s.dress(straw_hat(grower(14, TULIP_CREAM, TULIP_NAVY), TULIP_SCARLET))
+    let _ = s.dress(hatted(grower(15, TULIP_GOLDEN, TULIP_DELFT), .Cap, TULIP_DELFT, 0))
+    let _ = s.dress(tulip_sporty(16, TULIP_TANGERINE, TULIP_NAVY, true))
+    let _ = s.dress(tulip_sporty(18, TULIP_GOLDEN, CHARCOAL, false))
+    let _ = s.dress(hatted(grower(17, TULIP_WHITE, TULIP_DELFT), .Cap, TULIP_DEEPBLUE, 0))
+
+    s.tulip_traffic()
+
+    let g = v3(TULIP_GREEN.x, 0.05, TULIP_GREEN.y)
+    s.part(TULIP_P_DANCE, g, 36, 2, 90.0)
+    let band: [Act; 3] = [.Violin, .Flute, .Drum]
+    for i in 0..3 {
+        let p = tulip_band_at(i)
+        let who = if i == 0 { tulip_lad(21, TULIP_SCARLET, TULIP_NAVY) } else if i == 1 { tulip_lass(22, TULIP_DELFT, TULIP_CREAM) } else { elder(23, TULIP_DEEPBLUE, TULIP_CREAM, KHAKI) }
+        s.here(who, p, toward(p, g) + round_to(toward(p, g), TO_US) * 0.4, Doing { act: band[i], dye: TULIP_DELFT })
+    }
+    s.pirouette(s.dress(kid(26, TULIP_GOLDEN, TULIP_DELFT)), v3(-1.6, 0.02, -9.6), TO_US, 2)
+
+    for i in 0..3 { s.part(TULIP_P_CUT + i.to_u32(), tulip_cutter_at(i).o, 12, 3, 120.0) }
+    for i in 0..2 { s.part(TULIP_P_BUNCH + i.to_u32(), tulip_buncher_at(i).o, 12, 3, 120.0) }
+    let carrier = s.dress(grower(27, TULIP_WHITE, TULIP_NAVY))
+    let l0 = tulip_bed_at(TULIP_LANE_BED, 6.8, -0.2)
+    let l1 = tulip_bed_at(TULIP_LANE_BED, 8.2, -0.2)
+    let l2 = tulip_bed_at(TULIP_LANE_BED, 9.6, -0.2)
+    s.tour(carrier, 0.03, holding(.Stroll, .Flowers, TULIP_SCARLET), [go_to(l1.x, l1.z), stop_for(l2.x, l2.z, TO_US + 0.5, holding(.Wave, .Flowers, TULIP_SCARLET), 12, 2, 1), go_to(l1.x, l1.z), stop_for(l0.x, l0.z, TO_US + 2.6, holding(.Stand, .Flowers, TULIP_SCARLET), 12, 3, 1)])
+    s.beside(s.dress(kid(28, TULIP_DELFT2, TULIP_NAVY)), 0.5, holding(.Stroll, .Pinwheel, TULIP_DELFT), holding(.Stand, .Pinwheel, TULIP_DELFT))
+    s.here(hatted(aproned(casual(29, TULIP_DELFT, KHAKI), LINEN), .Beret, TULIP_NAVY, 0), tulip_bed_at(TULIP_RAIL_BED, 10.0, 0.0), TO_US + 2.3, holding(.Paint, .Easel, TULIP_SCARLET))
+
+    let mf = tulip_mill_frame()
+    s.here_in(aproned(tulip_lad(30, TULIP_DELFT2, TULIP_NAVY), TULIP_CREAM), mf, 0.3, 3.0, 0.3, holding(.Stand, .Sack, LINEN))
+    s.here_in(tulip_lass(32, TULIP_SCARLET, TULIP_NAVY), mf.then(shift(0.0, TULIP_STAGE_Y, 0.0)), 2.75, 1.3, 1.1, doing(.Wave))
+
+    let cf = tulip_cart_frame()
+    s.here_in(aproned(casual(34, TULIP_DELFT2, TULIP_NAVY), TULIP_CREAM), cf, 1.7, 0.3, 0.3, holding(.Sell, .Bloom, TULIP_SCARLET))
+    s.here_in(casual(35, TULIP_TANGERINE, DENIM), cf, -0.7, 1.05, PI + 0.9, holding(.Chat, .Bouquet, TULIP_SCARLET))
+    s.here_in(scarfed(elder(36, TULIP_NAVY, TULIP_CREAM, KHAKI), TULIP_TANGERINE), tulip_seat_frame(), -0.38, 0.05, 0.3, Doing { act: .Talk, high: 0.45 })
+    s.here_in(casual(37, TULIP_SCARLET, DENIM), tulip_seat_frame(), 0.38, 0.05, -0.2, Doing { act: .Lute, high: 0.45, far: 1.0, dye: TULIP_TANBARK })
+    let stroller = s.dress(jacketed(38, TULIP_CRIMSON, TULIP_CREAM, TULIP_NAVY))
+    let qz = tulip_far_bank() - 1.1
+    s.tour(stroller, 0.02, holding(.Stroll, .Crate, TULIP_GOLDEN), [stop_for(9.6, qz, 0.4, holding(.Stand, .Crate, TULIP_GOLDEN), 12, 3, 1), stop_for(6.2, qz, 0.8, holding(.Stand, .Crate, TULIP_GOLDEN), 12, 3, 1)])
+    s.animal(.Dog, WHEAT, v3(7.2, 0.02, TULIP_FRONT_Z + 0.45), 0.6)
+    s.here(tulip_lad(39, TULIP_TANGERINE, TULIP_NAVY), v3(TULIP_BRIDGE_X - 1.7, 0.02, tulip_far_bank() - 0.8), 0.9, doing(.Juggle))
+    s.here(kid(40, TULIP_DELFT2, TULIP_GOLDEN), v3(-7.6, 0.02, tulip_far_bank() - 0.45), -0.3, doing(.Feed))
+
+    let y = -TULIP_DROP
+    let zc = TULIP_CANAL_Z
+    let pond = [v3(-10.9, y, zc - 0.7), v3(-9.0, y, zc - 0.95), v3(-7.3, y, zc - 0.6), v3(-7.0, y, zc + 0.3), v3(-8.6, y, zc + 0.95), v3(-10.6, y, zc + 0.8)]
+    for i in 0..2 {
+        s.travel(0, Doing { act: .Swan }, pond, 240, 8, 4, 16, true)
+        s.late(i * 34)
+    }
+    s.carry_part(TULIP_C_DUCK, pond, 240, 12, 4, 12, true, 120.0)
+    s.late(150)
+    for i in 0..4 {
+        s.carry_part(TULIP_C_DUCKLING, pond, 240, 24, 4, 12, true, 120.0)
+        s.late(166 + i * 11)
+    }
+
+    s.butterfly(tulip_bed_at(13, 0.5, 0.0).add(v3(0.0, 1.4, 0.0)), 1.6, WHITE)
+    s.butterfly(tulip_bed_at(19, 5.0, 0.0).add(v3(0.0, 1.5, 0.0)), 1.8, WHITE)
+    s.butterfly(tulip_bed_at(23, 10.0, 0.0).add(v3(0.0, 1.4, 0.0)), 1.5, TULIP_TANGERINE)
+    let flight = [aloft(4.5, 14.4, 6.0), aloft(9.5, 15.8, 4.0), aloft(14.5, 14.8, 6.0), aloft(9.5, 13.6, 9.0)]
+    for i in 0..5 {
+        let rank = f((i + 1) / 2)
+        let o = v3(0.0, 0.6 * rank * (if i % 2 == 0 { 1.0 } else { -1.0 }), 0.0)
+        s.carry_part(TULIP_C_GOOSE, [p.add(o) for p in flight], 216, 18, 6, 12, true, 80.0)
+        s.late(((i + 1) / 2) * 14)
+    }
+    s
+}
+
+fn Stage.tulip_traffic(mut s: Stage) {
+    let y = -TULIP_DROP
+    s.drift(TULIP_C_BARGE, TULIP_ROUND, 15, 8, PI * 0.5, true, 90.0, { u => v3(tulip_barge_x((u * f(TULIP_ROUND) + 0.5).to_u64()), y, TULIP_CANAL_Z + 0.2) })
+    let steps: u64 = 16
+    let lifts = [(tulip_lift(b) * f(steps - 1) + 0.5).to_u64() for b in 0..TULIP_ROUND]
+    let at = v3(TULIP_BRIDGE_X, 0.0, TULIP_CANAL_Z - 1.7)
+    let shots = [Shot { who: TULIP_P_LEAF, part: 1, t: f(q) / f(steps - 1), at } for q in 0..steps]
+    s.actors.push(Actor { shots, track: [Beat { cel: l.to_u32(), at } for l in lifts], fixed: true, ppm: 90.0 })
+
+    let line = [tulip_bed_at(TULIP_RAIL_BED, mix(TULIP_RAIL_T0, TULIP_RAIL_T1, f(i) / 40.0), 0.0) for i in 0..41]
+    s.shuttle(TULIP_C_TRAM, [along_line(line, mix(0.22, 1.0, f(i) / 30.0)) for i in 0..31], 110, 20, 10, 6, 32, false, 90.0)
+    s.shuttle(TULIP_C_WAGON, [along_line(line, mix(0.0, 0.78, f(i) / 30.0)) for i in 0..31], 110, 20, 1, 1, 32, false, 90.0)
+
+    let way = tulip_loop(-9.6, 10.2)
+    let beats: u64 = 300
+    s.carry_part(TULIP_C_HANDCART, way, beats, 30, 5, 16, false, 110.0)
+    s.late(160)
+    s.carry_part(TULIP_C_HAULER, way, beats, 25, 4, 16, false, 100.0)
+    s.late(10)
+    for i in 0..2 {
+        s.carry_part(TULIP_C_SKATER + i.to_u32(), way, beats, 15, 10, 12, false, 110.0)
+        s.late(85 + i * 150)
+    }
+
+    let d = dice(77)
+    for i in 0..36 {
+        let from = vat(d.span(-16.0, 8.0), d.span(0.8, 2.5), d.span(-2.0, 10.0))
+        let len = d.span(7.0, 12.0)
+        let rise = d.span(1.0, 3.5)
+        let ph = d.roll() * TAU
+        let beats: u64 = 72 + (i % 4) * 12
+        s.drift(TULIP_C_PETAL + (i % 4).to_u32(), beats, beats / 12, 6, 0.0, true, 100.0, { u => from.go(RIGHT, len * u).add(v3(0.0, rise * sin(u * PI) + 0.3 * sin(u * TAU * 3.0 + ph), 0.0)).go(TOWARD, 0.6 * sin(u * TAU + ph)) })
+        s.tiny()
+        s.late((d.roll() * f(beats)).to_u64())
+    }
+}

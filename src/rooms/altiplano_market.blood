@@ -1,0 +1,113 @@
+namespace city
+
+fn altiplano_stall_at(i: u64) -> Xf {
+    match i {
+        0 => vspot(3.5, 0.0, 5.3, -0.3)
+        1 => vspot(4.9, 0.0, 9.1, -0.785)
+        _ => vspot(-6.9, 0.0, 4.6, 0.6)
+    }
+}
+
+fn altiplano_goods(kind: u64, i: u64) -> Vec<u32> {
+    match kind {
+        0 => match i % 4 { 0 => [ALTIPLANO_COCHINEAL, ALTIPLANO_WINE], 1 => [ALTIPLANO_ADOBE, ALTIPLANO_FAWN], 2 => [ALTIPLANO_CRIMSON, ALTIPLANO_COCHINEAL], _ => [ALTIPLANO_ADOBE, ALTIPLANO_FAWN] }
+        1 => match i % 4 { 0 => [ALTIPLANO_GOLD, ALTIPLANO_MARIGOLD], 1 => [ALTIPLANO_COCHINEAL, ALTIPLANO_WINE], 2 => [ALTIPLANO_CREAM, ALTIPLANO_CREAM], _ => [ALTIPLANO_GOLD, ALTIPLANO_MARIGOLD] }
+        _ => match i % 4 { 0 => [ALTIPLANO_CARMINE, ALTIPLANO_CRIMSON], 1 => [ALTIPLANO_CRIMSON, ALTIPLANO_COCHINEAL], 2 => [ALTIPLANO_MARIGOLD, ALTIPLANO_AMBER], _ => [ALTIPLANO_CARMINE, ALTIPLANO_CRIMSON] }
+    }
+}
+
+fn Kit.altiplano_mound(mut k: Kit, c: V3, r: f32, kind: u64, colors: [u32]) {
+    k.use(FRUIT, colors[colors.len() - 1])
+    k.turned(c.x, c.y, c.z, [v2(r * 0.9, 0.0), v2(r * 0.55, r * 0.4), v2(0.0, r * 0.62)], 14)
+    let n = (r * r * 260.0).to_u64() + 10
+    for i in 0..n {
+        let a = f(i) * 2.4
+        let q = sqrt((f(i) + 0.5) / f(n))
+        let p = c.add(v3(cos(a) * q * r, r * 0.62 * (1.0 - q) + 0.04, sin(a) * q * r))
+        k.use(FRUIT, k.dice.any(colors))
+        if kind == 0 {
+            k.ball(p, v3(0.075, 0.06, 0.065), 6)
+        } else {
+            let o = heading(a + k.dice.sway(1.0))
+            let l: f32 = if kind == 1 { 0.11 } else { 0.09 }
+            let t: f32 = if kind == 1 { 0.045 } else { 0.032 }
+            k.tube([p.go(o, -l), p, p.go(o, l).add(v3(0.0, -0.02, 0.0))], [t * 0.8, t, t * 0.3], 5)
+        }
+    }
+}
+
+fn Kit.altiplano_sack(mut k: Kit, p: V3, s: f32, kind: u64, colors: [u32]) {
+    k.use(ALTIPLANO_FLEECE, ALTIPLANO_CREAM)
+    k.turned(p.x, p.y, p.z, [v2(0.24 * s, 0.0), v2(0.30 * s, 0.15 * s), v2(0.29 * s, 0.45 * s), v2(0.33 * s, 0.47 * s), v2(0.32 * s, 0.56 * s), v2(0.27 * s, 0.56 * s)], 16)
+    k.use(ALTIPLANO_CLOTH, ALTIPLANO_CRIMSON)
+    k.turned(p.x, p.y, p.z, [v2(0.305 * s, 0.2 * s), v2(0.305 * s, 0.28 * s)], 16)
+    k.altiplano_mound(p.add(v3(0.0, 0.53 * s, 0.0)), 0.27 * s, kind, colors)
+}
+
+fn Kit.altiplano_ristra(mut k: Kit, p: V3, long: f32, c: u32) {
+    k.wire([p, p.add(v3(0.0, -long, 0.0))], 1.5, 11, 1.0)
+    k.use(FRUIT, c)
+    let n = (long * 22.0).to_u64()
+    for i in 0..n {
+        let q = p.add(v3(0.0, -0.1 - long * f(i) / f(n), 0.0))
+        let o = heading(f(i) * 2.4)
+        k.tube([q, q.go(o, 0.08).add(v3(0.0, -0.06, 0.0)), q.go(o, 0.1).add(v3(0.0, -0.16, 0.0))], [0.03, 0.03, 0.008], 5)
+    }
+}
+
+fn Kit.altiplano_stall(mut k: Kit, i: u64) {
+    let b = k.put(altiplano_stall_at(i))
+    let w: f32 = 1.5
+    let one = nth([ALTIPLANO_CRIMSON, ALTIPLANO_CREAM, ALTIPLANO_CRIMSON], i)
+    let two = nth([ALTIPLANO_CREAM, ALTIPLANO_CRIMSON, ALTIPLANO_CREAM], i)
+    k.use(ALTIPLANO_TIMBER, ALTIPLANO_WOOD)
+    for m in [1.0f32, -1.0] {
+        k.post(m * w, 0.0, -1.3, 0.06, 3.1)
+        k.post(m * w, 0.0, 0.3, 0.06, 2.75)
+        k.rod(v3(m * w, 3.1, -1.4), v3(m * w, 2.74, 0.4), 0.05, 6)
+    }
+    k.use(ALTIPLANO_TIMBER, CEDAR)
+    k.box(-w + 0.1, 0.0, -0.2, w - 0.1, 0.8, 0.6)
+    k.altiplano_hanging(v3(-w + 0.08, 0.82, 0.63), v3(w - 0.08, 0.82, 0.63), 0.68, if i == 1 { 2u64 } else { 4 })
+    k.use(ALTIPLANO_TIMBER, HONEYWOOD)
+    k.box(-w + 0.05, 0.8, -0.25, w - 0.05, 0.86, 0.66)
+    for j in 0..4 {
+        let x = mix(-1.05, 1.05, f(j) / 3.0)
+        k.use(WICKER, 0)
+        k.turned(x, 0.86, 0.25, [v2(0.22, 0.0), v2(0.33, 0.12), v2(0.31, 0.13)], 14)
+        k.altiplano_mound(v3(x, 0.96, 0.25), 0.31, i, altiplano_goods(i, j))
+    }
+    k.moving(ALTIPLANO_M_AWNING, Xf {}, w + 0.2, 0.0, one, two, 8, 3, 80.0)
+    k.use(ALTIPLANO_TIMBER, CEDAR)
+    k.box(-w + 0.1, 0.0, -1.3, w - 0.1, 1.1, -1.0)
+    for j in 0..5 { k.altiplano_mound(v3(mix(-1.1, 1.1, f(j) / 4.0), 1.1, -1.15), 0.2, i, altiplano_goods(i, j + 1)) }
+    if i == 2 {
+        for j in 0..4 { k.altiplano_ristra(v3(if j < 2 { -w + 0.25 + 0.3 * f(j) } else { w - 0.25 - 0.3 * f(j - 2) }, 2.75, 0.3), 0.7, ALTIPLANO_CRIMSON) }
+    } else if i == 1 {
+        k.altiplano_hanging(v3(-w + 0.1, 3.0, -1.32), v3(w - 0.1, 3.0, -1.32), 1.8, 4)
+    } else {
+        for j in 0..3 { k.altiplano_ristra(v3(-w + 0.3 + 1.2 * f(j), 3.0, -1.2), 0.9, ALTIPLANO_CRIMSON) }
+    }
+    if i != 1 {
+        k.altiplano_sack(v3(w + 0.5, 0.0, 0.3), 1.1, i, altiplano_goods(i, 1))
+        k.altiplano_sack(v3(w + 0.55, 0.0, -0.45), 1.0, i, altiplano_goods(i, 2))
+    } else {
+        k.altiplano_sack(v3(w + 0.1, 0.0, 1.15), 1.0, i, altiplano_goods(i, 1))
+    }
+    if i == 2 { k.altiplano_sack(v3(-w - 0.5, 0.0, 0.1), 1.05, i, altiplano_goods(i, 3)) }
+    k.at = b
+}
+
+fn altiplano_spread_at() -> Xf { vspot(2.0, 0.0, 12.6, -0.5) }
+
+fn Kit.altiplano_spread(mut k: Kit) {
+    let b = k.put(altiplano_spread_at())
+    k.altiplano_rug(0.0, 0.05, 0.0, 2.0, 1.3, 2)
+    for j in 0..3 { for r in 0..2 {
+        let kind = (j + r) % 3
+        k.altiplano_mound(v3(-0.62 + 0.62 * f(j), 0.05, -0.28 + 0.58 * f(r)), 0.26, kind, altiplano_goods(kind, j + r))
+    } }
+    k.use(ALTIPLANO_TIMBER, ALTIPLANO_WOOD)
+    k.block(0.0, 0.0, -1.05, 0.5, 0.3, 0.35)
+    k.at = b
+}

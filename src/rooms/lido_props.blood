@@ -1,0 +1,143 @@
+namespace city
+
+fn Kit.lido_lounger(mut k: Kit, one: u32, two: u32) {
+    k.use(LIDO_STEEL, LIDO_WHITE)
+    for m in [-0.34f32, 0.34] {
+        k.tube([v3(m, 0.0, 0.9), v3(m, 0.36, 0.85), v3(m, 0.36, -0.3), v3(m, 0.85, -0.85)], [0.03], 5)
+        k.rod(v3(m, 0.0, -0.6), v3(m, 0.36, -0.3), 0.03, 5)
+        k.rod(v3(m, 0.0, -0.6), v3(m, 0.6, -0.58), 0.025, 5)
+    }
+    k.cloth(6, 12, 1.0, 0, { u, _ => (LIDO_CLOTH, if (u * 6.0).to_u64() % 2 == 0 { one } else { two }) }, { u, v =>
+        let s = v * 1.95
+        if s < 1.2 { v3((u - 0.5) * 0.66, 0.37, 0.9 - s) } else { v3((u - 0.5) * 0.66, 0.37 + (s - 1.2) * 0.66, -0.3 - (s - 1.2) * 0.75) }
+    })
+}
+
+fn Kit.lido_highchair(mut k: Kit) {
+    k.use(LIDO_PAINT, LIDO_TEAL)
+    for sx in [-1.0f32, 1.0] { for sz in [-1.0f32, 1.0] { k.beam(v3(sx * 0.7, 0.0, sz * 0.7), v3(sx * 0.38, 2.0, sz * 0.35), 0.09, 0.09) } }
+    for i in 1..5 { let y = f(i) * 0.4; let q = mix(0.7, 0.36, y / 2.0); k.beam(v3(-q, y, q), v3(q, y, q), 0.06, 0.06) }
+    for sx in [-1.0f32, 1.0] { k.beam(v3(sx * 0.62, 0.5, -0.62), v3(sx * 0.45, 1.6, 0.45), 0.05, 0.05) }
+    k.use(LIDO_PAINT, LIDO_RED)
+    k.box(-0.45, 1.95, -0.42, 0.45, 2.05, 0.42)
+    k.box(-0.45, 2.05, -0.45, 0.45, 2.75, -0.38)
+    for sx in [-0.45f32, 0.4] { k.box(sx, 2.3, -0.42, sx + 0.05, 2.36, 0.35) }
+    k.use(LIDO_FLAT, LIDO_WHITE)
+    k.box(-0.2, 2.4, -0.47, 0.2, 2.5, -0.36)
+    k.box(-0.05, 2.25, -0.47, 0.05, 2.65, -0.36)
+    k.use(LIDO_GLOSS, LIDO_CORAL)
+    k.tube([v3(0.62, 1.0, -0.1), v3(0.6, 1.3, -0.1), v3(0.56, 1.7, -0.1)], [0.06, 0.1, 0.06], 8)
+}
+
+fn Kit.lido_kiosk_build(mut k: Kit) {
+    let w: f32 = 1.5
+    let d: f32 = 1.0
+    k.use(LIDO_WALL, 0)
+    k.slab(rounded(-w, -d, w, d, 0.5), 0.0, 1.0)
+    k.use(LIDO_CHECK2, 0)
+    k.skirt(rounded(-w - 0.01, -d - 0.01, w + 0.01, d + 0.01, 0.5), 0.15, 0.9, true)
+    k.use(LIDO_PAINT, LIDO_TURQ)
+    k.slab(rounded(-w - 0.15, -d - 0.1, w + 0.15, d + 0.2, 0.6), 1.0, 1.08)
+    k.use(LIDO_WALL, LIDO_CREAM)
+    k.box(-w + 0.1, 1.0, -d, w - 0.1, 2.6, -d + 0.2)
+    k.use(LIDO_HOLLOW, 0)
+    k.lido_face(-w + 0.3, 1.2, w - 0.3, 2.4, -d + 0.21)
+    for j in 0..2 {
+        k.use(LIDO_PAINT, LIDO_WHITE)
+        k.box(-w + 0.3, 1.5 + f(j) * 0.45, -d + 0.2, w - 0.3, 1.54 + f(j) * 0.45, -d + 0.4)
+        for i in 0..10 { k.use(LIDO_GLOSS, if j == 0 { LIDO_AQUA } else { LIDO_CREAM }); k.drum(-w + 0.45 + f(i) * 0.23, 1.54 + f(j) * 0.45, -d + 0.3, 0.06, 0.22) }
+    }
+    k.use(LIDO_STEEL, LIDO_WHITE)
+    for sx in [-1.0f32, 1.0] { k.rod(v3(sx * (w - 0.2), 1.0, d - 0.2), v3(sx * (w - 0.2), 2.6, d - 0.2), 0.05, 6) }
+    k.use(LIDO_WALL, 0)
+    k.slab(rounded(-w - 0.2, -d - 0.2, w + 0.2, d + 0.2, 0.6), 2.6, 2.85)
+    k.use(LIDO_PAINT, LIDO_RED)
+    k.skirt(rounded(-w - 0.22, -d - 0.22, w + 0.22, d + 0.22, 0.6), 2.66, 2.79, true)
+    k.awning(v3(-w, 2.6, d + 0.1), v3(w, 2.6, d + 0.1), v3(0.0, -0.4, 0.9), 10, LIDO_RED, LIDO_WHITE)
+    k.use(LIDO_SOFT, LIDO_WOOD)
+    k.turned(0.0, 2.8, -0.1, [v2(0.08, 0.0), v2(0.42, 0.95)], 16)
+    k.use(LIDO_SOFT, LIDO_SAND)
+    k.turned(0.0, 3.7, -0.1, [v2(0.42, 0.0), v2(0.47, 0.05), v2(0.47, 0.18), v2(0.4, 0.2)], 16)
+    k.use(LIDO_SOFT, LIDO_CORAL)
+    k.ball(v3(0.0, 4.05, -0.1), v3(0.5, 0.36, 0.5), 16)
+    k.use(LIDO_SOFT, LIDO_WHITE)
+    k.ball(v3(0.0, 4.42, -0.1), v3(0.38, 0.3, 0.38), 14)
+    k.use(LIDO_GLOSS, LIDO_RED)
+    k.orb(v3(0.0, 4.76, -0.1), 0.12)
+    for i in 0..4 {
+        let c = k.put(shift(-1.0 + f(i) * 0.3, 1.1, d - 0.1).then(turn_y(0.3)))
+        k.use(FRUIT, LIDO_LEAF3)
+        k.prism([v2(cos(PI + PI * f(j) / 8.0) * 0.14, 0.14 + sin(PI + PI * f(j) / 8.0) * 0.14) for j in 0..9], -0.03, 0.03)
+        k.use(FRUIT, LIDO_CORAL)
+        k.prism([v2(cos(PI + PI * f(j) / 8.0) * 0.11, 0.14 + sin(PI + PI * f(j) / 8.0) * 0.11) for j in 0..9], -0.035, 0.035)
+        k.at = c
+    }
+    for i in 0..3 { k.lido_cone(v3(0.5 + f(i) * 0.25, 1.08, d - 0.1), nth([LIDO_CORAL, LIDO_WHITE], i), 1.3) }
+}
+
+fn Kit.lido_cone(mut k: Kit, p: V3, c: u32, s: f32) {
+    k.use(LIDO_SOFT, LIDO_WOOD)
+    k.turned(p.x, p.y, p.z, [v2(0.005, 0.0), v2(0.05 * s, 0.14 * s)], 8)
+    k.use(LIDO_SOFT, c)
+    k.orb(p.add(v3(0.0, 0.17 * s, 0.0)), 0.06 * s)
+}
+
+fn Kit.lido_shower(mut k: Kit) {
+    k.use(LIDO_CHECK, 0)
+    k.drum(0.0, 0.0, 0.0, 0.6, 0.08)
+    k.use(LIDO_STEEL, LIDO_CHROME)
+    k.tube(curve([v3(0.0, 0.0, -0.45), v3(0.0, 2.0, -0.45), v3(0.0, 2.45, -0.3), v3(0.0, 2.4, 0.0)], 5), [0.04], 6)
+    k.use(LIDO_GLOSS, LIDO_RED)
+    k.turned(0.0, 2.28, 0.0, [v2(0.16, 0.0), v2(0.04, 0.12)], 12)
+    k.moving(LIDO_M_SHOWER, shift(0.0, 2.28, 0.0), 2.2, 0.0, 0, 0, 6, 2, 90.0)
+}
+
+fn Kit.lido_ladder(mut k: Kit) {
+    k.use(LIDO_STEEL, LIDO_CHROME)
+    for m in [-0.28f32, 0.28] { k.tube(curve([v3(m, 0.05, -0.35), v3(m, 0.8, -0.3), v3(m, 0.9, 0.0), v3(m, 0.6, 0.2), v3(m, LIDO_WET - 0.1, 0.2)], 4), [0.035], 6) }
+}
+
+fn Kit.lido_buoy(mut k: Kit) {
+    k.use(LIDO_PAINT, LIDO_WHITE)
+    k.block(0.0, 0.0, 0.0, 0.12, 1.6, 0.12)
+    let b = k.put(shift(0.0, 1.15, 0.14).then(turn_x(PI * 0.5)))
+    k.lido_ring(V3 {}, 0.3, 0.09, LIDO_RED, LIDO_WHITE)
+    k.at = b
+}
+
+fn Kit.lido_rack(mut k: Kit) {
+    k.use(TIMBER, LIDO_WOOD)
+    k.box(-0.7, 0.0, -0.3, 0.7, 0.5, 0.3)
+    for i in 0..9 {
+        k.use(LIDO_SOFT, nth([LIDO_TURQ, LIDO_WHITE], i))
+        let x = -0.55 + f(i % 5) * 0.27
+        let z = -0.12 + f(i / 5) * 0.24
+        k.rod(v3(x, 0.4, z), v3(x + 0.1 * sin(f(i) * 3.0), 1.5 + 0.15 * sin(f(i)), z + 0.08 * cos(f(i) * 2.0)), 0.06, 8)
+    }
+}
+
+fn Kit.lido_net(mut k: Kit, half: f32) {
+    for m in [-1.0f32, 1.0] {
+        k.use(LIDO_GLOSS, LIDO_CORAL)
+        k.drum(m * half, -0.05, 0.0, 0.3, 0.2)
+        k.use(LIDO_STEEL, LIDO_WHITE)
+        k.post(m * half, 0.0, 0.0, 0.05, 1.55)
+    }
+    k.use(LIDO_CLOTH, LIDO_WHITE)
+    k.box(-half, 1.45, -0.02, half, 1.55, 0.02)
+    k.box(-half, 1.0, -0.02, half, 1.04, 0.02)
+    let n = (half * 5.0).to_u64()
+    for i in 0..n + 1 { let x = mix(-half, half, f(i) / f(n)); k.wire([v3(x, 1.0, 0.0), v3(x, 1.47, 0.0)], 1.2, 8, 0.6) }
+    for j in 1..3 { let y = 1.0 + f(j) * 0.16; k.wire([v3(-half, y, 0.0), v3(half, y, 0.0)], 1.2, 8, 0.6) }
+}
+
+fn Kit.lido_planter(mut k: Kit, p: V3, r: f32, flower: u32) {
+    k.use(LIDO_WALL, 0)
+    k.drum(p.x, p.y, p.z, r, 0.45)
+    k.use(LIDO_TILES, 0)
+    k.turned(p.x, p.y + 0.1, p.z, [v2(r + 0.01, 0.0), v2(r + 0.01, 0.25)], 32)
+    for i in 0..5 {
+        let o = heading(f(i) * 1.256)
+        k.shrub(p.x + o.x * r * 0.55, p.y + 0.4, p.z + o.z * r * 0.55, r * 0.42, lido_greens(), if i % 2 == 0 { flower } else { LIDO_WHITE }, 6)
+    }
+}

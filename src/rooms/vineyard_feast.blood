@@ -1,0 +1,106 @@
+namespace city
+
+const VINEYARD_LAWN_Y: f32 = 2.5
+
+fn vineyard_arbor() -> Xf { vspot(-0.8, VINEYARD_LAWN_Y + 0.02, 6.7, -0.32) }
+
+fn Kit.vineyard_feast(mut k: Kit) {
+    k.vineyard_paving(VINEYARD_LAWN, -5.6, 4.0)
+    let back = k.put(vineyard_arbor())
+    let frame = k.put(shift(0.0, 0.0, -0.65))
+    let x0: f32 = -2.8
+    let x1: f32 = 2.8
+    let half: f32 = 1.45
+    let post: f32 = 2.75
+    let rise: f32 = 0.75
+    let arch = VineyardArbor { half, post, rise }
+    k.use(VINEYARD_WOOD, VINEYARD_DARKWOOD)
+    for i in 0..4 {
+        let x = mix(x0, x1, f(i) / 3.0)
+        let line: Vec<V3> = [v3(x, 0.0, -half)]
+        for j in 0..13 { line.push(arch.at(x, f(j) / 12.0)) }
+        if i == 0 || i == 3 { line.push(v3(x, 0.0, half)) }
+        k.tube(line, [0.08], 6)
+    }
+    k.use(VINEYARD_WOOD, VINEYARD_OAK)
+    for j in 0..7 { let v = f(j) / 6.0; k.rod(arch.at(x0 - 0.3, v), arch.at(x1 + 0.3, v), 0.045, 5) }
+    for i in 0..4 {
+        let x = mix(x0, x1, f(i) / 3.0)
+        for z in [-half, half] {
+            if z > 0.0 && i > 0 && i < 3 { continue }
+            k.use(BARK, 0)
+            k.bough([v3(x + 0.15, 0.0, z + 0.1), v3(x + 0.05, 0.9, z + 0.14), v3(x + 0.14, 1.8, z + 0.05), v3(x, post, z)], 0.07, 0.04, 5)
+            for j in 0..20 {
+                let y = 0.6 + (post - 0.6) * f(j) / 20.0
+                k.use(VINEYARD_REDLEAF, nth([VINEYARD_CRIMSON, VINEYARD_CARMINE, VINEYARD_BURGUNDY, VINEYARD_CRIMSON], j))
+                let o = heading(f(j) * 2.4)
+                let n = o.add(v3(0.0, 0.4, 0.0)).norm()
+                k.vineyard_leaf(v3(x, y, z).go(o, 0.1), square(o.add(v3(0.0, -0.8, 0.0)), n), n, 0.26)
+            }
+        }
+    }
+    let colors = vineyard_leaves(0)
+    let gold = vineyard_leaves(1)
+    let green = vineyard_leaves(2)
+    for i in 0..1300 {
+        let x = k.dice.span(x0 - 0.4, x1 + 0.4)
+        let v = k.dice.roll()
+        let edge = 0.58 + 0.10 * noise2(x * 0.9, 3.0, 8) + 0.4 * step(2.2, 2.9, abs(x))
+        if v > edge && k.dice.roll() > 0.08 { continue }
+        let p = arch.at(x, v)
+        let n = arch.out(v).go(k.dice.ball(), 0.4).norm()
+        let d = square(k.dice.ball().add(v3(0.0, -0.4, 0.0)), n)
+        let tone = noise2(x * 0.6, v * 2.0, 19)
+        let idx = umin((k.dice.roll() * 4.5).to_u64(), 5)
+        if tone > 0.6 { k.use(VINEYARD_GOLDLEAF, gold[idx]) } else if tone < -0.55 { k.use(VINEYARD_GREENLEAF, green[idx]) } else { k.use(VINEYARD_REDLEAF, colors[idx]) }
+        k.vineyard_leaf(p.go(n, k.dice.span(0.0, 0.18)), d, n, k.dice.span(0.28, 0.4))
+    }
+    for i in 0..14 {
+        let x = mix(x0 + 0.3, x1 - 0.3, (f(i) + k.dice.roll()) / 14.0)
+        k.vineyard_bunch(arch.at(x, k.dice.span(0.15, 0.58)).add(v3(0.0, -0.05, 0.0)), k.dice.span(1.0, 1.3), vineyard_dark_grapes())
+    }
+    let hang_ = arch.at(0.0, 0.6)
+    k.moving(VINEYARD_M_SWING, shift(0.0, hang_.y, hang_.z), 4.0, 0.0, 0, 0, 12, 3, 90.0)
+    k.stands_on(VINEYARD_LAWN_Y)
+    k.at = frame
+
+    k.long_table(4.4, 1.0, VINEYARD_BURGUNDY)
+    for z in [-0.85f32, 0.85] {
+        let b = k.put(shift(0.0, 0.0, z))
+        k.seat(4.0, false, VINEYARD_OAK)
+        k.at = b
+    }
+    let y: f32 = 0.78
+    for i in 0..5 {
+        let x = -1.6 + 0.8 * f(i)
+        for z in [-0.32f32, 0.32] {
+            k.use(VINEYARD_PAINT, VINEYARD_CREAM)
+            k.turned(x, y, z, [v2(0.0, 0.0), v2(0.12, 0.0), v2(0.15, 0.03), v2(0.0, 0.02)], 12)
+            k.use(FRUIT, nth([VINEYARD_CRIMSON, VINEYARD_OLIVELEAF, VINEYARD_OCHRE], i))
+            k.ball(v3(x, y + 0.05, z), v3(0.07, 0.04, 0.07), 6)
+        }
+    }
+    k.loaf(-1.3, y, 0.0, 0.3, 0.9, 1)
+    k.loaf(0.9, y, 0.02, 1.2, 0.9, 0)
+    k.use(VINEYARD_PAINT, VINEYARD_CHEESE)
+    k.drum(-0.5, y, 0.0, 0.17, 0.12)
+    k.use(VINEYARD_PAINT, VINEYARD_OCHRE)
+    k.turned(0.2, y, 0.0, [v2(0.08, 0.0), v2(0.2, 0.1), v2(0.0, 0.08)], 14)
+    k.vineyard_mound(v3(0.2, y + 0.1, 0.0), 0.18, 0.18, 0.12, [VINEYARD_GRAPE, VINEYARD_DARKGRAPE, VINEYARD_DAMSON])
+    k.use(VINEYARD_PAINT, VINEYARD_CREAM)
+    k.turned(1.55, y, 0.0, [v2(0.08, 0.0), v2(0.2, 0.1), v2(0.0, 0.08)], 14)
+    k.use(FRUIT, VINEYARD_BRICK)
+    for i in 0..5 { k.orb(v3(1.55 + cos(f(i) * 1.3) * 0.09, y + 0.14, sin(f(i) * 1.3) * 0.09), 0.07) }
+    k.pot(-0.05, y, 0.05, 0.8, 0, VINEYARD_TERRACOTTA, VINEYARD_CREAM)
+    k.pot(-1.75, y, 0.0, 0.7, 1, VINEYARD_OCHRE, VINEYARD_CREAM)
+    for j in 0..5 { k.bloom(v3(-1.75 + k.dice.sway(0.1), y + 0.42 + k.dice.roll() * 0.1, k.dice.sway(0.1)), v3(0.2, 1.0, 0.3).norm(), 0.16, nth([VINEYARD_CREAM, VINEYARD_ROSE], j), VINEYARD_OCHRE, 6) }
+    k.vineyard_keg(3.4, 0.0, -1.2, 0.36, 0.9)
+    k.vineyard_jar(-3.3, 0.0, -0.6, 0.9, VINEYARD_TERRACOTTA)
+    k.at = back
+}
+
+@derive(Copy)
+struct VineyardArbor { half: f32, post: f32, rise: f32 }
+
+fn VineyardArbor.at(a: VineyardArbor, x: f32, v: f32) -> V3 { v3(x, a.post + a.rise * sin(v * PI), -a.half * cos(v * PI)) }
+fn VineyardArbor.out(a: VineyardArbor, v: f32) -> V3 { v3(0.0, sin(v * PI) * a.half, -cos(v * PI) * a.rise).norm() }

@@ -1,0 +1,196 @@
+namespace city
+
+const GEYSER_DEEP_CUT: f32 = 4.6
+
+fn geyser_cut(q: u64, x: f32) -> f32 {
+    let u = x / 12.0
+    let belly = sqrt(max(1.0 - u * u, 0.0))
+    let s = 61 + q.to_u32() * 17
+    let d = GEYSER_DEEP_CUT * (0.40 + 0.60 * belly) + (noise2(x * 0.30, 2.5, s) * 0.5 + noise2(x * 1.3, 7.5, s) * 0.18) * (0.25 + belly)
+    let corner = if q == 0 { step(9.0, 12.0, x) } else { step(-9.0, -12.0, x) }
+    -mix(d, GEYSER_DEEP_CUT * 0.55, corner)
+}
+
+fn Kit.geyser_vein(mut k: Kit, line: [V2], w0: f32, w1: f32, z: f32, look_: u32, g0: f32, g1: f32, seed: u32) {
+    let n = line.len()
+    let sides: Vec<V2> = []
+    for i in 0..n {
+        let d = line[umin(i + 1, n - 1)].sub(line[if i > 0 { i - 1 } else { 0 }]).norm()
+        sides.push(v2(-d.y, d.x))
+    }
+    let _ = k.fresh()
+    let nrm = v3(0.0, 0.0, 1.0)
+    let look0 = k.look
+    k.use(look_, 0)
+    let cols: u64 = 4
+    for i in 0..n - 1 {
+        for c in 0..cols {
+            let pts: [V3; 4] = [V3 {}; 4]
+            let gs: [V2; 4] = [V2 {}; 4]
+            for e in 0..4 {
+                let j = i + e / 2
+                let cc = c + e % 2
+                let u = f(j) / f(n - 1)
+                let s = f(cc) / f(cols) * 2.0 - 1.0
+                let w = mix(w0, w1, u) * (1.0 + 0.35 * noise2(u * 6.0, 0.5, seed))
+                let p = line[j].add(sides[j].mul(s * w))
+                pts[e] = v3(p.x, p.y, z)
+                gs[e] = v2(mix(g0, g1, abs(s)), 0.0)
+            }
+            k.tri(pts[0], pts[1], pts[3], nrm, nrm, nrm, gs[0], gs[1], gs[3])
+            k.tri(pts[0], pts[3], pts[2], nrm, nrm, nrm, gs[0], gs[3], gs[2])
+        }
+    }
+    k.look = look0
+}
+
+fn geyser_wander(a: V2, b: V2, amp: f32, seed: u32) -> Vec<V2> {
+    let d = b.sub(a)
+    let s = v2(-d.y, d.x).norm()
+    [a.add(d.mul(f(i) / 16.0)).add(s.mul(amp * sin(f(i) / 16.0 * PI) * (noise2(f(i) * 0.35, 3.0, seed) * 1.5 + 0.3 * sin(f(i) * 1.7)))) for i in 0..17]
+}
+
+fn Kit.geyser_chamber(mut k: Kit, q: u64, x0: f32, x1: f32, tall: f32, seed: u32) {
+    for layer in 0..2 {
+        let hot = layer == 1
+        let grow: f32 = if hot { 1.0 } else { 1.5 }
+        let pad: f32 = if hot { 0.0 } else { 0.8 }
+        k.skin(48, 6, { _, _ => (if hot { GEYSER_MAGMA } else { GEYSER_SCORCHED }, 0) }, { u, v => v2(if hot { sat(v * 0.95 + 0.2 * noise2(u * 10.0, v * 2.0, seed)) } else { v }, 0.0) }, { u, v =>
+            let x = mix(x0 - pad, x1 + pad, u)
+            let low = geyser_cut(q, x) + 0.12
+            let h = tall * grow * power(sin(u * PI), 0.7) * (1.0 + 0.25 * noise2(x * 0.8, 1.0, seed))
+            v3(x, min(low + h * v, -0.5), if hot { 0.10 } else { 0.05 })
+        })
+    }
+}
+
+fn Kit.geyser_fire_vein(mut k: Kit, a: V2, b: V2, w: f32, seed: u32) {
+    let line = geyser_wander(a, b, 0.5, seed)
+    k.geyser_vein(line, w * 3.2, w * 1.4, 0.06, GEYSER_SCORCHED, 0.1, 1.0, seed)
+    k.geyser_vein(line, w, w * 0.25, 0.11, GEYSER_MAGMA, 0.15, 0.85, seed)
+    let d = dice(seed)
+    for i in 0..2 {
+        let o = line[5 + i * 5]
+        let dir = b.sub(a).norm()
+        let side: f32 = if i == 0 { 1.0 } else { -1.0 }
+        let e = o.add(dir.mul(0.8)).add(v2(-dir.y, dir.x).mul(side * d.span(0.8, 1.3)))
+        let twig = geyser_wander(o, v2(e.x, min(e.y, -0.5)), 0.15, seed + 9 + i.to_u32())
+        k.geyser_vein(twig, w * 1.6, w * 0.5, 0.065, GEYSER_SCORCHED, 0.3, 1.0, seed + 3)
+        k.geyser_vein(twig, w * 0.5, 0.02, 0.115, GEYSER_MAGMA, 0.3, 0.9, seed + 3)
+    }
+}
+
+fn Kit.geyser_loop(mut k: Kit, x: f32, wide: f32, deep: f32) {
+    let pts = [v3(x, -0.3, 0.16), v3(x, -deep + 0.6, 0.16), v3(x + 0.15, -deep + 0.1, 0.16), v3(x + wide * 0.5, -deep - 0.05, 0.16), v3(x + wide - 0.15, -deep + 0.1, 0.16), v3(x + wide, -deep + 0.6, 0.16), v3(x + wide, -0.3, 0.16)]
+    let c = curve(pts, 6)
+    k.use(GEYSER_METAL, GEYSER_IRON)
+    for e in [x, x + wide] { k.box(e - 0.22, -0.55, 0.0, e + 0.22, -0.25, 0.34) }
+    k.use(GEYSER_METAL, 0)
+    k.tube(c, [0.13], 10)
+    k.use(GEYSER_METAL, GEYSER_GOLD)
+    for i in [3u64, 9, 27, 33] { k.tube([c[i].add(v3(0.0, -0.06, 0.0)), c[i].add(v3(0.0, -0.05, 0.0)), c[i].add(v3(0.0, 0.05, 0.0)), c[i].add(v3(0.0, 0.06, 0.0))], [0.13, 0.19, 0.19, 0.13], 10) }
+    let down = [c[i].add(v3(0.0, 0.0, 0.16)) for i in 0..18]
+    let up = [c[i].add(v3(0.0, 0.0, 0.16)) for i in 18..c.len()]
+    for i in 0..3 {
+        k.strand(down, 7.0, 14)
+        k.strand(up, 7.0, if i == 0 { 15 } else { 3 })
+    }
+}
+
+fn Kit.geyser_below(mut k: Kit) {
+    for q in 0..2 {
+        let back = k.put(near_side(q))
+        let s = 61 + q.to_u32() * 17
+        k.skin(96, 6, { _, _ => (GEYSER_EARTH, 0) }, { u, v => v2(u * 24.0 + f(q) * 30.0, mix(geyser_cut(q, -12.0 + 24.0 * u), 0.0, v)) }, { u, v =>
+            let x = -12.0 + 24.0 * u
+            v3(x, mix(geyser_cut(q, x), 0.0, v), 0.0)
+        })
+        k.use(GEYSER_TRAV, GEYSER_CREAM)
+        k.sheet(120, 2, { u, v => let x = -12.0 + 24.0 * u; v3(x, mix(-0.16 - 0.10 * abs(noise2(x * 1.5, 2.0, s)), 0.0, v), 0.14) })
+        k.use(GEYSER_CAP, GEYSER_ASH)
+        k.sheet(120, 2, { u, v => let x = -12.0 + 24.0 * u; v3(x, mix(-0.42 - 0.15 * noise2(x * 0.9, 5.0, s), -0.1, v), 0.13) })
+        let d = dice(s)
+        let x: f32 = -11.6
+        while x < 11.6 {
+            let w = d.span(0.35, 0.6)
+            let l = d.span(0.5, 1.3)
+            k.faint_mark([v3(x, -0.5, 0.03), v3(x + d.sway(0.04), -0.5 - l, 0.03)], 2.2, 8, 0.6)
+            if d.roll() < 0.5 { k.faint_mark([v3(x, -0.5 - l, 0.03), v3(x + w, -0.55 - l, 0.03)], 2.0, 8, 0.5) }
+            x += w
+        }
+        if q == 0 {
+            k.geyser_chamber(q, -6.5, 6.0, 1.3, 5)
+            k.geyser_fire_vein(v2(-3.5, -3.4), v2(-6.5, -0.7), 0.20, 11)
+            k.geyser_fire_vein(v2(-0.5, -3.6), v2(-1.6, -0.6), 0.24, 12)
+            k.geyser_fire_vein(v2(3.0, -3.3), v2(1.8, -1.6), 0.18, 13)
+            k.geyser_throat()
+            k.geyser_geode(v2(-8.6, -1.3), 0.6, GEYSER_AMBER)
+            k.geyser_geode(v2(9.3, -1.4), 0.55, GEYSER_AQUA)
+            k.geyser_geode(v2(-3.6, -1.5), 0.4, GEYSER_AQUA)
+        } else {
+            k.geyser_chamber(q, -5.0, 8.0, 1.4, 8)
+            k.geyser_fire_vein(v2(-2.5, -3.4), v2(-5.5, -0.8), 0.22, 21)
+            k.geyser_fire_vein(v2(1.0, -3.6), v2(0.2, -0.6), 0.22, 22)
+            k.geyser_fire_vein(v2(6.5, -2.8), v2(8.8, -0.8), 0.16, 23)
+            k.geyser_loop(2.6, 1.1, 3.3)
+            k.geyser_loop(4.4, 1.1, 2.7)
+            k.geyser_loop(-8.4, 0.9, 1.9)
+            k.geyser_pipe([v3(-11.2, -0.35, 0.2), v3(-11.1, -0.7, 0.2), v3(-10.6, -0.78, 0.2), v3(-6.0, -0.8, 0.2), v3(-2.0, -0.75, 0.2), v3(2.6, -0.8, 0.2)], 0.12, 8)
+            k.use(GEYSER_METAL, GEYSER_IRON)
+            k.box(-11.42, -0.55, 0.0, -10.98, -0.25, 0.36)
+            k.geyser_geode(v2(-2.2, -1.9), 0.55, GEYSER_AMBER)
+            k.geyser_geode(v2(9.6, -1.2), 0.45, GEYSER_AQUA)
+            k.geyser_geode(v2(-10.2, -1.3), 0.35, GEYSER_AQUA)
+        }
+        for i in 0..2 {
+            let ex = (if q == 0 { -2.6 } else { -1.0 }) + f(i) * 3.6
+            k.moving(GEYSER_M_THROB, shift(ex, geyser_cut(q, ex) + 0.5, 0.13), 1.3, 0.3, 0, 0, 12, 3, 60.0)
+        }
+        k.at = back
+    }
+}
+
+fn Kit.geyser_geode(mut k: Kit, c: V2, r: f32, dye: u32) {
+    k.use(GEYSER_CAP, GEYSER_SLATE)
+    k.decal(blob(c.x, c.y, r * 1.25, r, 0.15, 3), 0.16)
+    k.use(GEYSER_ROCK, GEYSER_BASALT3)
+    k.decal(blob(c.x, c.y, r * 1.05, r * 0.82, 0.15, 3), 0.17)
+    let d = dice((r * 1000.0).to_u32())
+    for i in 0..14 {
+        let a = f(i) / 14.0 * TAU
+        let o = v2(cos(a) * r * 1.05, sin(a) * r * 0.82)
+        let tip = c.add(o.mul(d.span(0.3, 0.6)))
+        let side = v2(-o.y, o.x).norm().mul(r * 0.16)
+        let base_ = c.add(o)
+        k.use(GEYSER_CRYSTAL, dye)
+        k.flat([v3(base_.x - side.x, base_.y - side.y, 0.18), v3(base_.x + side.x, base_.y + side.y, 0.18), v3(tip.x, tip.y, 0.24)])
+        k.use(GEYSER_CRYSTAL, GEYSER_IVORY)
+        k.flat([v3(base_.x, base_.y, 0.19), v3(base_.x + side.x * 0.5, base_.y + side.y * 0.5, 0.19), v3(tip.x, tip.y, 0.25)])
+    }
+}
+
+fn geyser_throat_at(s: f32, v: f32, grow: f32) -> V2 {
+    let y = -3.7 * v
+    let mid = 5.7 - 1.5 * step(0.25, 1.0, v) + 0.16 * sin(v * 10.0) * step(0.3, 0.6, v)
+    let half = 2.1 * power(1.0 - sat(v * 1.9), 1.7) + 0.24 + 0.05 * sin(v * 17.0)
+    let rough = 0.12 * noise2(v * 8.0, s * 3.0, 44) + 0.05 * noise2(v * 25.0, s * 3.0, 45)
+    v2(mid + s * (half + grow * (1.0 - 0.5 * v) + rough * (0.4 + half * 0.5)), y)
+}
+
+fn Kit.geyser_throat(mut k: Kit) {
+    k.skin(12, 40, { _, _ => (GEYSER_RUNOFF, 0) }, { u, v => v2(sat(0.25 + 0.5 * v + 0.3 * noise2(u * 4.0, v * 10.0, 46)), 0.0) }, { u, v =>
+        let p = geyser_throat_at(u * 2.0 - 1.0, v, 0.16)
+        v3(p.x, p.y - 0.1 * min(v * 8.0, 1.0), 0.145)
+    })
+    k.skin(24, 40, { _, _ => (GEYSER_SECTION, 0) }, { u, v => v2(sat(0.05 + 1.4 * v + 0.3 * (1.0 - abs(u * 2.0 - 1.0)) * min(v * 6.0, 1.0)), 0.0) }, { u, v =>
+        let p = geyser_throat_at(u * 2.0 - 1.0, v, 0.0)
+        v3(p.x, p.y + 0.01, 0.155)
+    })
+    for i in 0..7 {
+        let s = (f(i) - 3.0) / 3.0 * 0.75
+        let from = if i % 2 == 0 { 0.85 } else { 0.5 }
+        let line: Vec<V3> = []
+        for j in 0..9 { let p = geyser_throat_at(s, mix(from, 0.03, f(j) / 8.0), 0.0); line.push(v3(p.x, p.y, 0.2)) }
+        k.strand(line, 5.0, 1)
+    }
+}

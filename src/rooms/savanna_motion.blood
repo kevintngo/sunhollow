@@ -1,0 +1,163 @@
+namespace city
+
+const SAVANNA_M_STREAMERS: u32 = 1600
+const SAVANNA_M_PUMPWHEEL: u32 = 1602
+const SAVANNA_M_BANNER: u32 = 1601
+const SAVANNA_M_GRASS: u32 = 1604
+const SAVANNA_M_ELEPHANT: u32 = 1605
+const SAVANNA_M_CALF: u32 = 1606
+const SAVANNA_M_ZEBRA: u32 = 1608
+const SAVANNA_M_IMPALA: u32 = 1609
+const SAVANNA_M_FLAMINGO: u32 = 1610
+const SAVANNA_M_MEERKAT: u32 = 1611
+const SAVANNA_M_RIPPLE: u32 = 1613
+const SAVANNA_M_SUNWHEEL: u32 = 1615
+const SAVANNA_C_TRAM: u32 = 0
+const SAVANNA_C_GIRAFFE: u32 = 1
+const SAVANNA_C_YOUNG: u32 = 2
+const SAVANNA_C_IMPALA: u32 = 3
+const SAVANNA_C_DOE: u32 = 4
+const SAVANNA_C_ZEBRA: u32 = 5
+const SAVANNA_C_FLIGHT: u32 = 6
+const SAVANNA_C_MURMUR: u32 = 7
+const SAVANNA_C_LEAF: u32 = 20
+const SAVANNA_C_WADER: u32 = 9
+const SAVANNA_C_EAGLE: u32 = 11
+
+fn Kit.savanna_spun(mut k: Kit, m: Mover, t: f32) {
+    match m.what {
+        SAVANNA_M_STREAMERS => {
+            let cols: [u32; 5] = [SAVANNA_RUST, SAVANNA_SAFFRON, SAVANNA_RUST, SAVANNA_CREAM, SAVANNA_SAFFRON]
+            for i in 0..5 {
+                let a = f(i) / 5.0 * TAU
+                let root = v3(cos(a) * 0.3, 0.0, sin(a) * 0.3)
+                let len = m.s * (0.75 + 0.25 * unit(hash(i.to_u32() + 7)))
+                let fan = (f(i) - 2.0) * 0.35
+                let way = RIGHT.go(TOWARD, fan * 0.5).norm()
+                let drop = 0.4 + 0.3 * f((i * 3) % 5)
+                let ph = f(i) * 1.7 + m.more
+                let c1 = cols[i]
+                let c2 = if c1 == SAVANNA_CREAM { SAVANNA_RUST } else { SAVANNA_CREAM }
+                k.cloth(20, 1, 1.0, 0, { u, _ => (SAVANNA_CLOTH, if u > 0.8 { c2 } else { c1 }) }, { u, v =>
+                    let wave = sin(u * 8.0 - t * TAU + ph) * 0.28 * u
+                    let wide = 0.30 * (1.0 - 0.6 * u)
+                    root.go(way, len * u).add(v3(0.0, -drop * u * u + wave + (v - 0.5) * wide, 0.0)).go(TOWARD, 0.15 * sin(u * 5.0 - t * TAU + ph) * u)
+                })
+            }
+        }
+        SAVANNA_M_PUMPWHEEL => {
+            let _ = k.put(turn_z(t * TAU / 4.0))
+            let r = m.s
+            k.use(SAVANNA_WOOD, SAVANNA_UMBER)
+            k.hoop_up(V3 {}, r * 0.62, 0.04)
+            k.hoop_up(V3 {}, r * 0.30, 0.04)
+            k.use(SAVANNA_GILT, 0)
+            k.orb(v3(0.0, 0.0, 0.05), r * 0.12)
+            for i in 0..16 {
+                let b = k.put(turn_z(f(i) / 16.0 * TAU))
+                k.use(SAVANNA_PAINT, if i % 2 == 0 { SAVANNA_RUST } else { SAVANNA_CREAM })
+                k.flat([v3(-r * 0.05, r * 0.30, 0.05), v3(r * 0.05, r * 0.30, -0.05), v3(r * 0.17, r, -0.14), v3(-r * 0.17, r, 0.14)])
+                if i % 4 == 0 { k.use(SAVANNA_WOOD, SAVANNA_UMBER); k.rod(V3 {}, v3(0.0, r * 0.32, 0.0), 0.04, 4) }
+                k.at = b
+            }
+        }
+        SAVANNA_M_BANNER => {
+            let kind = m.one.to_u64()
+            k.use(SAVANNA_WOOD, SAVANNA_UMBER)
+            k.rod(v3(-0.1, 0.0, 0.0), v3(m.s + 0.1, 0.0, 0.0), 0.03, 5)
+            k.cloth(8, 16, 1.0, 0, { u, v => (SAVANNA_CLOTH, savanna_weave(kind, v * 2.0, u)) }, { u, v =>
+                let notch = 0.12 * (1.0 - abs(u * 2.0 - 1.0)) * v
+                v3(u * m.s + 0.25 * v * v, -m.more * (v - notch * v), 0.22 * v * sin(v * 5.0 + u * 2.0 - t * TAU))
+            })
+        }
+        SAVANNA_M_GRASS => {
+            let d = dice(m.seed)
+            for i in 0..6 {
+                let o = heading(d.roll() * TAU).mul(m.s * d.roll())
+                let gust = 0.22 * sin(t * TAU - o.dot(RIGHT) * 1.5) + 0.1
+                k.dice = dice(m.seed + i.to_u32())
+                k.savanna_tussock(o, m.more * d.span(0.8, 1.2), 9, gust)
+            }
+        }
+        SAVANNA_M_ELEPHANT => k.savanna_elephant(fract(t + 0.15), false, true, m.s, false)
+        SAVANNA_M_CALF => k.savanna_elephant(t, false, false, m.s, true)
+        SAVANNA_M_ZEBRA => k.savanna_zebra(fract(t + m.one.to_f32() * 0.37), m.more.to_u64(), m.s)
+        SAVANNA_M_IMPALA => k.savanna_impala(fract(t + m.one.to_f32() * 0.41), false, m.more > 0.5, m.s)
+        SAVANNA_M_FLAMINGO => {
+            let n = m.more.to_u64()
+            for i in 0..n {
+                let h = hash2(m.seed, i.to_u32())
+                let o = heading(f(i) * 2.4).mul(0.75 * sqrt(f(i)))
+                let b = k.put(spot(o.x, 0.0, o.z, sway(h) * 1.6 + (if i % 2 == 0 { 0.0 } else { PI })))
+                let mode = (i + m.one.to_u64()) % 3
+                k.savanna_flamingo(fract(t + unit(hash(h))), mode, m.s * (0.9 + 0.2 * unit(hash(h + 1))))
+                k.at = b
+            }
+        }
+        SAVANNA_M_MEERKAT => {
+            for i in 0..m.more.to_u64() {
+                let b = k.put(spot((f(i) - 1.0) * 0.45, 0.0, 0.25 * f(i % 2), 0.4 * (f(i) - 1.0)))
+                k.savanna_meerkat(fract(t + f(i) * 0.3), m.s * (if i == 2 { 0.7 } else { 1.0 }))
+                k.at = b
+            }
+        }
+        SAVANNA_M_RIPPLE => {
+            for i in 0..3 {
+                let u = (f(i) + t) / 3.0
+                let r = m.s * (0.5 + 0.6 * u)
+                for q in 0..4 {
+                    let a0 = f(q) * 1.5708 + f(i) * 0.7
+                    k.faint_mark([v3(cos(a0 + f(j) * 0.15) * r, 0.03, sin(a0 + f(j) * 0.15) * r * m.more) for j in 0..8], 3.0 * (1.0 - 0.5 * u), if q % 2 == 0 { 14 } else { 1 }, 0.9 * (1.0 - 0.8 * u))
+                }
+            }
+        }
+        SAVANNA_M_SUNWHEEL => {
+            let _ = k.put(turn_z(t * TAU / 6.0))
+            k.use(SAVANNA_GILT, 0)
+            k.hoop_up(V3 {}, m.s * 0.55, 0.05)
+            k.prism(ring2(0.0, 0.0, m.s * 0.36, 20), -0.05, 0.05)
+            k.use(SAVANNA_PAINT, SAVANNA_RUST)
+            k.prism(ring2(0.0, 0.0, m.s * 0.22, 16), -0.07, 0.07)
+            for i in 0..12 {
+                let b = k.put(turn_z(f(i) / 12.0 * TAU))
+                let l = if i % 2 == 0 { m.s } else { m.s * 0.8 }
+                k.use(if i % 2 == 0 { SAVANNA_GILT } else { SAVANNA_PAINT }, if i % 2 == 0 { 0 } else { SAVANNA_RUST })
+                k.prism([v2(m.s * 0.5, -0.12 * m.s), v2(l, 0.0), v2(m.s * 0.5, 0.12 * m.s)], -0.03, 0.03)
+                k.at = b
+            }
+        }
+        _ => {}
+    }
+}
+
+fn Kit.savanna_murmur(mut k: Kit, t: f32, seed: u32) {
+    for i in 0..14 {
+        let h = hash2(seed, i.to_u32())
+        let a = unit(h) * TAU
+        let r = sqrt(unit(hash(h + 1)))
+        let ph = t * TAU + unit(hash(h + 2)) * TAU
+        let p = RIGHT.mul(cos(a) * r * 1.5 + 0.15 * sin(ph)).go(UP, sin(a) * r * 0.7 + 0.12 * cos(ph))
+        let flap = 0.11 * sin(ph * 2.0)
+        let s = 0.15 + 0.06 * unit(hash(h + 3))
+        k.wire([p.go(RIGHT, -s).go(UP, flap), p.go(RIGHT, -s * 0.45).go(UP, 0.05), p, p.go(RIGHT, s * 0.45).go(UP, 0.05), p.go(RIGHT, s).go(UP, flap)], 3.2, 0, 0.85)
+    }
+}
+
+fn Kit.savanna_eagle(mut k: Kit, t: f32) {
+    let _ = k.put(turn_z(0.25).then(sized(1.5)))
+    let flap = 0.12 + 0.35 * sin(t * TAU * 2.0) * between_(t, 0.5, 1.0, 0.1)
+    k.use(SAVANNA_FUR, SAVANNA_CHESTNUT)
+    k.ball(V3 {}, v3(0.13, 0.12, 0.36), 10)
+    k.use(SAVANNA_FUR, SAVANNA_WHITE)
+    k.ball(v3(0.0, 0.05, 0.36), v3(0.11, 0.11, 0.14), 8)
+    k.flat([v3(-0.08, 0.0, -0.3), v3(0.08, 0.0, -0.3), v3(0.18, 0.0, -0.65), v3(-0.18, 0.0, -0.65)])
+    k.use(SAVANNA_FUR, SAVANNA_GOLD)
+    k.tube([v3(0.0, 0.05, 0.48), v3(0.0, 0.0, 0.6)], [0.04, 0.01], 5)
+    for m in [1.0f32, -1.0] {
+        k.cloth(10, 4, 1.0, 0, { u, v => (SAVANNA_FUR, if u > 0.6 || v > 0.7 { SAVANNA_UMBER } else { SAVANNA_CHESTNUT }) }, { u, v =>
+            let a = flap * (0.5 + u)
+            let notch = if u > 0.7 { 0.08 * abs(sin(u * 30.0)) } else { 0.0 }
+            v3(m * (0.08 + cos(a) * u * 1.1), sin(a) * u * 1.1, 0.18 - 0.1 * u - v * (0.45 * (1.0 - 0.5 * u * u) - notch))
+        })
+    }
+}

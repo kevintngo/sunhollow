@@ -1,0 +1,227 @@
+namespace city
+
+const LIDO_SLICE: f32 = 4.4
+const LIDO_SEED: u32 = 23
+
+fn lido_floor(x: f32) -> f32 { mix(-2.9, -1.5, step(LIDO_X0 + 3.0, LIDO_X1 - 3.0, x)) }
+
+fn lido_bank(x: f32) -> f32 {
+    let inside_ = step(LIDO_X0 - 1.2, LIDO_X0 - 0.3, x) * step(LIDO_X1 + 1.2, LIDO_X1 + 0.3, x)
+    mix(-0.75, lido_floor(clamp(x, LIDO_X0, LIDO_X1)) - 0.2, inside_)
+}
+
+fn lido_deck_plan() -> Vec<V2> {
+    let out: Vec<V2> = [v2(LIDO_X0, 12.0)]
+    for q in lido_apron() { out.push(q) }
+    out.push(v2(LIDO_X1, 12.0))
+    let rim = lido_rim()
+    for i in 1..rim.len() - 1 { out.push(rim[rim.len() - 1 - i]) }
+    out
+}
+
+fn Kit.lido_ground(mut k: Kit) {
+    k.slice(Slice { deep: LIDO_SLICE, seed: LIDO_SEED, gaps: [v3(0.0, LIDO_X0 - 0.3, LIDO_X1 + 0.3)], wet: 1.0, bowl: 0.0, weed: 99,
+        flowers: [LIDO_CORAL, LIDO_WHITE], body: LIDO_EARTH, greens: [LIDO_LEAF2, LIDO_LEAF3, LIDO_LEAF4], stones: 26 })
+    let rim = lido_rim()
+    let pad = lido_paddle_rim()
+    let lawn: Vec<V2> = [v2(-12.0, 12.0), v2(-12.0, -12.0), v2(12.0, -12.0), v2(12.0, 12.0), v2(LIDO_X1, 12.0)]
+    for i in 1..rim.len() - 1 { lawn.push(rim[rim.len() - 1 - i]) }
+    lawn.push(v2(LIDO_X0, 12.0))
+    k.use(LIDO_LAWN, 0)
+    k.patch(lawn, [pad.clone()], 0.0)
+    k.use(LIDO_PAVE, 0)
+    k.patch(lido_deck_plan(), [pad.clone()], 0.02)
+    k.lido_water(rim)
+    k.lido_section()
+    k.lido_paddling()
+    k.lido_lanes()
+}
+
+fn Kit.lido_sheet(mut k: Kit, x0: f32, z0: f32, x1: f32, z1: f32, y: f32, rim: [V2], shallow: bool) {
+    let nx = ((x1 - x0) / 0.5).to_u64()
+    let nz = ((z1 - z0) / 0.5).to_u64()
+    let edge: Vec<V2> = [q for q in rim]
+    edge.push(rim[0])
+    let g: Vec<f32> = []
+    for j in 0..nz + 1 { for i in 0..nx + 1 {
+        let x = mix(x0, x1, f(i) / f(nx))
+        let z = mix(z0, z1, f(j) / f(nz))
+        let off = off_path(rim, x, z)
+        let d = if shallow { 0.05 + 0.3 * step(0.0, 2.0, off) } else { lido_depth(x, z) - 0.28 * step(1.4, 0.0, off) }
+        g.push(sat(d))
+    } }
+    k.use(LIDO_WATER, 0)
+    let _ = k.fresh()
+    for j in 0..nz { for i in 0..nx {
+        let ax = mix(x0, x1, f(i) / f(nx))
+        let bx = mix(x0, x1, f(i + 1) / f(nx))
+        let az = mix(z0, z1, f(j) / f(nz))
+        let bz = mix(z0, z1, f(j + 1) / f(nz))
+        let mx = (ax + bx) * 0.5
+        let mz = (az + bz) * 0.5
+        if !inside(rim, mx, mz) && off_path(edge, mx, mz) > 0.45 { continue }
+        let a = j * (nx + 1) + i
+        let b = a + 1
+        let c = a + nx + 1
+        let d = c + 1
+        k.tri(v3(ax, y, az), v3(bx, y, bz), v3(bx, y, az), UPWARD, UPWARD, UPWARD, v2(g[a], 0.0), v2(g[d], 0.0), v2(g[b], 0.0))
+        k.tri(v3(ax, y, az), v3(ax, y, bz), v3(bx, y, bz), UPWARD, UPWARD, UPWARD, v2(g[a], 0.0), v2(g[c], 0.0), v2(g[d], 0.0))
+    } }
+}
+
+fn Kit.lido_water(mut k: Kit, rim: [V2]) {
+    k.lido_sheet(LIDO_X0 - 0.3, -4.2, 10.6, 12.0, LIDO_WET, rim, false)
+    k.use(LIDO_TILES, 0)
+    k.skirt(rim, LIDO_WET - 0.1, 0.0, false)
+    k.use(LIDO_WALL, 0)
+    k.lido_kerb(rim, -0.42, 0.0, 0.08)
+    k.use(LIDO_FLAT, LIDO_TURQ)
+    k.lido_between(lido_offset(rim, -0.42), lido_offset(rim, -0.62), 0.035)
+    let inner = lido_offset(rim, 0.12)
+    let i: u64 = 2
+    while i + 4 < inner.len() {
+        k.faint_mark([v3(inner[i + j].x, LIDO_WET + 0.01, inner[i + j].y) for j in 0..4], 2.4, 1, 0.7)
+        i += 6
+    }
+    let d = dice(5)
+    for n in 0..260 {
+        let x = d.span(LIDO_X0, 10.2)
+        let z = d.span(-3.8, 11.8)
+        if !inside(rim, x, z) || off_path(rim, x, z) < 0.4 { continue }
+        let a = d.roll() * TAU
+        let l = d.span(0.3, 0.7)
+        let c = v3(x, LIDO_WET + 0.012, z)
+        let e = heading(a)
+        let s = heading(a + 1.57)
+        k.faint_mark([c.go(e, -l), c.go(e, -l * 0.3).go(s, 0.12), c.go(e, l * 0.3).go(s, -0.08), c.go(e, l)], d.span(1.6, 3.0), if n % 4 == 0 { hard(P_CERULEAN) } else { 1 }, if n % 4 == 0 { 0.35 } else { 0.5 })
+        if n % 5 == 0 { k.glint(c.add(v3(0.0, 0.01, 0.0)), d.span(0.16, 0.44), 3.0, 1) }
+    }
+}
+
+fn Kit.lido_lanes(mut k: Kit) {
+    let y = LIDO_WET + 0.008
+    for i in 0..4 {
+        let z = lido_lane(i) - 0.25
+        k.use(LIDO_SUNKEN, LIDO_LANE)
+        k.lido_rect(LIDO_X0 + 1.2, z - 0.13, LIDO_X1 - 1.2, z + 0.13, y)
+        for x in [LIDO_X0 + 1.2, LIDO_X1 - 1.2] { k.lido_rect(x - 0.13, z - 0.45, x + 0.13, z + 0.45, y + 0.002) }
+    }
+    for i in 1..5 {
+        let z = LIDO_Z0 + LIDO_LANE_W * f(4 - i)
+        let n: u64 = 52
+        for j in 0..n {
+            let x = mix(LIDO_X0 + 0.12, LIDO_X1 - 0.12, f(j) / f(n - 1))
+            let end = j < 7 || j >= n - 7
+            k.use(LIDO_GLOSS, if end || (j / 4) % 2 == 0 { LIDO_DEEP } else { LIDO_WHITE })
+            k.ball(v3(x, LIDO_WET + 0.04, z), v3(0.12, 0.085, 0.085), 6)
+        }
+    }
+    for i in 0..4 {
+        let z = lido_lane(i)
+        k.use(LIDO_WALL, 0)
+        k.taper(LIDO_X0 - 0.35, 0.08, z, 0.4, 0.4, 0.5, 0.3, 0.3)
+        k.use(LIDO_GLOSS, LIDO_RED)
+        let b = k.put(shift(LIDO_X0 - 0.3, 0.62, z).then(turn_z(-0.15)))
+        k.box(-0.32, -0.04, -0.3, 0.32, 0.04, 0.3)
+        k.at = b
+    }
+}
+
+fn Kit.lido_section(mut k: Kit) {
+    let back = k.put(near_side(0))
+    let x0 = LIDO_X0
+    let x1 = LIDO_X1
+    let z: f32 = 0.16
+    k.skin(52, 8, { _, _ => (LIDO_SECTION, 0) }, { u, v => v2(sat(v * 0.85 + 0.2 * (1.0 - u)), 0.0) }, { u, v =>
+        let x = mix(x0, x1, u)
+        v3(x, mix(LIDO_WET, lido_floor(x), v), z)
+    })
+    let cut = Cut { q: 0, deep: LIDO_SLICE, s: LIDO_SEED }
+    k.skin(80, 8, { _, _ => (LIDO_EARTH, 0) }, { u, v => let x = mix(x0 - 2.5, x1 + 3.5, u); v2(x + 12.0, mix(lido_bank(x), cut.at(x), v)) }, { u, v =>
+        let x = mix(x0 - 2.5, x1 + 3.5, u)
+        let y = mix(lido_bank(x), cut.at(x), v)
+        let edge = step(0.0, 0.12, u) * step(1.0, 0.88, u)
+        let t = y / cut.at(x)
+        v3(x, y, mix(-0.05 - t * t * 0.35, 0.12 - t * t * 0.3 * (1.0 - edge), edge) - 0.02 * v)
+    })
+    for i in 0..9 {
+        let x = mix(x0 + 0.5, x1 + 2.5, unit(hash(i.to_u32() + 90)))
+        let lo = cut.at(x) + 0.3
+        let hi = lido_bank(x) - 0.5
+        if hi - lo < 0.2 { continue }
+        let r = 0.1 + 0.12 * unit(hash(i.to_u32() + 7))
+        k.use(ROCK, 0)
+        k.lump(v3(x, mix(lo, hi, unit(hash(i.to_u32() + 50))), 0.1), v3(r * 1.4, r, r * 0.5), 0.25, i.to_u32(), 10)
+    }
+    let bed = [v2(mix(x0, x1, f(i) / 40.0), lido_floor(mix(x0, x1, f(i) / 40.0))) for i in 0..41]
+    let shell: Vec<V2> = [v2(x0 - 0.4, 0.06), v2(x0, 0.06)]
+    for q in bed { shell.push(q) }
+    shell.push(v2(x1, 0.06)); shell.push(v2(x1 + 0.4, 0.06))
+    for i in 0..41 { let q = bed[40 - i]; shell.push(v2(q.x + if i == 0 { 0.4 } else if i == 40 { -0.4 } else { 0.0 }, q.y - 0.4)) }
+    k.use(LIDO_WALL, LIDO_CONCRETE)
+    k.prism(shell, 0.0, z + 0.06)
+    k.use(LIDO_GLOSS, LIDO_TEAL)
+    k.tube([v3(q.x, q.y + 0.03, z + 0.05) for q in bed], [0.06], 6)
+    for x in [x0, x1] { k.rod(v3(x, 0.0, z + 0.05), v3(x, lido_floor(x), z + 0.05), 0.06, 6) }
+    let x = x0 + 0.5
+    while x < x1 - 0.2 {
+        k.faint_mark([v3(x, LIDO_WET - 0.1, z + 0.01), v3(x, lido_floor(x) + 0.1, z + 0.01)], 1.4, 1, 0.22)
+        x += 0.5
+    }
+    let y = LIDO_WET - 0.5
+    while y > -2.8 {
+        let e = x0
+        while e < x1 && lido_floor(e) < y - 0.05 { e += 0.25 }
+        k.faint_mark([v3(x0 + 0.1, y, z + 0.01), v3(min(e, x1) - 0.1, y, z + 0.01)], 1.4, 1, 0.22)
+        y -= 0.5
+    }
+    k.use(LIDO_SUNKEN, LIDO_LANE)
+    k.lido_face(x0 + 0.1, LIDO_WET - 0.32, x1 - 0.1, LIDO_WET - 0.2, z + 0.012)
+    let d = dice(8)
+    for i in 0..16 {
+        let sx = d.span(x0 + 0.3, x1 - 1.5)
+        let l = d.span(0.6, 1.6)
+        k.faint_mark([v3(sx, LIDO_WET - 0.05, z + 0.02), v3(sx + l * 0.25, LIDO_WET - l * 0.5, z + 0.02), v3(sx + l * 0.5, max(LIDO_WET - l, lido_floor(sx + 0.8) + 0.1), z + 0.02)], d.span(4.0, 9.0), 1, 0.3)
+    }
+    k.wire([v3(x0, LIDO_WET, z + 0.02), v3(x1, LIDO_WET, z + 0.02)], 3.0, 1, 0.9)
+    k.use(LIDO_BELOW, LIDO_TILE2)
+    for i in 0..3 { k.box(x1 - 1.5 + 0.5 * f(i), lido_floor(x1), z, x1, lido_floor(x1) + 0.3 * f(i + 1), z + 0.04) }
+    k.use(LIDO_GLOSS, LIDO_RED)
+    k.tube([v3(x1 + 0.35, -1.0, 0.22), v3(x1 + 1.5, -1.0, 0.22)], [0.1], 10)
+    k.use(LIDO_GLOSS, LIDO_TEAL)
+    k.tube([v3(x1 - 1.2, -1.85, 0.22), v3(x1 - 1.2, -2.2, 0.22), v3(x1 + 2.0, -2.2, 0.22), v3(x1 + 2.0, -1.7, 0.22)], [0.09], 10)
+    k.use(LIDO_GLOSS, LIDO_WHITE)
+    k.prism(rounded(x1 + 1.4, -1.8, x1 + 2.6, -0.7, 0.35), 0.12, 0.36)
+    k.use(LIDO_GLOSS, LIDO_TURQ)
+    for i in 0..2 { let py = -1.55 + f(i) * 0.5; k.box(x1 + 1.38, py, 0.12, x1 + 2.62, py + 0.1, 0.39) }
+    k.at = back
+}
+
+fn Kit.lido_paddling(mut k: Kit) {
+    let rim = lido_paddle_rim()
+    let y = LIDO_WET + 0.08
+    k.lido_sheet(LIDO_PX - 2.3, LIDO_PZ - 2.3, LIDO_PX + 2.3, LIDO_PZ + 2.3, y, rim, true)
+    let ring = lido_arc(LIDO_PX, LIDO_PZ, LIDO_PR, 0.0, TAU, 40)
+    k.use(LIDO_TILES, 0)
+    k.skirt(ring, y - 0.1, 0.0, false)
+    k.use(LIDO_WALL, 0)
+    k.lido_kerb(ring, -0.4, 0.0, 0.22)
+    k.use(LIDO_CHECK2, 0)
+    k.lido_between(lido_arc(LIDO_PX, LIDO_PZ, LIDO_PR + 0.4, 0.0, TAU, 40), lido_arc(LIDO_PX, LIDO_PZ, LIDO_PR + 0.75, 0.0, TAU, 40), 0.035)
+    k.use(LIDO_SUNKEN, LIDO_MOSAIC)
+    k.lido_between(lido_arc(LIDO_PX, LIDO_PZ, 1.2, 0.0, TAU, 32), lido_arc(LIDO_PX, LIDO_PZ, 1.4, 0.0, TAU, 32), y + 0.008)
+    k.use(LIDO_SUNKEN, LIDO_WETGOLD)
+    k.floor(ring2(LIDO_PX, LIDO_PZ, 0.7, 24), y + 0.008)
+    k.use(LIDO_CHECK, 0)
+    k.drum(LIDO_PX, y - 0.05, LIDO_PZ, 0.45, 0.4)
+    k.use(LIDO_GLOSS, LIDO_RED)
+    k.turned(LIDO_PX, y + 0.35, LIDO_PZ, [v2(0.5, 0.0), v2(0.5, 0.08), v2(0.3, 0.2), v2(0.12, 0.26), v2(0.0, 0.26)], 24)
+    k.moving(LIDO_M_SPOUT, shift(LIDO_PX, y + 0.6, LIDO_PZ), 1.25, 0.6, 0, 0, 10, 2, 90.0)
+    for i in 0..3 {
+        let a = 2.2 + f(i) * 1.9
+        let c = v3(LIDO_PX + cos(a) * 1.6, y, LIDO_PZ + sin(a) * 1.6)
+        k.use(LIDO_GLOSS, LIDO_RED)
+        k.drum(c.x, y - 0.05, c.z, 0.14, 0.12)
+        k.moving(LIDO_M_JETS, shift(c.x, y + 0.05, c.z), 1.5, f(i) / 3.0, 0, 0, 12, 2, 90.0)
+    }
+}

@@ -1,0 +1,117 @@
+namespace city
+
+fn caldera_blooms() -> Vec<u32> { [CALDERA_BLOOM1, CALDERA_BLOOM2, CALDERA_BLOOM2, CALDERA_BLOOM3, CALDERA_BLOOM4] }
+fn caldera_greens() -> Vec<u32> { [CALDERA_LEAF1, CALDERA_LEAF2, CALDERA_LEAF2, CALDERA_LEAF3, CALDERA_LEAF4] }
+fn caldera_olives() -> Vec<u32> { [CALDERA_OLIVE1, CALDERA_OLIVE1, CALDERA_OLIVE2, CALDERA_OLIVE2, CALDERA_LEAF3] }
+
+fn Kit.caldera_bracts(mut k: Kit, c: V3, r: f32, flat: f32) {
+    let colors = caldera_blooms()
+    let e = v3(r, r * flat, r)
+    k.use(CALDERA_BLOOMHEART, CALDERA_BLOOM4)
+    k.ball(c, e.mul(0.72), 10)
+    let leaf_ = clamp(r * 0.42, 0.12, 0.2)
+    let count = (r * r * (0.6 + flat) * 24.0 / (leaf_ * leaf_)).to_u64()
+    let sun = v3(-0.5, 0.0, 0.86)
+    let sx = sun.dot(k.at.x)
+    let sz = sun.dot(k.at.z)
+    let ex = EYE.dot(k.at.x)
+    let ez = EYE.dot(k.at.z)
+    for i in 0..count {
+        let o = k.dice.ball()
+        if o.x * ex + o.y * EYE.y + o.z * ez > 0.5 { continue }
+        let out = v3(o.x, o.y / flat, o.z).norm()
+        let p = c.add(o.per(e).mul(k.dice.span(0.78, 1.12)))
+        let t = k.dice.ball()
+        let d = square(t, out).go(out, 0.5).add(v3(0.0, -0.3, 0.0)).norm()
+        let n = square(out.go(t, 0.3).add(v3(0.0, 0.25, 0.0)).norm(), d)
+        let low = 0.48 - 0.42 * o.y - 0.3 * (o.x * sx + o.z * sz) + k.dice.sway(0.25)
+        if k.dice.roll() < 0.14 { k.use(CANOPY, if low < 0.5 { CALDERA_LEAF2 } else { CALDERA_LEAF3 }) }
+        else { k.use(CALDERA_BLOOM, colors[umin((sat(low) * 5.0).to_u64(), 4)]) }
+        let s = leaf_ * k.dice.span(0.75, 1.3)
+        k.leaf(p.go(d, -s * 0.4), d, n, s, s * 0.8)
+    }
+}
+
+fn Kit.caldera_cascade(mut k: Kit, a: V3, b: V3, out: V3, long: f32) {
+    let len = b.sub(a).len()
+    let n = umax((len / 0.45).to_u64(), 2)
+    let seed = k.dice.seed()
+    for i in 0..n + 1 {
+        let u = f(i) / f(n)
+        let swell = sin(u * PI) * 0.7 + 0.3
+        let p = a.lerp(b, u)
+        let r = (0.30 + 0.22 * swell) * k.dice.span(0.8, 1.2)
+        k.caldera_bracts(p.go(out, 0.12).add(v3(0.0, 0.05 + k.dice.sway(0.1), 0.0)), r, 0.8)
+        let fall = long * swell * (0.55 + 0.6 * (noise2(u * 3.0, 1.0, seed) + 0.5))
+        let y: f32 = 0.3
+        while y < fall {
+            let q = y / max(fall, 0.1)
+            let rr = r * (1.0 - 0.65 * q)
+            k.caldera_bracts(p.go(out, 0.22).add(v3(k.dice.sway(0.1), -y, k.dice.sway(0.1))), rr, 1.2)
+            y += rr * 1.3 + 0.05
+        }
+    }
+}
+
+fn Kit.caldera_scrub(mut k: Kit, p: V3, r: f32, kind: u64) {
+    let c = p.add(v3(0.0, r * 0.25, 0.0))
+    if kind == 0 { k.clump(c, r, 0.65, 0.15, caldera_olives()) }
+    else if kind == 1 { k.clump(c, r, 0.65, 0.15, [CALDERA_LEAF1, CALDERA_LEAF2, CALDERA_LEAF3, CALDERA_LEAF4]) }
+    else {
+        k.clump(c, r, 0.65, 0.15, caldera_olives())
+        k.fruiting(c, r, 0.65, 8, 0.05, [CALDERA_THYME, CALDERA_LEMON])
+    }
+}
+
+fn Kit.caldera_lemon(mut k: Kit, p: V3, s: f32, seed: u32) {
+    let clumps = k.broadleaf(p.x, p.y, p.z, Treeish { tall: 3.2 * s, wide: 1.25 * s, clear: 1.1 * s, thick: 0.11 * s, colors: caldera_greens(), seed })
+    k.use(FRUIT, CALDERA_LEMON)
+    for c in clumps {
+        for i in 0..6 {
+            let o = k.dice.ball()
+            o = v3(o.x, o.y * 0.8 - 0.15, o.z).norm()
+            if o.dot(EYE) > 0.0 { o = o.go(EYE, -2.0 * o.dot(EYE) - 0.2).norm() }
+            let q = c.0.add(o.per(v3(c.1, c.1 * 0.82, c.1)).mul(1.08))
+            k.ball(q, v3(0.085, 0.11, 0.085).mul(max(s, 0.8)), 8)
+        }
+    }
+}
+
+fn Kit.caldera_olive(mut k: Kit, p: V3, s: f32, seed: u32) {
+    let d = dice(seed)
+    k.use(BARK, 0)
+    let fork = p.add(v3(d.sway(0.3), 1.3 * s, d.sway(0.3)))
+    k.bough([p.add(v3(0.0, -0.2, 0.0)), p.lerp(fork, 0.5).add(v3(0.25, 0.0, -0.1)), fork], 0.26 * s, 0.16 * s, 9)
+    for i in 0..5 {
+        let o = heading(f(i) * 1.3 + d.roll())
+        let c = fork.go(o, (if i == 0 { 0.2 } else { 1.0 }) * s).add(v3(0.0, (0.9 + d.span(0.0, 0.6)) * s + (if i == 0 { 0.5 } else { 0.0 }), 0.0))
+        k.use(BARK, 0)
+        k.bough([fork, fork.lerp(c, 0.5).add(v3(0.0, -0.1, 0.0)), c], 0.12 * s, 0.04, 6)
+        k.clump(c, 0.85 * s, 0.7, 0.2, caldera_olives())
+    }
+}
+
+fn Kit.caldera_pot(mut k: Kit, p: V3, s: f32, flower: u32) {
+    k.use(CALDERA_PAINT, CALDERA_CLAY)
+    k.turned(p.x, p.y, p.z, [v2(0.14 * s, 0.0), v2(0.22 * s, 0.32 * s), v2(0.25 * s, 0.33 * s), v2(0.25 * s, 0.40 * s), v2(0.0, 0.38 * s)], 14)
+    let c = p.add(v3(0.0, 0.52 * s, 0.0))
+    k.clump(c, 0.26 * s, 0.8, 0.12, caldera_greens())
+    if flower > 0 {
+        for i in 0..7 {
+            let o = k.dice.ball()
+            o = v3(o.x, abs(o.y) + 0.1, o.z).norm()
+            k.use(CALDERA_BLOOM, flower)
+            k.ball(c.add(o.per(v3(0.27, 0.22, 0.27)).mul(s)), v3(0.07, 0.06, 0.07).mul(s), 6)
+        }
+    }
+}
+
+fn Kit.caldera_agave(mut k: Kit, p: V3, s: f32) {
+    for i in 0..14 {
+        let o = heading(f(i) * 2.4)
+        let up = 0.4 + 1.2 * f(i) / 14.0
+        let d = o.add(v3(0.0, up, 0.0)).norm()
+        k.use(BIGLEAF, if i % 3 == 0 { CALDERA_OLIVE1 } else { CALDERA_AGAVE })
+        k.leaf(p, d, square(UPWARD.go(o, -0.5), d), s * (1.0 - 0.3 * f(i) / 14.0), s * 0.28)
+    }
+}

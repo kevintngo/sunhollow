@@ -1,0 +1,22 @@
+namespace city
+
+pub fn grove() -> Room {
+    let k = Kit.new(303)
+    k.slice(Slice { deep: 3.3, seed: 33, flowers: [GROVE_GOLD, GROVE_MANGO, GROVE_CREAM], body: GROVE_EARTH, soil: TOPSOIL, hang_: 1.3, stone_dye: MARL })
+    k.grove_land()
+    k.grove_giant()
+    k.grove_build_hall()
+    k.grove_gantry()
+    k.grove_build_chute()
+    k.grove_build_works()
+    k.grove_build_cable()
+    k.grove_furnish()
+    k.grove_build_stall()
+    k.grove_grounds()
+    k.grove_margins()
+    k.grove_patch()
+    k.grove_planting()
+    let day = Daylight { sun: v3(-0.50, 0.70, 0.52).norm(), sunlight: v3(3.1, 2.85, 2.4), skylight: v3(0.58, 0.68, 0.78), lamps: k.lamps.clone() }
+    let tint = Tint { shade: v3(0.42, 0.30, 0.14), deep: v3(0.50, 0.40, 0.22), sun: v3(0.0, 0.03, 0.12), rich: 1.06 }
+    Room { kit: k, looks: grove_looks(), paints: grove_paints(), day, hand: Hand { cross: hard(P_FOREST) }, tint, left: 20.5, right: 20.5, top: 25.0, bottom: 14.0 }
+}

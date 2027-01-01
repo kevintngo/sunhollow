@@ -1,0 +1,172 @@
+namespace city
+
+const ALTIPLANO_DECK: f32 = 0.4
+const ALTIPLANO_PYLON: f32 = 0.5
+const ALTIPLANO_LEVEL: f32 = 2.5
+const ALTIPLANO_CABINS: u64 = 6
+
+fn altiplano_cable_y(z: f32) -> f32 {
+    let run = altiplano_run()
+    let y0 = ALTIPLANO_DECK + 0.15 + ALTIPLANO_HANG
+    let y1 = ALTIPLANO_SUMMIT + y0
+    let lead: f32 = 1.4
+    let mid = run * ALTIPLANO_PYLON
+    let ym = mix(y0, y1, 0.72)
+    let top = run - ALTIPLANO_LEVEL
+    if z <= lead { return y0 }
+    if z >= top { return y1 }
+    if z < mid {
+        let u = (z - lead) / (mid - lead)
+        return mix(y0, ym, u) - 0.4 * 4.0 * u * (1.0 - u)
+    }
+    let u = (z - mid) / (top - mid)
+    mix(ym, y1, u) - 0.3 * 4.0 * u * (1.0 - u)
+}
+
+fn altiplano_cabin_at(u: f32) -> V3 {
+    let run = altiplano_run()
+    let g = ALTIPLANO_GAUGE
+    let bend = PI * g
+    let all = 2.0 * run + 2.0 * bend
+    let s0 = fract(u)
+    let half = fract(s0 * 2.0)
+    let eased = half - 0.07 * sin(half * TAU)
+    let s = (std.f32.floor(s0 * 2.0) + eased) * 0.5 * all
+    let x: f32 = 0.0
+    let z: f32 = 0.0
+    if s < bend {
+        let a = s / g
+        x = g * cos(a)
+        z = -g * sin(a)
+    } else if s < bend + run {
+        x = -g
+        z = s - bend
+    } else if s < 2.0 * bend + run {
+        let a = (s - bend - run) / g
+        x = -g * cos(a)
+        z = run + g * sin(a)
+    } else {
+        x = g
+        z = run - (s - 2.0 * bend - run)
+    }
+    altiplano_line().point(v3(x, altiplano_cable_y(z) - ALTIPLANO_HANG, z))
+}
+
+fn Kit.altiplano_cabin(mut k: Kit, color: u32, band: u32) {
+    k.skin(32, 6, { _, v => (ALTIPLANO_PAINT, if v > 0.66 && v < 0.84 { band } else { color }) }, { u, v => v2(u * 6.0, v) }, { u, v =>
+        altiplano_hull(u * TAU, through([v2(0.0, 0.72), v2(0.25, 0.95), v2(1.0, 1.0)], v), v * 0.9)
+    })
+    k.use(ALTIPLANO_PAINT, color)
+    let fl = k.put(scale(0.6, 1.0, 0.75))
+    k.drum(0.0, 0.0, 0.0, 1.0, 0.1)
+    k.at = fl
+    k.use(ALTIPLANO_PAINT, ALTIPLANO_CREAM)
+    for i in 0..6 {
+        let a = f(i) / 6.0 * TAU + 0.52
+        k.tube([altiplano_hull(a, 1.0, 0.9), altiplano_hull(a, 1.02, 1.45), altiplano_hull(a, 0.93, 1.95)], [0.05], 6)
+    }
+    k.tube([altiplano_hull(f(i) / 32.0 * TAU, 1.0, 0.92) for i in 0..33], [0.05], 6)
+    k.skin(32, 4, { _, v => (ALTIPLANO_PAINT, if v < 0.5 { color } else { ALTIPLANO_CREAM }) }, { u, v => v2(u * 6.0, v) }, { u, v =>
+        altiplano_hull(u * TAU, through([v2(0.0, 0.93), v2(0.3, 0.98), v2(0.7, 0.8), v2(1.0, 0.0)], v), 1.92 + v * 0.38)
+    })
+    k.use(METAL, ALTIPLANO_GREY)
+    k.tube(curve([v3(0.0, 2.25, 0.0), v3(0.0, 2.55, 0.0), v3(0.22, 2.75, 0.0), v3(0.18, 2.95, 0.0), v3(0.0, ALTIPLANO_HANG, 0.0)], 4), [0.06], 6)
+    k.use(ALTIPLANO_PAINT, ALTIPLANO_CHARCOAL)
+    k.box(-0.1, ALTIPLANO_HANG - 0.08, -0.35, 0.1, ALTIPLANO_HANG + 0.12, 0.35)
+}
+
+fn altiplano_hull(a: f32, s: f32, y: f32) -> V3 {
+    let c = cos(a)
+    let n = sin(a)
+    let ex = power(abs(c), 0.6) * (if c < 0.0 { -1.0 } else { 1.0 })
+    let ez = power(abs(n), 0.6) * (if n < 0.0 { -1.0 } else { 1.0 })
+    v3(0.8 * s * ex, y, -1.0 * s * ez)
+}
+
+fn Kit.altiplano_station(mut k: Kit, way: f32, drop: f32, color: u32) {
+    let b = k.put(if way > 0.0 { Xf {} } else { turn_y(PI) })
+    let far = way
+    let w: f32 = 2.35
+    let back_: f32 = -2.5
+    let front: f32 = 1.7
+    let top = ALTIPLANO_DECK + 0.15 + ALTIPLANO_HANG
+    let plan_ = rounded(-w, back_, w, front, 0.9)
+    k.use(ALTIPLANO_ASHLAR, 0)
+    k.slab(plan_, -drop - 0.1, ALTIPLANO_DECK - 0.25)
+    k.use(ALTIPLANO_PAINT, color)
+    k.slab(rounded(-w - 0.08, back_ - 0.08, w + 0.08, front + 0.08, 0.95), ALTIPLANO_DECK - 0.25, ALTIPLANO_DECK - 0.08)
+    k.use(ALTIPLANO_PAVE, 0)
+    k.slab(rounded(-w - 0.1, back_ - 0.1, w + 0.1, front + 0.1, 0.95), ALTIPLANO_DECK - 0.08, ALTIPLANO_DECK)
+    let x0 = far * (w - 0.15)
+    k.use(ALTIPLANO_PLASTER, ALTIPLANO_CREAM)
+    k.box(min(x0, x0 + far * 0.25), ALTIPLANO_DECK, back_ + 0.6, max(x0, x0 + far * 0.25), 2.6, front - 0.6)
+    let inner = x0 - far * 0.02
+    k.altiplano_frieze(v3(inner, 1.5, back_ + 0.7), v3(inner, 1.5, front - 0.7), 0.7, v3(-far, 0.0, 0.0), 0)
+    k.use(METAL, ALTIPLANO_GREY)
+    k.post(0.0, ALTIPLANO_DECK, 0.0, 0.14, top - ALTIPLANO_DECK + 0.5)
+    k.moving(ALTIPLANO_M_WHEEL, shift(0.0, top, 0.0), ALTIPLANO_GAUGE, way, color, 0, 8, 2, 80.0)
+    k.stands_on(k.at.o.y + ALTIPLANO_DECK)
+    let roof = top + 0.55
+    for z in [-1.9f32, 1.2] {
+        k.use(ALTIPLANO_TIMBER, ALTIPLANO_WOOD)
+        let rib = [altiplano_canopy(f(i) / 10.0, (z - back_ + 0.3) / (front - back_ + 0.8), w + 0.3, back_ - 0.3, front + 0.5, roof - 0.12, far) for i in 0..11]
+        k.tube(rib, [0.11], 8)
+        let e = if far > 0.0 { rib[10] } else { rib[0] }
+        k.bough([v3(x0, ALTIPLANO_DECK, z), v3(x0 + far * 0.1, roof * 0.7, z), e], 0.16, 0.12, 8)
+        k.bough([v3(x0, roof - 1.6, z), v3(x0 * 0.6, roof - 0.3, z), v3(0.0, roof + 0.55, z)], 0.09, 0.07, 6)
+    }
+    k.use(ALTIPLANO_TIMBER, ALTIPLANO_WOOD)
+    k.bough([v3(0.0, ALTIPLANO_DECK, back_ + 0.2), v3(0.0, roof * 0.75, back_ + 0.1), v3(0.0, roof + 0.5, back_ + 0.8)], 0.15, 0.1, 8)
+    k.skin(16, 8, { u, v =>
+        if v < 0.13 || v > 0.87 || u < 0.07 || u > 0.93 { (ALTIPLANO_PAINT, color) } else if (u * 16.0).to_u64() % 4 == 0 { (ALTIPLANO_PAINT, ALTIPLANO_CREAM) } else { (SOLAR, 0) }
+    }, { u, v => v2(u * 5.5, v * 5.0) }, { u, v => altiplano_canopy(u, v, w + 0.3, back_ - 0.3, front + 0.5, roof, far) })
+    k.use(ALTIPLANO_PAINT, color)
+    for v in [0.0f32, 1.0] { k.tube([altiplano_canopy(f(i) / 16.0, v, w + 0.3, back_ - 0.3, front + 0.5, roof, far) for i in 0..17], [0.09], 6) }
+    for u in [0.0f32, 1.0] { k.tube([altiplano_canopy(u, f(i) / 8.0, w + 0.3, back_ - 0.3, front + 0.5, roof, far) for i in 0..9], [0.09], 6) }
+    k.railing([v3(-far * (w - 0.1), ALTIPLANO_DECK, back_ + 0.8), v3(-far * (w - 0.1), ALTIPLANO_DECK, -0.6)], 0.9, 0.6, ALTIPLANO_PAINT, color)
+    k.at = b
+}
+
+fn altiplano_canopy(u: f32, v: f32, w: f32, z0: f32, z1: f32, y: f32, far: f32) -> V3 {
+    let s = u * 2.0 - 1.0
+    let lift_ = 0.7 * (1.0 - s * s) + 0.35 * v * v - 0.35 * s * far
+    let narrow = 0.86 + 0.14 * sin(v * PI)
+    v3(s * w * narrow, y + lift_, mix(z0, z1, v))
+}
+
+fn Kit.altiplano_pylon(mut k: Kit, z: f32) {
+    let m = altiplano_line()
+    let y = altiplano_cable_y(z)
+    let p = m.point(v3(0.0, 0.0, z))
+    let foot = altiplano_height(p.x, p.z)
+    let b = k.put(m.then(shift(0.0, 0.0, z)))
+    k.use(ALTIPLANO_ASHLAR, 0)
+    k.taper(0.0, foot - 1.6, 0.0, 1.1, 1.1, 2.2, 0.9, 0.9)
+    k.use(ALTIPLANO_TIMBER, ALTIPLANO_WOOD)
+    k.turned(0.0, foot + 0.5, 0.0, [v2(0.24, 0.0), v2(0.14, y - foot - 0.7)], 16)
+    k.use(ALTIPLANO_PAINT, ALTIPLANO_CRIMSON)
+    k.box(-ALTIPLANO_GAUGE - 0.3, y - 0.35, -0.15, ALTIPLANO_GAUGE + 0.3, y - 0.12, 0.15)
+    k.use(METAL, ALTIPLANO_GREY)
+    for s in [1.0f32, -1.0] {
+        k.rod(v3(0.0, y - 1.6, 0.0), v3(s * ALTIPLANO_GAUGE, y - 0.3, 0.0), 0.06, 6)
+        k.box(s * ALTIPLANO_GAUGE - 0.08, y - 0.14, -1.0, s * ALTIPLANO_GAUGE + 0.08, y - 0.02, 1.0)
+    }
+    k.at = b
+}
+
+fn Kit.altiplano_cableway(mut k: Kit) {
+    let m = altiplano_line()
+    let run = altiplano_run()
+    let b = k.put(m)
+    k.altiplano_station(1.0, 0.0, ALTIPLANO_CRIMSON)
+    let c = k.put(shift(0.0, ALTIPLANO_SUMMIT, run))
+    k.altiplano_station(-1.0, 3.5, ALTIPLANO_CRIMSON)
+    k.at = c
+    k.use(METAL, ALTIPLANO_BLACK)
+    for s in [1.0f32, -1.0] {
+        let line = [v3(s * ALTIPLANO_GAUGE, altiplano_cable_y(run * f(i) / 60.0), run * f(i) / 60.0) for i in 0..61]
+        k.tube(line, [0.035], 5)
+    }
+    k.at = b
+    k.altiplano_pylon(run * ALTIPLANO_PYLON)
+}

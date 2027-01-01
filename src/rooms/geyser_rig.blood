@@ -1,0 +1,287 @@
+namespace city
+
+const GEYSER_M_FLAGS: u32 = 1520
+const GEYSER_M_SHEAVE: u32 = 1521
+const GEYSER_M_HOIST: u32 = 1522
+const GEYSER_M_SPOUTER: u32 = 1523
+const GEYSER_M_STREAMER: u32 = 1524
+
+fn geyser_flag_colors() -> Vec<u32> { [GEYSER_COPPER, GEYSER_CREAM] }
+
+const GEYSER_LINE_R: f32 = 0.55
+const GEYSER_LINE_HANG: f32 = 1.3
+const GEYSER_LINE_SAG: f32 = 0.3
+
+fn geyser_line_foot(i: u64) -> V3 { if i == 0 { vat(-6.0, 3.3, -3.1) } else { vat(4.2, 4.2, -4.8) } }
+fn geyser_line_hub(i: u64) -> V3 { geyser_line_foot(i).add(v3(0.0, if i == 0 { 3.7 } else { 3.3}, 0.0)) }
+fn geyser_line_way() -> V3 { let d = geyser_line_hub(1).sub(geyser_line_hub(0)); v3(d.x, 0.0, d.z).norm() }
+fn geyser_line_side() -> V3 { let d = geyser_line_way(); v3(-d.z, 0.0, d.x) }
+
+fn geyser_line_at(u: f32) -> V3 {
+    let a = geyser_line_hub(0)
+    let b = geyser_line_hub(1)
+    let w = geyser_line_way()
+    let s = geyser_line_side()
+    let long = b.sub(a).len()
+    let arc = PI * GEYSER_LINE_R
+    let d = fract(u) * 2.0 * (long + arc)
+    if d < long { return slung(a.go(s, GEYSER_LINE_R), b.go(s, GEYSER_LINE_R), GEYSER_LINE_SAG, d / long) }
+    d -= long
+    if d < arc { let g = d / arc * PI; return b.go(s, cos(g) * GEYSER_LINE_R).go(w, sin(g) * GEYSER_LINE_R) }
+    d -= arc
+    if d < long { return slung(b.go(s, -GEYSER_LINE_R), a.go(s, -GEYSER_LINE_R), GEYSER_LINE_SAG, d / long) }
+    d -= long
+    let g = d / arc * PI
+    a.go(s, -cos(g) * GEYSER_LINE_R).go(w, -sin(g) * GEYSER_LINE_R)
+}
+
+fn Kit.geyser_eggs(mut k: Kit, c: V3, r: f32, n: u64, dye: u32) {
+    for i in 0..n {
+        let q = sqrt((f(i) + 0.5) / f(n))
+        let p = c.go(heading(f(i) * 2.4), r * q).add(v3(0.0, r * 0.5 * (1.0 - q * q), 0.0))
+        k.use(GEYSER_SOFT, if i % 3 == 0 { GEYSER_TAN } else { dye })
+        k.ball(p, v3(0.075, 0.095, 0.075), 8)
+    }
+}
+
+fn Kit.geyser_carrier(mut k: Kit, kind: u64, t: f32) {
+    let top = v3(0.0, GEYSER_LINE_HANG, 0.0)
+    k.use(GEYSER_METAL, GEYSER_IRON)
+    k.ball(top, v3(0.1, 0.1, 0.1), 8)
+    let b = k.put(shift(0.0, GEYSER_LINE_HANG, 0.0).then(turn_z(0.06 * sin(t * TAU))).then(shift(0.0, -GEYSER_LINE_HANG, 0.0)).then(sized(1.25)))
+    let hook = v3(0.0, 0.9, 0.0)
+    k.rod(top.mul(0.8), hook, 0.025, 5)
+    for i in 0..3 { k.rod(hook, heading(f(i) * 2.094).mul(0.36).add(v3(0.0, 0.42, 0.0)), 0.018, 4) }
+    let band = GEYSER_TEAL
+    k.use(WICKER, GEYSER_OCHRE)
+    k.turned(0.0, 0.0, 0.0, [v2(0.0, 0.0), v2(0.26, 0.0), v2(0.38, 0.42), v2(0.34, 0.42), v2(0.3, 0.32), v2(0.0, 0.32)], 16)
+    k.use(GEYSER_SOFT, band)
+    k.turned(0.0, 0.0, 0.0, [v2(0.315, 0.16), v2(0.355, 0.3)], 16)
+    k.hoop_level(v3(0.0, 0.42, 0.0), 0.37, 0.035)
+    match kind {
+        0 => k.geyser_eggs(v3(0.0, 0.4, 0.0), 0.26, 12, GEYSER_IVORY)
+        1 => {
+            for i in 0..5 {
+                let o = heading(f(i) * 1.256).mul(if i == 4 { 0.0 } else { 0.17 })
+                k.use(GEYSER_SOFT, nth([GEYSER_CREAM, GEYSER_AQUA, GEYSER_CREAM, GEYSER_TURQ, GEYSER_CREAM], i))
+                k.turned(o.x, 0.3, o.z, [v2(0.1, 0.0), v2(0.1, 0.36 + 0.08 * f(i % 2)), v2(0.0, 0.37 + 0.08 * f(i % 2))], 10)
+            }
+        }
+        _ => {
+            for i in 0..6 {
+                let o = heading(f(i) * 1.047)
+                k.use(GEYSER_SOFT, if i % 3 == 0 { GEYSER_COPPER } else { GEYSER_OCHRE })
+                k.tube([o.mul(0.08).add(v3(0.0, 0.35, 0.0)), o.mul(0.2).add(v3(0.0, 0.55, 0.0)), o.mul(0.3).add(v3(0.0, 0.68, 0.0))], [0.06, 0.07, 0.03], 8)
+            }
+        }
+    }
+    k.at = b
+}
+
+fn Kit.geyser_mast(mut k: Kit, foot: V3, top: f32, r: f32) {
+    k.use(GEYSER_TIMBER, 0)
+    k.tube([foot.add(v3(0.0, -0.3, 0.0)), v3(foot.x, top, foot.z)], [r, r * 0.7], 8)
+    for i in 0..3 {
+        let o = heading(f(i) * 2.094 + 0.5)
+        k.rod(foot.go(o, 0.45).add(v3(0.0, -0.1, 0.0)), foot.add(v3(0.0, 1.0, 0.0)), r * 0.5, 6)
+    }
+    k.use(GEYSER_METAL, GEYSER_GOLD)
+    k.orb(v3(foot.x, top + 0.06, foot.z), r * 1.3)
+}
+
+fn Kit.geyser_bucket_line(mut k: Kit) {
+    for i in 0..2 {
+        let foot = geyser_line_foot(i)
+        let hub = geyser_line_hub(i)
+        k.geyser_mast(foot, hub.y + (if i == 0 { 5.6 } else { 1.5 }), 0.12)
+        k.use(GEYSER_METAL, 0)
+        k.drum(hub.x, hub.y - 0.25, hub.z, 0.16, 0.2)
+        k.moving(GEYSER_M_SHEAVE, shift(hub.x, hub.y, hub.z), GEYSER_LINE_R, 0.0, 0, 0, 8, 2, 90.0)
+        k.stands_on(foot.y)
+        let cap = hub.y + (if i == 0 { 5.55 } else { 1.45 })
+        k.moving(GEYSER_M_STREAMER, shift(hub.x, cap, hub.z), if i == 0 { 2.6 } else { 2.0 }, if i == 0 { 0.8 } else { 0.6 }, GEYSER_TURQ, GEYSER_CREAM, 12, 2, 70.0)
+        k.stands_on(foot.y)
+    }
+    k.use(GEYSER_FLAT, GEYSER_DARKWOOD)
+    k.tube([geyser_line_at(f(i) / 80.0) for i in 0..81], [0.035], 5)
+}
+
+fn geyser_hoist_at() -> Xf { vspot(2.4, 4.2, -5.2, -1.6) }
+
+const GEYSER_HOIST_ARM: f32 = 1.7
+const GEYSER_HOIST_Y: f32 = 2.5
+
+fn Kit.geyser_hoist(mut k: Kit) {
+    let m = geyser_hoist_at()
+    let b = k.put(m)
+    k.use(GEYSER_TIMBER, 0)
+    k.block(0.0, -0.2, 0.0, 0.16, GEYSER_HOIST_Y + 0.5, 0.16)
+    k.beam(v3(0.0, GEYSER_HOIST_Y + 0.15, -0.4), v3(0.0, GEYSER_HOIST_Y + 0.15, GEYSER_HOIST_ARM + 0.15), 0.12, 0.14)
+    k.beam(v3(0.0, GEYSER_HOIST_Y - 0.6, 0.0), v3(0.0, GEYSER_HOIST_Y + 0.12, 0.75), 0.08, 0.08)
+    k.use(GEYSER_METAL, GEYSER_GOLD)
+    for z in [-0.2f32, GEYSER_HOIST_ARM] {
+        let w = k.put(shift(0.0, GEYSER_HOIST_Y, z).then(turn_y(PI * 0.5)))
+        k.prism(ring2(0.0, 0.0, 0.13, 12), -0.04, 0.04)
+        k.at = w
+    }
+    k.use(GEYSER_FLAT, GEYSER_TAN)
+    k.rod(v3(0.1, GEYSER_HOIST_Y - 0.1, -0.2), v3(0.1, GEYSER_HOIST_Y - 0.1, GEYSER_HOIST_ARM), 0.025, 4)
+    k.moving(GEYSER_M_HOIST, shift(0.0, 0.0, GEYSER_HOIST_ARM + 0.1), 1.0, 0.0, 0, 0, 16, 3, 100.0)
+    k.stands_on(m.o.y - 0.2)
+    k.at = b
+    let e = k.put(geyser_deck(3))
+    for i in 0..2 {
+        let x = 0.1 + f(i) * 0.6
+        k.use(GEYSER_TIMBER, GEYSER_WOOD)
+        k.block(x, 0.0, 0.75 - f(i) * 0.2, 0.5, 0.3, 0.4)
+        k.geyser_eggs(v3(x, 0.32, 0.75 - f(i) * 0.2), 0.15, 7, if i == 0 { GEYSER_IVORY } else { GEYSER_OCHRE })
+    }
+    k.at = e
+}
+
+fn geyser_flag_mast(i: u64) -> (V3, V3) {
+    match i {
+        0 => (vat(-8.4, 2.0, -7.6), vat(-8.4, 13.6, -7.6))
+        1 => (vat(-7.3, GEYSER_WALK_Y, 9.2), vat(-7.3, 4.2, 9.2))
+        _ => (vat(4.4, GEYSER_WALK_Y, 8.5), vat(4.4, 4.4, 8.5))
+    }
+}
+
+fn geyser_flag_line(i: u64) -> (V3, V3, f32) {
+    let bm = geyser_bath_at()
+    let top = GEYSER_DECK_Y + 3.1
+    let peak = geyser_line_hub(0).add(v3(0.0, 5.0, 0.0))
+    match i {
+        0 => (peak, bm.point(v3(0.0, top + 1.2 + 3.7, 0.0)), 0.8)
+        1 => (geyser_flag_mast(0).1, bm.point(v3(0.0, top + 1.2 + 3.7, 0.0)), 0.5)
+        _ => (geyser_flag_mast(0).1.add(v3(0.0, -0.2, 0.0)), bm.point(v3(-3.7, top + 0.55, -2.6)), 0.9)
+    }
+}
+
+fn Kit.geyser_banner(mut k: Kit, at: V3, out: f32, wide: f32, long: f32, one: u32, two: u32, floor_: f32) {
+    let o = RIGHT.mul(out)
+    k.use(GEYSER_TIMBER, 0)
+    k.rod(at, at.go(o, wide + 0.3), 0.045, 6)
+    let c = at.go(o, wide * 0.5 + 0.2)
+    k.moving(M_BANNER, spot(c.x, c.y, c.z, TO_US), wide, long, one, two, 12, 2, 70.0)
+    k.stands_on(floor_)
+}
+
+fn Kit.geyser_rigging(mut k: Kit) {
+    k.geyser_bucket_line()
+    k.geyser_hoist()
+    let peak = geyser_line_hub(0)
+    k.geyser_banner(peak.add(v3(0.0, 4.6, 0.0)), 1.0, 0.9, 3.2, GEYSER_TEAL, GEYSER_CREAM, 3.3)
+    for i in 0..3 {
+        let (a, b) = geyser_flag_mast(i)
+        k.geyser_mast(a, b.y + 0.6, 0.09)
+        if i > 0 { k.geyser_banner(b.add(v3(0.0, -0.6, 0.0)), if i == 1 { -1.0 } else { 1.0 }, 0.7, 1.9, GEYSER_COPPER, GEYSER_CREAM, a.y) }
+        k.moving(GEYSER_M_STREAMER, shift(b.x, b.y + 0.55, b.z), 1.8, 0.5, GEYSER_COPPER, GEYSER_CREAM, 12, 2, 70.0)
+        k.stands_on(a.y)
+    }
+    for i in 0..3 {
+        let (a, b, _) = geyser_flag_line(i)
+        k.moving(GEYSER_M_FLAGS, shift(a.x, a.y, a.z), f(i), 0.0, 0, 0, 8, 3, 60.0)
+        k.stands_on(max(a.y, b.y))
+    }
+}
+
+fn Kit.geyser_spun4(mut k: Kit, m: Mover, t: f32) {
+    let w = sin(t * TAU)
+    match m.what {
+        GEYSER_M_FLAGS => {
+            let n0 = (m.s + 0.5).to_u64()
+            let (a0, b0, sag) = geyser_flag_line(n0)
+            let a = V3 {}
+            let b = b0.sub(a0)
+            k.wire([slung(a, b, sag, f(i) / 16.0) for i in 0..17], 2.2, 11, 1.0)
+            let long = b.len()
+            let n = (long / 0.8).to_u64()
+            let cols = geyser_flag_colors()
+            let way: f32 = if b.dot(RIGHT) < 0.0 { -1.0 } else { 1.0 }
+            for i in 0..n {
+                let u0 = (f(i) + 0.12) / f(n)
+                let u1 = (f(i) + 0.88) / f(n)
+                let p = slung(a, b, sag, u0)
+                let q = slung(a, b, sag, u1)
+                let ph = t * TAU - f(i) * 0.9
+                let col = nth(cols, i + n0)
+                let col2 = nth(cols, i + n0 + 1)
+                k.cloth(2, 4, 1.0, 0, { _, v => (CANVAS, if v > 0.75 { col2 } else { col }) }, { u, v =>
+                    let flap = (0.14 + 0.16 * sin(ph)) * v
+                    let mid = p.lerp(q, 0.5)
+                    let e = p.lerp(q, u).lerp(mid.go(RIGHT, (u - 0.5) * 0.64 * way), 0.6)
+                    e.add(v3(0.0, -0.8 * v, 0.0)).go(RIGHT, flap).go(TOWARD, 0.15 * v * sin(ph + u * 2.0 + v * 3.0))
+                })
+            }
+        }
+        GEYSER_M_STREAMER => {
+            k.cloth(10, 4, 1.0, 0, { u, v => (CANVAS, if u < 0.3 || (v > 0.25 && v < 0.75 && u < 0.6) { m.two } else { m.one }) }, { u, v =>
+                let s = v * 2.0 - 1.0
+                let reach_ = u * m.s * (1.0 - 0.18 * (1.0 - abs(s)) * u)
+                let half = m.more * 0.5 * (1.0 - 0.55 * u)
+                v3(0.0, -m.more * 0.5 + s * half - 0.25 * u * u + 0.12 * u * sin(u * 6.0 - t * TAU), 0.0).go(RIGHT, reach_).go(TOWARD, 0.25 * u * sin(u * 7.0 - t * TAU))
+            })
+        }
+        GEYSER_M_SHEAVE => {
+            let _ = k.put(turn_y(t * TAU / 6.0))
+            k.use(GEYSER_METAL, GEYSER_RUST)
+            k.hoop_level(V3 {}, m.s - 0.03, 0.06)
+            k.use(GEYSER_METAL, GEYSER_GOLD)
+            for i in 0..6 { k.rod(V3 {}, heading(f(i) / 6.0 * TAU).mul(m.s - 0.03), 0.03, 5) }
+            k.drum(0.0, -0.1, 0.0, 0.14, 0.2)
+        }
+        GEYSER_M_HOIST => {
+            let down = between_(t, 0.05, 0.8, 0.22)
+            let y = mix(0.9, -0.6, down)
+            let top = GEYSER_HOIST_Y - 0.1
+            k.use(GEYSER_FLAT, GEYSER_TAN)
+            k.rod(v3(0.0, top, 0.0), v3(0.0, y + 0.95, 0.0), 0.03, 4)
+            for i in 0..3 { k.rod(v3(0.0, y + 0.95, 0.0), heading(f(i) * 2.094).mul(0.42).add(v3(0.0, y + 0.4, 0.0)), 0.022, 4) }
+            k.use(WICKER, GEYSER_OCHRE)
+            k.turned(0.0, y, 0.0, [v2(0.0, 0.0), v2(0.3, 0.0), v2(0.44, 0.4), v2(0.4, 0.4), v2(0.0, 0.28)], 14)
+            k.use(GEYSER_SOFT, GEYSER_TEAL)
+            k.hoop_level(v3(0.0, y + 0.4, 0.0), 0.43, 0.05)
+            k.hoop_level(v3(0.0, y + 0.18, 0.0), 0.37, 0.04)
+            let e = k.put(shift(0.0, y + 0.4, 0.0).then(sized(1.3)))
+            k.geyser_eggs(V3 {}, 0.24, 10, GEYSER_IVORY)
+            k.at = e
+            k.at = Xf { o: k.at.o }
+            k.geyser_ripple(v3(0.0, -0.22, 0.0), 0.5, fract(t * 2.0))
+            for i in 0..3 {
+                let u = fract(t * 2.0 + f(i) / 3.0)
+                k.geyser_puff(v3(0.0, y + 0.8 + u * 1.1, 0.0).go(RIGHT, 0.3 * u + 0.1 * f(i)), 0.22 * sin(u * PI), i.to_u32(), GEYSER_STEAM, 0)
+            }
+        }
+        GEYSER_M_SPOUTER => {
+            k.at = Xf { o: k.at.o }
+            let from = k.tris.len()
+            k.use(GEYSER_JET, 0)
+            let h = m.more * (0.85 + 0.15 * w)
+            k.sheet(12, 8, { u, v =>
+                let a = u * TAU
+                let r = m.s * (0.2 + 0.25 * v) * (1.0 - step(0.7, 1.0, v) * 0.8) * (1.0 + 0.2 * sin(v * 9.0 - t * TAU * 2.0 + a * 2.0))
+                v3(cos(a) * r, h * v, sin(a) * r)
+            })
+            for i in 0..7 {
+                let o = heading(f(i) / 7.0 * TAU + 0.3)
+                let top = h * (0.6 + 0.2 * sin(t * TAU + f(i) * 1.7))
+                let far = m.s
+                k.tube([o.mul(far * q).add(v3(0.0, top * 4.0 * q * (1.0 - q), 0.0)) for q in [f(j) / 8.0 for j in 0..9]], [0.12, 0.13, 0.13, 0.12, 0.11, 0.1, 0.08, 0.07, 0.04], 6)
+                for j in 0..2 {
+                    let q = fract(t + f(j) * 0.5 + f(i) * 0.13)
+                    let r = 0.13 * sin(q * PI) + 0.02
+                    k.ball(o.mul(far * q).add(v3(0.0, top * 4.0 * q * (1.0 - q), 0.0)), v3(r, r * 1.2, r), 6)
+                }
+            }
+            for i in 0..8 {
+                let u = fract(t + f(i) / 8.0)
+                let r = m.s * 0.2 * sin(u * PI) + 0.02
+                k.ball(heading(f(i) * 2.4).mul(m.s * (0.2 + 0.7 * unit(hash(i.to_u32())))), v3(r * 1.2, r * 0.7, r * 1.2), 8)
+            }
+            k.geyser_merge(from)
+            k.geyser_ripple(V3 {}, m.s, t)
+        }
+        _ => {}
+    }
+}

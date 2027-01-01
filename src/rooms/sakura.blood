@@ -1,0 +1,24 @@
+namespace city
+
+pub fn sakura() -> Room {
+    let k = Kit.new(61)
+    let shore = sakura_shore()
+    k.slice(Slice { deep: 3.3, seed: 61, flowers: [SAKURA_P3, SAKURA_GOLD, SAKURA_P4], body: SAKURA_EARTH, soil: TOPSOIL, lip: SAKURA_LIP,
+        blades: hard(P_GRASS), greens: [SAKURA_G1, SAKURA_G2, SAKURA_G3], sea: [SAKURA_MIST, SAKURA_SKY, SAKURA_STREAM, SAKURA_DEEPBLUE], stone_dye: MARL })
+    k.sakura_outflow(shore)
+    k.sakura_floor(shore)
+    k.sakura_hill()
+    k.sakura_falls()
+    k.sakura_great_tree()
+    k.sakura_pagoda()
+    k.sakura_grounds(shore)
+    let s = sakura_spire()
+    k.moving(SAKURA_M_SUN, spot(s.x, s.y, s.z, 0.785), 1.0, 0.0, 0, 0, 12, 2, 80.0)
+    k.stands_on(SAKURA_TOP)
+
+    let looks = sakura_looks()
+    let paints = sakura_paints()
+    let day = Daylight { sun: v3(-0.55, 0.58, 0.60).norm(), sunlight: v3(2.9, 2.75, 2.55), skylight: v3(0.54, 0.56, 0.76), lamps: k.lamps.clone() }
+    let tint = Tint { shade: v3(0.30, 0.34, 0.14), deep: v3(0.42, 0.46, 0.22), sun: v3(0.0, 0.02, 0.07), rich: 1.1, shallow: v3(0.62, 0.90, 1.0), shelve: 1.6 }
+    Room { kit: k, looks, paints, day, hand: Hand { cross: hard(P_PLUM) }, tint, left: 19.0, right: 19.0, top: 24.5, bottom: 14.5 }
+}

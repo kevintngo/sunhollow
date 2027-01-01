@@ -1,0 +1,142 @@
+namespace city
+
+const CARNIVAL_SUN: u32 = 160
+const CARNIVAL_GOLD: u32 = 161
+const CARNIVAL_AMBER: u32 = 162
+const CARNIVAL_BUTTER: u32 = 163
+const CARNIVAL_CREAM: u32 = 164
+const CARNIVAL_OAK: u32 = 165
+const CARNIVAL_CHESTNUT: u32 = 166
+const CARNIVAL_BRONZE: u32 = 167
+const CARNIVAL_RED: u32 = 168
+const CARNIVAL_RED_DEEP: u32 = 169
+const CARNIVAL_BURGUNDY: u32 = 170
+const CARNIVAL_FLAME: u32 = 171
+const CARNIVAL_BLUSH: u32 = 172
+const CARNIVAL_OXBLOOD: u32 = 173
+const CARNIVAL_BAY: u32 = 174
+const CARNIVAL_TAN: u32 = 175
+const CARNIVAL_SAND0: u32 = 178
+const CARNIVAL_SAND1: u32 = 179
+const CARNIVAL_SAND2: u32 = 180
+const CARNIVAL_EARTH0: u32 = 181
+const CARNIVAL_EARTH1: u32 = 182
+const CARNIVAL_EARTH2: u32 = 183
+const CARNIVAL_WHITE: u32 = 184
+const CARNIVAL_IRON: u32 = 186
+const CARNIVAL_SLATE: u32 = 187
+const CARNIVAL_MEAD0: u32 = 188
+const CARNIVAL_MEAD1: u32 = 189
+const CARNIVAL_MEAD2: u32 = 190
+const CARNIVAL_LEAF0: u32 = 200
+const CARNIVAL_LEAF1: u32 = 201
+const CARNIVAL_LEAF2: u32 = 202
+const CARNIVAL_LEAF3: u32 = 203
+const CARNIVAL_LEAF4: u32 = 204
+const CARNIVAL_GROUND: u32 = 140
+const CARNIVAL_MEADOW: u32 = 141
+const CARNIVAL_EARTH: u32 = 142
+const CARNIVAL_PAINT: u32 = 143
+const CARNIVAL_CLOTH: u32 = 144
+const CARNIVAL_GILT: u32 = 145
+const CARNIVAL_DECK: u32 = 146
+const CARNIVAL_WALL: u32 = 147
+const CARNIVAL_JET: u32 = 148
+const CARNIVAL_INSIDE: u32 = 150
+const CARNIVAL_ROOF: u32 = 151
+const CARNIVAL_SILK: u32 = 152
+const CARNIVAL_TILE: u32 = 153
+const CARNIVAL_LIP: u32 = 154
+const CARNIVAL_PETAL: u32 = 155
+const CARNIVAL_WOOD: u32 = 157
+const CARNIVAL_PAVE: u32 = 158
+const CARNIVAL_STONE: u32 = 159
+const CARNIVAL_CHECK: u32 = 160
+const CARNIVAL_SHINE: u32 = 161
+const CARNIVAL_GOLDLEAF: u32 = 162
+const CARNIVAL_GOLDHEART: u32 = 163
+
+fn carnival_paints() -> Vec<V3> {
+    let p = sun_paints()
+    mix_row(mut p, OWN_WARM, [v3(1.0, 0.71, 0.05), v3(0.98, 0.56, 0.03), v3(0.86, 0.43, 0.03), v3(1.0, 0.85, 0.42), v3(1.0, 0.96, 0.86), v3(0.82, 0.59, 0.36), v3(0.48, 0.29, 0.17), v3(0.62, 0.31, 0.03)])
+    mix_row(mut p, OWN_RED, [v3(0.90, 0.17, 0.08), v3(0.70, 0.10, 0.08), v3(0.52, 0.08, 0.11), v3(1.0, 0.36, 0.14), v3(1.0, 0.74, 0.60), v3(0.36, 0.06, 0.08), v3(0.66, 0.34, 0.20), v3(0.92, 0.73, 0.48)])
+    mix_row(mut p, OWN_VIOLET, [v3(0.46, 0.26, 0.30), v3(0.62, 0.30, 0.40), v3(0.92, 0.75, 0.52), v3(0.99, 0.87, 0.67), v3(0.97, 0.79, 0.57), v3(0.66, 0.42, 0.27), v3(0.90, 0.64, 0.40), v3(0.80, 0.49, 0.31)])
+    mix_row(mut p, OWN_BLUE, [v3(1.0, 0.98, 0.90), v3(0.86, 0.90, 0.92), v3(0.34, 0.30, 0.29), v3(0.40, 0.36, 0.35), v3(0.42, 0.58, 0.20), v3(0.76, 0.75, 0.26), v3(0.94, 0.72, 0.26), v3(0.78, 0.78, 0.80)])
+    mix_row(mut p, OWN_GREEN, [v3(0.76, 0.80, 0.24), v3(0.58, 0.72, 0.20), v3(0.41, 0.62, 0.20), v3(0.27, 0.51, 0.20), v3(0.20, 0.41, 0.20)])
+    for c in [CRIMSON, SCARLET, POPPY, RUBY, MAGENTA] { remix(mut p, c, v3(0.90, 0.17, 0.08)) }
+    remix(mut p, BARN, v3(0.70, 0.10, 0.08))
+    for c in [SUNFLOWER, LEMON, TILE_GOLD] { remix(mut p, c, v3(1.0, 0.70, 0.06)) }
+    for c in [MARIGOLD, AMBER, MUSTARD] { remix(mut p, c, v3(0.98, 0.57, 0.05)) }
+    for c in [ORANGE, TANGERINE] { remix(mut p, c, v3(0.96, 0.50, 0.10)) }
+    remix(mut p, BUTTER, v3(1.0, 0.85, 0.44))
+    for c in [COBALT, TURQUOISE, TILE_TEAL, TILE_BLUE, JADE, VIOLET, ULTRAMARINE, LAPIS] { remix(mut p, c, v3(0.52, 0.08, 0.11)) }
+    for c in [CERULEAN, WISTERIA, VERDIGRIS] { remix(mut p, c, v3(0.62, 0.31, 0.03)) }
+    for c in [TEAL, DENIM, INDIGO, NAVY, WINE, PLUM, AUBERGINE] { remix(mut p, c, v3(0.36, 0.06, 0.08)) }
+    for c in [SKYBLUE, LILAC, PERIWINKLE, AQUA, MINT, LAVENDER, GLOWTEAL, BLOSSOM] { remix(mut p, c, v3(1.0, 0.85, 0.44)) }
+    for c in [CORAL, ROSE, TERRACOTTA] { remix(mut p, c, v3(0.80, 0.36, 0.20)) }
+    for c in [PINK, BLUSH] { remix(mut p, c, v3(1.0, 0.80, 0.66)) }
+    for c in [SLATEBLUE, DUSK] { remix(mut p, c, v3(0.50, 0.45, 0.42)) }
+    for c in [CREAM, IVORY, LINEN, CHALK, YELLOW] { remix(mut p, c, v3(1.0, 0.96, 0.85)) }
+    remix(mut p, LIME, v3(0.76, 0.80, 0.24))
+    remix(mut p, SPRING, v3(0.57, 0.72, 0.20))
+    remix(mut p, GRASS, v3(0.39, 0.62, 0.21))
+    remix(mut p, GREEN, v3(0.39, 0.62, 0.21))
+    remix(mut p, FERN, v3(0.24, 0.51, 0.23))
+    remix(mut p, DEEP_GREEN, v3(0.23, 0.47, 0.26))
+    remix(mut p, PINE, v3(0.16, 0.41, 0.25))
+    remix(mut p, FOREST, v3(0.12, 0.33, 0.24))
+    remix(mut p, TOPSOIL, v3(0.60, 0.40, 0.28))
+    remix(mut p, MARL, v3(0.96, 0.84, 0.64))
+    p
+}
+
+fn carnival_looks() -> Vec<Look> {
+    let l = sun_looks()
+    let meadow = look_of(l, MEADOW)
+    let warm = v3(0.06, 0.26, 0.30)
+    set_look(mut l, CARNIVAL_GROUND, Look { w: 5.0, pale: 1.1, rough: 0.04, wash: v3(0.97, 0.82, 0.60), pair: CARNIVAL_SAND0, net: CARNIVAL_SAND1, spot: CARNIVAL_SAND2, ink: 7, edge: 7, line: 0.4, cool: v3(0.20, 0.28, 0.16), most: 0.42, pencil: 0.4, dabbed: false, ..meadow })
+    set_look(mut l, CARNIVAL_MEADOW, Look { w: 3.0, wash: v3(0.60, 0.70, 0.23), pair: CARNIVAL_MEAD0, net: CARNIVAL_MEAD1, spot: CARNIVAL_MEAD2, cool: v3(0.40, 0.28, 0.16), most: 0.45, ..meadow })
+    set_look(mut l, CARNIVAL_EARTH, Look { h: 0.6, pale: 1.05, wash: v3(0.82, 0.56, 0.35), pair: CARNIVAL_EARTH0, net: CARNIVAL_EARTH1, spot: CARNIVAL_EARTH2, ink: 7, most: 0.5, cool: v3(0.22, 0.30, 0.22), ..look_of(l, LOAMY) })
+    set_look(mut l, CARNIVAL_LIP, Look { wash: v3(0.60, 0.69, 0.23), cool: v3(0.36, 0.28, 0.16), ..look_of(l, SOD) })
+    set_look(mut l, CARNIVAL_PAINT, Look { pale: 1.15, rough: 0.0, wash: v3(1.0, 0.96, 0.84), pitch: 8.0, ink: 7, tinted: true, most: 0.42, line: 0.85, pencil: 0.4, ember: warm })
+    set_look(mut l, CARNIVAL_CLOTH, Look { pale: 1.2, rough: 0.0, wash: v3(1.0, 0.96, 0.84), pitch: 8.0, line: 0.8, crease: 0.35, ink: 7, thin: 0.8, tinted: true, most: 0.4, pencil: 0.5, ember: warm })
+    set_look(mut l, CARNIVAL_GILT, Look { pale: 1.4, rough: 0.0, wash: v3(1.0, 0.70, 0.12), pitch: 7.0, ink: 7, edge: 7, line: 0.8, most: 0.3, pencil: 0.3, cool: v3(0.02, 0.24, 0.36) })
+    set_look(mut l, CARNIVAL_WOOD, Look { pale: 1.1, rough: 0.03, wash: v3(0.90, 0.64, 0.36), pitch: 8.0, ink: 7, edge: 7, tinted: true, most: 0.5, line: 0.85, pencil: 0.5, cool: v3(0.10, 0.28, 0.28) })
+    set_look(mut l, CARNIVAL_PAVE, Look { w: 0.8, h: 0.6, pale: 1.2, wash: v3(1.0, 0.90, 0.70), motley: 0.4, most: 0.2, ink: 7, edge: 7, pencil: 0.35, cool: v3(0.18, 0.26, 0.16), ..look_of(l, PAVING) })
+    set_look(mut l, CARNIVAL_DECK, Look { pale: 1.25, wash: v3(0.95, 0.73, 0.44), most: 0.28, pencil: 0.5, cool: v3(0.14, 0.28, 0.26), ..look_of(l, DECK) })
+    set_look(mut l, CARNIVAL_WALL, Look { lay: .Ashlar, w: 0.9, h: 0.42, pale: 1.05, bevel: 0.035, motley: 0.5, wash: v3(0.98, 0.82, 0.58), ink: 7, most: 0.55, cool: v3(0.22, 0.28, 0.20) })
+    set_look(mut l, CARNIVAL_STONE, Look { pale: 1.1, rough: 0.05, wash: v3(1.0, 0.89, 0.68), ink: 7, most: 0.45, line: 0.8, cool: v3(0.22, 0.28, 0.20) })
+    set_look(mut l, CARNIVAL_JET, Look { pale: 2.4, rough: 0.0, wash: v3(0.78, 0.84, 0.90), lined: false, ink: 8, edge: 8, line: 0.4, most: 0.1, pencil: 0.0, cool: v3(0.16, 0.05, 0.02), sunny: 0.0, thin: 0.6 })
+    set_look(mut l, CARNIVAL_INSIDE, Look { pale: 1.8, rough: 0.0, wash: v3(0.96, 0.76, 0.52), pitch: 9.0, ink: 7, tinted: true, most: 0.35, line: 0.7, cool: v3(0.10, 0.22, 0.24) })
+    set_look(mut l, CARNIVAL_ROOF, Look { lay: .Scale, w: 0.42, h: 0.38, bevel: 0.03, pale: 1.1, rough: 0.03, motley: 0.3, wash: v3(0.80, 0.54, 0.28), pitch: 9.0, ink: 7, edge: 7, most: 0.5, cool: v3(0.10, 0.28, 0.28) })
+    set_look(mut l, CARNIVAL_SILK, Look { pale: 1.35, rough: 0.0, wash: v3(1.0, 0.96, 0.84), pitch: 10.0, line: 0.8, crease: 0.2, ink: 7, thin: 0.9, tinted: true, most: 0.32, pencil: 0.45, ember: warm })
+    set_look(mut l, CARNIVAL_TILE, Look { lay: .Zellige, w: 0.5, h: 0.5, bevel: 0.0, pale: 1.1, rough: 0.0, mixed: 0.05, wash: v3(1.0, 0.95, 0.82), pair: CARNIVAL_GOLD, net: CARNIVAL_GOLD, spot: CARNIVAL_CREAM, ink: 7, line: 0.7, most: 0.4, crisp: true, pencil: 0.3 })
+    set_look(mut l, CARNIVAL_CHECK, Look { lay: .Tiles, w: 0.7, h: 0.7, bevel: 0.02, pale: 1.15, rough: 0.02, wash: v3(0.99, 0.91, 0.74), pair: CARNIVAL_SAND1, ink: 7, most: 0.45, cool: v3(0.20, 0.28, 0.22) })
+    set_look(mut l, CARNIVAL_PETAL, Look { pale: 1.6, rough: 0.0, wash: v3(1.0, 0.8, 0.2), lined: false, ink: 7, line: 0.4, most: 0.2, pencil: 0.0, thin: 0.8, ember: warm })
+    set_look(mut l, CARNIVAL_SHINE, Look { pale: 1.5, rough: 0.0, wash: v3(0.62, 0.16, 0.14), lined: false, ink: 7, edge: 7, line: 0.6, most: 0.15, pencil: 0.0 })
+    set_look(mut l, CARNIVAL_GOLDLEAF, Look { pale: 1.3, cool: v3(0.02, 0.26, 0.40), ember: v3(0.02, 0.26, 0.40), most: 0.3, ink: 7, edge: 7, pencil: 0.6, ..look_of(l, CANOPY) })
+    set_look(mut l, CARNIVAL_GOLDHEART, Look { pale: 0.7, cool: v3(0.04, 0.30, 0.36), ink: 7, edge: 7, ember: v3(0.04, 0.30, 0.36), ..look_of(l, HEART) })
+
+    set_look(mut l, WATER, Look { wash: v3(0.54, 0.65, 0.72), ink: 8, edge: 8, sunny: 0.2, ..look_of(l, WATER) })
+    set_look(mut l, FALL, look_of(l, CARNIVAL_JET))
+    set_look(mut l, ENAMEL, Look { pale: 1.15, most: 0.45, ember: warm, ..look_of(l, ENAMEL) })
+    set_look(mut l, CANVAS, look_of(l, CARNIVAL_CLOTH))
+    set_look(mut l, SAIL, Look { pale: 1.2, tinted: true, most: 0.35, ember: warm, ..look_of(l, SAIL) })
+    set_look(mut l, CLOTH, Look { pale: 1.1, most: 0.45, ember: warm, ..look_of(l, CLOTH) })
+    set_look(mut l, PAINTED, Look { pale: 1.15, ember: warm, ..look_of(l, PAINTED) })
+    set_look(mut l, FABRIC, Look { pale: 1.1, most: 0.55, ember: warm, ..look_of(l, FABRIC) })
+    set_look(mut l, INLAY, Look { pale: 1.2, ember: warm, ..look_of(l, INLAY) })
+    set_look(mut l, PETAL, Look { pale: 1.2, ember: warm, ..look_of(l, PETAL) })
+    set_look(mut l, TIMBER, Look { pale: 1.05, cool: v3(0.12, 0.28, 0.26), ..look_of(l, TIMBER) })
+    set_look(mut l, CANOPY, Look { cool: v3(0.50, 0.30, 0.22), ..look_of(l, CANOPY) })
+    set_look(mut l, LEAF, Look { cool: v3(0.50, 0.30, 0.22), ..look_of(l, LEAF) })
+    set_look(mut l, HEART, Look { cool: v3(0.36, 0.24, 0.20), ..look_of(l, HEART) })
+    set_look(mut l, GILT, look_of(l, CARNIVAL_GILT))
+    set_look(mut l, GOLD, look_of(l, CARNIVAL_GILT))
+    set_look(mut l, SOLAR_LEAF, Look { wash: v3(0.40, 0.09, 0.10), pale: 1.1, ink: 10, edge: 10, ..look_of(l, SOLAR_LEAF) })
+    set_look(mut l, SOLAR, Look { w: 0.3, h: 0.3, wash: v3(0.28, 0.25, 0.25), pair: CARNIVAL_SLATE, pale: 1.1, ink: 11, edge: 11, ..look_of(l, SOLAR) })
+    l
+}
+
+fn carnival_hue(i: u64) -> u32 { nth([CARNIVAL_GOLD, CARNIVAL_RED, CARNIVAL_GOLD], i) }
+fn carnival_greens() -> Vec<u32> { [CARNIVAL_LEAF0, CARNIVAL_LEAF1, CARNIVAL_LEAF2, CARNIVAL_LEAF2, CARNIVAL_LEAF3, CARNIVAL_LEAF4] }

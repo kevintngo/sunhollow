@@ -1,0 +1,212 @@
+namespace city
+
+struct OasisDune { crest: Vec<V3>, way: Vec<V3>, wind: Vec<f32>, lee: Vec<f32> }
+
+fn oasis_dunes() -> Vec<OasisDune> {
+    [
+        oasis_ridge([(-0.4, 0.0, 16.2), (-0.7, 0.6, 15.2), (-0.6, 1.0, 14.2), (0.1, 1.1, 13.4), (1.1, 0.85, 13.0), (2.0, 0.45, 12.8), (2.8, 0.0, 12.9)], 1.7, 1.0),
+    ]
+}
+
+fn oasis_room(p: V3, d: V3, most: f32) -> f32 {
+    let lim = HALF - 0.25
+    let s = most
+    if d.x > 0.001 { s = min(s, (lim - p.x) / d.x) }
+    if d.x < -0.001 { s = min(s, (-lim - p.x) / d.x) }
+    if d.z > 0.001 { s = min(s, (lim - p.z) / d.z) }
+    if d.z < -0.001 { s = min(s, (-lim - p.z) / d.z) }
+    max(s, 0.05)
+}
+
+fn oasis_ridge(pts: [(f32, f32, f32)], wind: f32, lee: f32) -> OasisDune {
+    let line = curve([v3(q.0, q.1, q.2) for q in pts], 10)
+    let n = line.len()
+    let d = OasisDune { crest: [], way: [], wind: [], lee: [] }
+    for i in 0..n {
+        let e = line[umin(i + 3, n - 1)].sub(line[if i > 3 { i - 3 } else { 0 }])
+        let way = ground_at(-e.z, e.x).norm()
+        let u = f(i) / f(n - 1)
+        let ends = sin(sat(u) * PI)
+        let h = max(line[i].y, 0.0) * step(0.0, 0.08, min(u, 1.0 - u))
+        let c = vat(line[i].x, h, line[i].z)
+        let foot = 0.35 * ends
+        d.crest.push(c)
+        d.way.push(way)
+        d.wind.push(oasis_room(c, way.mul(-1.0), h * wind + foot))
+        d.lee.push(oasis_room(c, way, h * lee + foot * 0.3 + 0.02))
+    }
+    d
+}
+
+fn oasis_profile(s: f32, lee: bool) -> f32 {
+    let u = sat(s)
+    if lee { power(1.0 - u, 1.1) } else { power(1.0 - u, 1.5) * (1.0 + 0.9 * u) }
+}
+
+fn OasisDune.at(d: OasisDune, u: f32, s: f32) -> V3 {
+    let n = d.crest.len() - 1
+    let g = sat(u) * f(n)
+    let i = umin(g.to_u64(), n - 1)
+    let w = g - f(i)
+    let c = d.crest[i].lerp(d.crest[i + 1], w)
+    let way = d.way[i].lerp(d.way[i + 1], w)
+    let spread = if s < 0.0 { mix(d.wind[i], d.wind[i + 1], w) } else { mix(d.lee[i], d.lee[i + 1], w) }
+    let p = c.go(way, s * spread)
+    v3(p.x, c.y * oasis_profile(abs(s), s > 0.0), p.z)
+}
+
+fn OasisDune.height(d: OasisDune, p: V3) -> f32 {
+    let best: f32 = 0.0
+    for i in 0..d.crest.len() - 1 {
+        let a = d.crest[i]
+        let b = d.crest[i + 1]
+        let e = v2(b.x - a.x, b.z - a.z)
+        let q = v2(p.x - a.x, p.z - a.z)
+        let w = q.dot(e) / max(e.dot(e), 0.000001)
+        if w < -0.05 || w > 1.05 { continue }
+        let way = d.way[i]
+        let off = q.x * way.x + q.y * way.z
+        let ww = sat(w)
+        let s = off / (if off < 0.0 { mix(d.wind[i], d.wind[i + 1], ww) } else { mix(d.lee[i], d.lee[i + 1], ww) })
+        best = max(best, mix(a.y, b.y, ww) * oasis_profile(abs(s), off > 0.0))
+    }
+    best
+}
+
+fn oasis_ground(x: f32, z: f32) -> f32 {
+    let h: f32 = 0.0
+    for d in oasis_dunes() { h = max(h, d.height(v3(x, 0.0, z))) }
+    h
+}
+
+fn oasis_shade_to(u: f32, most: f32) -> f32 { most * power(sin(sat((u - 0.03) / 0.94) * PI), 0.45) }
+
+fn Kit.oasis_dune(mut k: Kit, d: OasisDune) {
+    let nu = d.crest.len() - 1
+    for part in 0..3 {
+        let nv: u64 = if part == 0 { 12 } else if part == 1 { 6 } else { 3 }
+        let pts: Vec<V3> = []
+        let nor: Vec<V3> = []
+        for j in 0..nv + 1 { for i in 0..nu + 1 {
+            let u = f(i) / f(nu)
+            let v = f(j) / f(nv)
+            let c1 = oasis_shade_to(u, 0.9)
+            let s = if part == 0 { -v } else if part == 1 { v * c1 } else { mix(c1, 1.0, v) }
+            let lo: f32 = if part == 0 { -1.0 } else { 0.0 }
+            let hi: f32 = if part == 0 { 0.0 } else { 1.0 }
+            let p = d.at(u, s)
+            let e = d.at(u + 0.01, s).sub(d.at(u - 0.01, s))
+            let g = d.at(u, clamp(s + 0.04, lo, hi)).sub(d.at(u, clamp(s - 0.04, lo, hi)))
+            let n = e.cross(g).norm()
+            if n.y < 0.0 { n = n.mul(-1.0) }
+            if n.len() < 0.5 { n = UPWARD }
+            n = n.lerp(UPWARD, max(step(0.6, 1.0, abs(s)), if part == 0 { 0.6 } else { 0.8 })).norm()
+            pts.push(v3(p.x, p.y - 0.05 * step(0.8, 1.0, abs(s)) - 0.04 * (1.0 - step(0.0, 0.1, d.crest[i].y)), p.z))
+            nor.push(n)
+        } }
+        k.use(if part == 1 { OASIS_LEE } else { OASIS_DUNE }, 0)
+        let _ = k.fresh()
+        let w = nu + 1
+        for j in 0..nv { for i in 0..nu {
+            let a = j * w + i
+            for h in 0..2 {
+                let i1 = if h == 0 { a + 1 } else { a + w + 1 }
+                let i2 = if h == 0 { a + w + 1 } else { a + w }
+                let p0 = pts[a]
+                let p1 = pts[i1]
+                let p2 = pts[i2]
+                if p1.sub(p0).cross(p2.sub(p0)).len() < 0.00001 { continue }
+                k.tri(p0, p1, p2, nor[a], nor[i1], nor[i2], v2(p0.x, p0.z), v2(p1.x, p1.z), v2(p2.x, p2.z))
+            }
+        } }
+    }
+    let up = v3(0.0, 0.03, 0.0)
+    let u: f32 = 0.1
+    while u < 0.85 {
+        let l = min(k.dice.span(0.15, 0.3), 0.92 - u)
+        k.faint_mark([d.at(u + l * f(i) / 12.0, 0.0).add(up) for i in 0..13], 2.8, hard(P_SIENNA), 0.85)
+        u += l + k.dice.span(0.02, 0.06)
+    }
+    let count = nu / 2
+    for i in 0..count {
+        let u0 = k.dice.span(0.12, 0.78)
+        let s0 = k.dice.span(0.18, 0.85)
+        let l = k.dice.span(0.06, 0.14)
+        k.faint_mark([d.at(u0 + l * f(m) / 6.0, -(s0 + 0.02 * sin(f(m) * 1.1 + f(i)) + 0.06 * f(m) / 6.0)).add(up) for m in 0..7], 2.0, if i % 6 == 0 { hard(P_CREAM) } else { P_OCHRE }, 0.55)
+    }
+    for i in 0..nu / 12 {
+        let u0 = k.dice.span(0.25, 0.75)
+        let s1 = k.dice.span(0.35, 0.7)
+        k.faint_mark([d.at(u0, mix(0.1, s1, f(m) / 4.0)).add(up) for m in 0..5], 1.8, P_SIENNA, 0.45)
+    }
+}
+
+const OASIS_DEEP: f32 = 3.4
+const OASIS_CUT_SEED: u32 = 41
+
+fn oasis_cut_at(c: Cut, x: f32, y: f32, out: f32) -> V3 {
+    let low = c.at(x)
+    let yy = max(y, low)
+    let v = sat((yy - low) / (-0.02 - low))
+    let tuck = (1.0 - v) * (1.0 - v) * 0.35
+    let xx = if c.q == 0 { x - tuck * step(HALF - 2.0, HALF, x) } else { x + tuck * step(-HALF + 2.0, -HALF, x) }
+    v3(xx, yy, -tuck + out)
+}
+
+fn oasis_seam(i: u64, along_: f32) -> f32 {
+    let tops = [0.0f32, -0.42, -0.78, -0.98, -1.55, -1.85, -2.45, -2.7, -3.3, -9.0]
+    let y = tops[umin(i, 9)]
+    y + (0.16 * noise2(along_ * 0.22, f(i) * 3.1, 77) + 0.05 * noise2(along_ * 1.1, f(i) * 1.7, 78)) * (if i == 0 { 0.0 } else { 1.0 }) + 0.012 * (along_ - 12.0) * (if i == 0 { 0.0 } else { 1.0 })
+}
+
+fn Kit.oasis_strata(mut k: Kit) {
+    let colors: [u32; 9] = [OASIS_SAND0, OASIS_BED1, OASIS_BED3, OASIS_BED0, OASIS_BED4, OASIS_BED2, OASIS_BED3, OASIS_BED5, OASIS_BRICK]
+    for q in 0..2 {
+        let b = k.put(near_side(q))
+        let c = Cut { q, deep: OASIS_DEEP, s: OASIS_CUT_SEED + q.to_u32() * 17 }
+        let o: f32 = if q == 0 { 0.0 } else { 24.0 }
+        for i in 0..9 {
+            let dye = colors[i]
+            k.skin(120, 3, { _, _ => (OASIS_SEAM, dye) }, { u, v => v2(u * 24.0 + o, mix(oasis_seam(i + 1, u * 24.0 + o), oasis_seam(i, u * 24.0 + o), v)) }, { u, v =>
+                let x = -HALF + 24.0 * u
+                let y0 = oasis_seam(i + 1, u * 24.0 + o)
+                let y1 = oasis_seam(i, u * 24.0 + o)
+                oasis_cut_at(c, x, mix(y0, y1, v), 0.07 + 0.015 * sin(v * PI))
+            })
+            if i == 3 || i == 5 {
+                let x = -HALF + 0.4
+                while x < HALF - 1.5 {
+                    let run = k.dice.span(1.5, 3.5)
+                    let s: f32 = 0.0
+                    while s < run && x + s < HALF - 0.6 {
+                        let xx = x + s
+                        let y1 = oasis_seam(i, xx + HALF + o) - 0.06
+                        let y0 = oasis_seam(i + 1, xx + HALF + o) + 0.06
+                        if y0 > c.at(xx) + 0.1 {
+                            k.faint_mark([oasis_cut_at(c, xx + 0.55 * (1.0 - f(m) / 4.0) * (1.0 - f(m) / 4.0) * 1.4, mix(y0, y1, f(m) / 4.0), 0.11) for m in 0..5], 1.8, 10, 0.55)
+                        }
+                        s += k.dice.span(0.22, 0.34)
+                    }
+                    x += run + k.dice.span(1.0, 3.0)
+                }
+            }
+        }
+        for i in 0..26 {
+            let x = k.dice.span(-HALF + 0.5, HALF - 0.5)
+            let y = mix(oasis_seam(5, x + HALF + o), oasis_seam(4, x + HALF + o), k.dice.span(0.3, 0.7))
+            if y < c.at(x) + 0.2 { continue }
+            let r = k.dice.span(0.06, 0.14)
+            k.use(ROCK, nth([OASIS_BED3, OASIS_BED5, OASIS_UMBER, OASIS_BED1], i))
+            k.ball(oasis_cut_at(c, x, y, 0.09), v3(r * 1.4, r * 0.8, 0.05), 8)
+        }
+        k.use(OASIS_SEAM, OASIS_SAND1)
+        k.sheet(120, 4, { u, v =>
+            let x = mix(-HALF, HALF, u)
+            let hang_ = 0.16 + 0.10 * noise2(x * 0.9 + o, 3.0, 12) + 0.05 * noise2(x * 3.0 + o, 1.0, 13)
+            let prof = [v2(-0.12, 0.012), v2(0.02, 0.03), v2(0.10, -0.02), v2(0.12, -hang_ * 0.6), v2(0.09, -hang_)]
+            let p = prof[(v * 4.0 + 0.5).to_u64()]
+            v3(x, p.y, p.x)
+        })
+        k.at = b
+    }
+}

@@ -1,0 +1,33 @@
+namespace city
+
+const SAVANNA_KOPJE: V2 = V2 { x: -0.3, y: 14.8 }
+const SAVANNA_ZEBRAS: V2 = V2 { x: 7.4, y: 7.9 }
+const SAVANNA_GIRAFFES: V2 = V2 { x: -5.6, y: 8.6 }
+
+fn savanna_giraffe_path() -> Vec<V3> { savanna_oval(SAVANNA_GIRAFFES, 2.9, 1.0, 0.72, 0.0, false) }
+fn savanna_herd_path(off: V2) -> Vec<V3> { savanna_oval(SAVANNA_HERD.add(off), 3.1, 1.7, -0.2, 0.0, false) }
+fn savanna_zebra_path() -> Vec<V3> { savanna_oval(SAVANNA_ZEBRAS, 2.3, 0.7, -0.70, 0.0, true) }
+
+fn Kit.savanna_beast(mut k: Kit, kind: u32, at: Xf, s: f32, more: f32, one: u32, cels: u64, hold: u64, ppm: f32) {
+    k.moving(kind, at, s, more, one, 0, cels, hold, ppm)
+    k.stands_on(max(at.o.y, 0.0))
+}
+
+fn Kit.savanna_herds(mut k: Kit) {
+    let wet = -SAVANNA_DROP
+    k.savanna_beast(SAVANNA_M_ELEPHANT, vspot(-8.6, wet - 0.40, 1.0, 1.15), 1.12, 0.0, 0, 32, 2, 70.0)
+    k.moving(SAVANNA_M_RIPPLE, vspot(-8.6, wet, 1.0, 1.15), 2.5, 1.3, 0, 0, 12, 3, 60.0)
+    k.savanna_beast(SAVANNA_M_CALF, vspot(-3.2, wet - 0.2, -0.7, -0.9), 0.64, 0.0, 0, 16, 3, 80.0)
+    k.moving(SAVANNA_M_RIPPLE, vspot(-3.2, wet, -0.7, -0.9), 1.3, 1.3, 0, 0, 12, 3, 60.0)
+
+    k.savanna_beast(SAVANNA_M_FLAMINGO, vspot(-3.6, wet - 0.1, 2.7, 1.3), 1.3, 5.0, 0, 16, 3, 80.0)
+    k.savanna_beast(SAVANNA_M_FLAMINGO, vspot(-10.8, wet - 0.1, 3.9, 1.2), 1.25, 3.0, 2, 16, 3, 80.0)
+
+    k.savanna_beast(SAVANNA_M_ZEBRA, savanna_spot(-2.4, -4.0, -0.5), 1.15, 2.0, 0, 16, 4, 80.0)
+    k.savanna_beast(SAVANNA_M_ZEBRA, savanna_spot(0.5, -3.2, -0.9), 1.1, 0.0, 1, 16, 4, 80.0)
+
+    k.savanna_beast(SAVANNA_M_IMPALA, savanna_spot(-13.0, 0.8, 1.2), 1.3, 1.0, 1, 16, 4, 80.0)
+    let rock = savanna_on(SAVANNA_KOPJE.x, SAVANNA_KOPJE.y)
+    k.savanna_beast(SAVANNA_M_MEERKAT, spot(rock.x, rock.y + 1.0, rock.z, 0.785398).then(shift(0.45, 0.0, 0.0)), 1.7, 1.0, 0, 12, 3, 100.0)
+    k.savanna_beast(SAVANNA_M_MEERKAT, savanna_spot(SAVANNA_KOPJE.x + 1.8, SAVANNA_KOPJE.y - 0.8, -0.3), 1.7, 3.0, 0, 12, 3, 100.0)
+}

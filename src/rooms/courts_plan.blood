@@ -1,0 +1,70 @@
+namespace city
+
+const COURTS_HX0: f32 = -5.8
+const COURTS_HX1: f32 = 10.4
+const COURTS_HZ0: f32 = -11.4
+const COURTS_HZ1: f32 = -2.2
+const COURTS_ROOF: f32 = 4.8
+const COURTS_CX: f32 = 1.9
+const COURTS_CZ: f32 = -5.75
+const COURTS_CW: f32 = 6.3
+const COURTS_CD: f32 = 3.1
+const COURTS_SX0: f32 = -5.4
+const COURTS_SX1: f32 = 8.0
+const COURTS_SZ: f32 = -9.2
+const COURTS_ROWS: u64 = 4
+const COURTS_ROW_D: f32 = 0.55
+const COURTS_ROW_H: f32 = 0.46
+const COURTS_BOARD: V2 = V2 { x: 9.3, y: -10.6 }
+const COURTS_TX: f32 = 3.0
+const COURTS_TZ: f32 = 5.6
+const COURTS_TW: f32 = 6.0
+const COURTS_TD: f32 = 3.6
+const COURTS_TR: f32 = 3.3
+const COURTS_LANE: f32 = 0.70
+const COURTS_LANES: u64 = 3
+const COURTS_PW: f32 = 5.1
+const COURTS_PD: f32 = 2.95
+const COURTS_KX: f32 = -8.4
+const COURTS_KZ: f32 = -9.0
+const COURTS_KTOP: f32 = 13.4
+const COURTS_BX: f32 = -8.4
+const COURTS_BZ: f32 = 8.4
+
+fn courts_lap(off: f32) -> f32 { 4.0 * (COURTS_TW - COURTS_TR) + 4.0 * (COURTS_TD - COURTS_TR) + TAU * (COURTS_TR + off) }
+
+fn courts_track(u: f32, off: f32) -> V3 {
+    let a = COURTS_TW - COURTS_TR
+    let b = COURTS_TD - COURTS_TR
+    let r = COURTS_TR + off
+    let arc = PI * 0.5 * r
+    let s = fract(u) * courts_lap(off)
+    let c: [V2; 4] = [v2(a, b), v2(a, -b), v2(-a, -b), v2(-a, b)]
+    let half: [f32; 4] = [a, b, a, b]
+    let p = V2 {}
+    let done = false
+    for i in 0..4 {
+        if done { break }
+        let ang = PI * 0.5 - f(i) * PI * 0.5
+        let n = v2(cos(ang), sin(ang))
+        let dir = v2(n.y, -n.x)
+        let mid = c[i].sub(dir.mul(half[i])).add(n.mul(r))
+        if s <= half[i] { p = mid.add(dir.mul(s)); done = true; break }
+        s -= half[i]
+        if s <= arc { let g = ang - s / r; p = c[i].add(v2(cos(g), sin(g)).mul(r)); done = true; break }
+        s -= arc
+        let j = (i + 1) % 4
+        let ang2 = ang - PI * 0.5
+        let n2 = v2(cos(ang2), sin(ang2))
+        let dir2 = v2(n2.y, -n2.x)
+        if s <= half[j] || i == 3 { p = c[i].add(n2.mul(r)).add(dir2.mul(min(s, half[j]))); done = true; break }
+        s -= half[j]
+    }
+    v3(COURTS_TX + p.x, 0.0, COURTS_TZ + p.y)
+}
+
+fn courts_off_track(x: f32, z: f32) -> f32 {
+    let qx = abs(x - COURTS_TX) - (COURTS_TW - COURTS_TR)
+    let qz = abs(z - COURTS_TZ) - (COURTS_TD - COURTS_TR)
+    v2(max(qx, 0.0), max(qz, 0.0)).len() + min(max(qx, qz), 0.0) - COURTS_TR
+}

@@ -1,0 +1,135 @@
+namespace city
+
+const CALDERA_BED: f32 = -3.4
+
+fn caldera_offshore(tiers: [CalderaTier]) -> Shore {
+    let q = tiers[0].plan.clone()
+    let w = tiers[1].plan.clone()
+    let lido = [plan_at(p.x, p.y) for p in caldera_deck_plan()]
+    shore_of(64, { x, z => -max(max(depth_in_plan(q, x, z), depth_in_plan(w, x, z)), depth_in_plan(lido, x, z)) })
+}
+
+fn caldera_depth(off: f32, r: f32, t: f32) -> f32 {
+    let n = cloud2(r * 0.16, t * 0.16, 404, 3)
+    0.18 + 0.62 * power(sat(off / 5.0), 0.7) + 0.18 * step(2.0, 15.0, t) + n * 0.36
+}
+
+fn Kit.caldera_surface(mut k: Kit, off: Shore) {
+    let n: u64 = 150
+    k.use(WATER, 0)
+    let _ = k.fresh()
+    let c = 24.0 / f(n)
+    for j in 0..n { for i in 0..n {
+        let x = -12.0 + c * f(i)
+        let z = -12.0 + c * f(j)
+        let o = off.at(x + c * 0.5, z + c * 0.5)
+        if o < -1.2 { continue }
+        let v = in_view(x, z)
+        let streak = noise2(v.x * 0.30, v.y * 2.0, 77) * 0.07 + noise2(v.x * 1.0, v.y * 5.0, 78) * 0.03
+        k.dye = caldera_top(caldera_depth(o, v.x, v.y) + streak)
+        let a = v3(x, 0.0, z + c)
+        let b = v3(x + c, 0.0, z + c)
+        let e = v3(x + c, 0.0, z)
+        let g = v3(x, 0.0, z)
+        k.tri(a, b, e, UPWARD, UPWARD, UPWARD, v2(a.x, a.z), v2(b.x, b.z), v2(e.x, e.z))
+        k.tri(a, e, g, UPWARD, UPWARD, UPWARD, v2(a.x, a.z), v2(e.x, e.z), v2(g.x, g.z))
+    } }
+    k.dye = 0
+    let d = dice(77)
+    for i in 0..220 {
+        let x = d.span(-11.5, 11.5)
+        let z = d.span(-11.5, 11.5)
+        if off.at(x, z) < 0.8 { continue }
+        let l = d.span(0.5, 1.6)
+        let p = v3(x, 0.02, z)
+        let q = p.go(RIGHT, l)
+        if abs(q.x) > 11.8 || abs(q.z) > 11.8 { continue }
+        let ink = if i % 4 == 0 { 1u32 } else if i % 4 == 1 { hard(P_SKY) } else if i % 4 == 2 { P_NAVY } else { P_CERULEAN }
+        k.faint_mark([p.go(RIGHT, l * f(j) / 5.0).go(TOWARD, 0.08 * sin(f(j) * 1.2 + f(i))) for j in 0..6], d.span(2.0, 4.0), ink, if ink == 1 { 0.7 } else { 0.6 })
+    }
+    for i in 0..70 {
+        let x = d.span(-11.0, 11.0)
+        let z = d.span(-11.0, 11.0)
+        if off.at(x, z) < 1.0 { continue }
+        k.glint(v3(x, 0.03, z), d.span(0.2, 0.5), 3.0, 1)
+    }
+}
+
+fn caldera_s(q: u64, x: f32) -> f32 { f(q) * 24.0 + x + 12.0 }
+
+fn caldera_floor(s: f32) -> f32 {
+    let calm = step(0.0, 3.0, abs(s - 24.0))
+    let bed = CALDERA_BED + (0.28 * sin(s * 0.45 + 1.0) + 0.2 * noise2(s * 0.4, 2.0, 61)) * calm + 0.5 * step(41.0, 48.0, s)
+    if s > 7.0 { return bed }
+    let rock = through([v2(0.0, 0.6), v2(0.5, 0.3), v2(0.9, -0.5), v2(1.5, -0.9), v2(1.9, -1.8), v2(2.7, -2.0), v2(3.2, -2.7), v2(4.4, -2.95), v2(5.6, -3.4), v2(7.0, -4.2)], s)
+    max(bed, rock + 0.12 * noise2(s * 2.2, 1.0, 19))
+}
+
+fn caldera_under(s: f32) -> f32 {
+    let x = if s < 24.0 { s - 12.0 } else { s - 36.0 }
+    let u = x / 12.0
+    let belly = sqrt(max(1.0 - u * u, 0.0))
+    let rough = (noise2(s * 0.30, 2.5, 23) * 0.40 + noise2(s * 1.3, 7.5, 23) * 0.14) * (0.25 + belly)
+    CALDERA_BED - 0.8 - 0.8 * belly - rough + 1.2 * step(5.0, 0.0, 48.0 - s) + 0.7 * step(5.0, 0.0, s)
+}
+
+fn caldera_gloom(s: f32, d: f32) -> f32 {
+    let base = power(d, 0.8) * 1.0 + 0.04 * noise2(s * 0.35, d * 3.0, 44)
+    let lean = s - d * 3.0
+    let shaft = step(0.15, 0.55, noise2(lean * 0.55, 3.3, 71)) * 0.8 + step(0.3, 0.7, noise2(lean * 1.7, 8.1, 72)) * 0.45
+    base - 0.22 * shaft * step(0.95, 0.15, d) * step(0.0, 0.08, d)
+}
+
+fn Kit.caldera_cut(mut k: Kit, q: u64, table: [f32]) {
+    let b = k.put(near_side(q))
+    k.skin(160, 32, { _, _ => (CALDERA_CUTWASH, 0) }, { u, v =>
+        let s = caldera_s(q, -12.0 + 24.0 * u)
+        let y = mix(min(caldera_floor(s), -0.05) - 0.1, 0.0, v)
+        caldera_wash(table, caldera_gloom(s, -y / -CALDERA_BED))
+    }, { u, v =>
+        let x = -12.0 + 24.0 * u
+        v3(x, mix(min(caldera_floor(caldera_s(q, x)), -0.05) - 0.1, 0.0, v), 0.0)
+    })
+    let d = dice(90 + q.to_u32())
+    for i in 0..40 {
+        let x = d.span(-11.6, 11.0)
+        let y = -0.18 - power(d.roll(), 1.8) * 1.0
+        if y < caldera_floor(caldera_s(q, x)) + 0.2 { continue }
+        let l = d.span(0.3, 0.9)
+        k.faint_mark([v3(min(x + l * f(j) / 6.0, 11.9), y + 0.04 * sin(f(j) * 1.6 + f(i)), 0.02) for j in 0..7], 2.2, if i % 3 == 0 { 14 } else { 1 }, 0.75 + 0.4 * y)
+    }
+    for i in 0..24 {
+        let x = d.span(-11.5, 10.0)
+        let y = -d.span(1.2, 2.9)
+        if y < caldera_floor(caldera_s(q, x)) + 0.2 { continue }
+        let l = d.span(0.8, 2.0)
+        k.faint_mark([v3(x + l * f(j) / 5.0, y + 0.03 * sin(f(j) + f(i)), 0.015) for j in 0..6], 3.0, if i % 2 == 0 { P_SKY } else { P_NAVY }, 0.45)
+    }
+    k.skin(120, 6, { _, _ => (CALDERA_BEDROCK, 0) }, { u, v => let s = caldera_s(q, -12.0 + 24.0 * u); v2(s, mix(caldera_under(s), min(caldera_floor(s), CALDERA_QUAY - 0.02), v)) }, { u, v =>
+        let x = -12.0 + 24.0 * u
+        let s = caldera_s(q, x)
+        v3(x, mix(caldera_under(s), min(caldera_floor(s), 0.2), v), 0.03)
+    })
+    if q == 0 {
+        k.skin(40, 8, { _, _ => (CALDERA_CLIFF, 0) }, { u, v => let s = 5.0 * u; v2(s, mix(caldera_under(s), caldera_floor(s), v)) }, { u, v =>
+            let s = 5.0 * u
+            let edge_ = s + 0.5 * noise2(v * 4.0, 2.0, 31) * step(0.6, 1.0, u) - 2.5 * (1.0 - v) * step(0.5, 1.0, u)
+            v3(edge_ - 12.0, mix(caldera_under(edge_), min(caldera_floor(edge_), 0.2), v), 0.045)
+        })
+    }
+    k.use(CALDERA_UNDER, CALDERA_SAND)
+    let s0: f32 = if q == 0 { -7.6 } else { -12.0 }
+    k.sheet(120, 2, { u, v =>
+        let x = mix(s0, 12.0, u)
+        let s = caldera_s(q, x)
+        v3(x, caldera_floor(s) + 0.05 - v * (0.32 + 0.10 * noise2(s * 0.8, 4.0, 3)) * step(4.2, 6.0, s), 0.06)
+    })
+    k.use(FOAM, 0)
+    let x0: f32 = if q == 0 { -11.4 } else { -12.0 }
+    k.sheet(200, 1, { u, v =>
+        let x = mix(x0, 12.0, u)
+        let s = caldera_s(q, x)
+        v3(x, 0.01 - v * (0.05 + 0.06 * power(abs(sin(s * 2.3 + noise2(s, 3.0, 8) * 2.0)), 0.7)), 0.02)
+    })
+    k.at = b
+}

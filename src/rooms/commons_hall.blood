@@ -1,0 +1,224 @@
+namespace city
+
+const CM_GATE_HALF: f32 = 2.9
+const CM_GATE_H: f32 = 7.4
+const CM_GATE_DEEP: f32 = 3.4
+
+fn cm_jacaranda() -> Vec<u32> { [CM_LILAC, CM_LAVENDER, CM_LAVENDER, CM_VIOLET, CM_VIOLET, CM_DEEP] }
+fn cm_blossom() -> Vec<u32> { [CM_MIST, CM_MIST, CM_LILAC, CM_LILAC, CM_LAVENDER, CM_VIOLET] }
+fn cm_roofbed() -> Xf { vspot(4.3, cm_roof(0), -6.6, 0.25) }
+fn cm_blooms() -> Vec<u32> { [CM_VIOLET, CM_LILAC, WHITE, CM_LAVENDER, CM_VIOLET, WHITE] }
+
+fn cm_in_gate(x: f32, z: f32) -> V2 {
+    let g = cm_gate()
+    let o = v3(x, 0.0, z).sub(g.o)
+    v2(o.dot(g.x), o.dot(g.z))
+}
+
+fn cm_clear_of_gate(x: f32, z: f32, pad: f32) -> bool {
+    let q = cm_in_gate(x, z)
+    abs(q.x) > CM_GATE_HALF + 0.6 + pad || q.y < -CM_GATE_DEEP - pad || q.y > pad
+}
+
+fn cm_spout() -> (V3, V3) {
+    let deck = outset(cm_plan(0), cm_over(0))
+    let want = plan_at(9.9, -4.3)
+    let at = want
+    let out = v2(0.0, 1.0)
+    let near: f32 = 99.0
+    for (a, o) in round_plan(deck, 0.3) { let d = a.sub(want).len(); if d < near { near = d; at = a; out = o } }
+    (v3(at.x, cm_roof(0), at.y), v3(out.x, 0.0, out.y))
+}
+
+fn Kit.cm_tree(mut k: Kit, p: V3, t: Treeish) { let _ = k.broadleaf(p.x, p.y, p.z, t) }
+
+fn Kit.cm_hall(mut k: Kit) {
+    let blooms = cm_blooms()
+    let (spout, out) = cm_spout()
+    let rims: [u32; 4] = [HONEYWOOD, CM_VIOLET, HONEYWOOD, CM_VIOLET]
+    let accents: [u32; 4] = [CM_IVORY, CM_LILAC, CM_IVORY, CM_LILAC]
+    let dock = cm_on_rail(CM_HOME).point(v3(-2.0, 0.0, 0.0))
+    for level in 0..4 {
+        let plan = cm_plan(level)
+        let y = f(level) * CM_STOREY
+        let over = cm_over(level)
+        k.storey(plan, y, CM_STOREY, Storey { over, rim: rims[level], accent: accents[level], lit: 0.0, seed: 11 + level.to_u32() * 5 })
+        let deck = outset(plan, over)
+        k.rim_garden(deck, cm_roof(level), 1.05, if level == 3 { 1.0 } else { 1.5 }, blooms, { x, z =>
+            if level == 0 { return cm_clear_of_gate(x, z, 0.5) && v2(x - spout.x, z - spout.z).len() > 1.6 }
+            if level == 1 { return v2(x - dock.x, z - dock.z).len() > 3.0 }
+            true
+        })
+        k.braces(plan, y, CM_STOREY - 0.42, over, 2.8, HONEYWOOD, { x, z => level > 1 || cm_clear_of_gate(x, z, 1.0) })
+    }
+    for level in 1..3 {
+        let below = outset(cm_plan(level - 1), cm_over(level - 1) - 0.3)
+        for (a, o) in round_plan(outset(cm_plan(level), 0.4), 2.6) {
+            if inside(below, a.x, a.y) || v3(o.x, 0.0, o.y).dot(TOWARD) < -0.2 || abs(a.x) > 11.6 || abs(a.y) > 11.6 { continue }
+            let lower = outset(cm_plan(0), 0.6)
+            let foot = if level == 2 && inside(lower, a.x, a.y) { cm_roof(0) } else { 0.0 }
+            k.branch_column(v3(a.x, foot, a.y), f(level) * CM_STOREY - 0.42 - foot, 0.9, 4, HONEYWOOD)
+        }
+    }
+
+    let g = k.put(cm_gate())
+    k.cm_gateway()
+    k.use(LIMEWASH, 0)
+    k.box(-3.6, -0.1, -0.2, 3.6, 0.10, 1.0)
+    for m in [1.0f32, -1.0] {
+        k.planter(m * 2.4, 0.10, 0.62, 0.32, CM_DEEP, if m > 0.0 { CM_LILAC } else { WHITE })
+        let px = m * 2.2
+        k.use(METAL, BRASS)
+        k.rod(v3(px - 0.36, 4.75, 0.3), v3(px + 0.36, 4.75, 0.3), 0.03, 6)
+        for e in [-0.3f32, 0.3] { k.rod(v3(px + e, 4.75, 0.0), v3(px + e, 4.75, 0.3), 0.02, 4) }
+        k.moving(M_BANNER, shift(px, 4.73, 0.3), 0.56, 1.5, CM_DEEP, LINEN, 12, 2, 100.0)
+    }
+    let gt = CM_GATE_H + 0.32
+    k.use(MEADOW, 0)
+    k.ground(-CM_GATE_HALF, -CM_GATE_DEEP, CM_GATE_HALF, 0.1, gt + 0.03)
+    for i in 0..6 { k.shrub(-2.2 + f(i) * 0.88, gt, -0.45 - 0.4 * f(i % 2), 0.42, summer_leaves(), nth(blooms, i), 8) }
+    k.spillover(v3(-2.5, gt, 0.34), v3(-1.6, gt, 0.34), v3(0.0, 0.0, 1.0), 0.25, 1.0, CM_VIOLET)
+    k.spillover(v3(1.8, gt, 0.34), v3(2.5, gt, 0.34), v3(0.0, 0.0, 1.0), 0.25, 0.8, CM_VIOLET)
+    let side = k.put(shift(CM_GATE_HALF, 0.0, 0.0).then(turn_y(PI * 0.5)))
+    k.climber(0.8, 3.0, 6.4, 5, [SPRING, GRASS, FERN], CM_VIOLET, 0.6)
+    k.at = side
+    k.at = g
+
+    let w = k.put(spot(spout.x, 0.0, spout.z, std.f32.atan2(out.x, out.z)))
+    let top = spout.y
+    k.use(LIMEWASH, 0)
+    k.box(-0.95, top - 0.4, -3.0, 0.95, top + 0.04, 0.5)
+    for m in [1.0f32, -1.0] { k.box(m * 0.95 - 0.12, top - 0.4, -3.0, m * 0.95 + 0.12, top + 0.30, 0.55) }
+    k.box(-1.07, top - 0.4, -3.2, 1.07, top + 0.30, -3.0)
+    k.use(WATER, 0)
+    k.ground(-0.83, -3.0, 0.83, 0.5, top + 0.14)
+    k.fall(-0.8, 0.8, [v2(0.4, top + 0.14), v2(0.7, top + 0.07), v2(0.95, top - 0.4), v2(1.1, top - 1.4), v2(1.18, 0.8), v2(1.2, -CM_DROP)])
+    k.foam(0.0, -CM_DROP, 1.3, 0.9, 0.4, 26)
+    k.lilies(0.0, top + 0.14, -1.6, 0.4, 0.8, 3, [WHITE, CM_LILAC])
+    k.at = w
+
+    k.cm_roofs()
+}
+
+fn Kit.cm_roofs(mut k: Kit) {
+    let y0 = cm_roof(0)
+    let b = k.put(vspot(-5.0, y0, -8.4, 0.5))
+    k.bed(2.4, 0.9, 0.4, 4)
+    k.at = b
+    let b1 = k.put(vspot(-4.6, y0, -10.4, 0.5))
+    k.bed(2.0, 0.9, 0.4, 2)
+    k.at = b1
+    k.cm_tree(vat(7.6, y0, -6.2), Treeish { tall: 3.2, wide: 1.25, clear: 1.3, thick: 0.12, fruit: [CM_CORAL, CM_CLAY], fruits: 8, seed: 21 })
+    k.bean_poles(vat(3.6, y0, -7.8), 1.8, CM_LILAC)
+    k.bean_poles(vat(6.6, y0, -7.4), 1.9, WHITE)
+
+    let y1 = cm_roof(1)
+    let tr = k.put(vspot(-2.0, y1, -9.7, 0.2))
+    k.bed(1.8, 0.6, 0.35, 4)
+    k.at = tr
+    let fl = k.put(cm_roofbed())
+    k.bed(1.9, 0.8, 0.4, 2)
+    k.moving(M_SPRINKLER, shift(0.3, 0.2, 0.0), 0.9, 0.7, 0, 0, 12, 1, 90.0)
+    k.stands_on(y0)
+    k.at = fl
+    k.cm_tree(vat(9.6, y1, -10.2), Treeish { tall: 4.4, wide: 1.7, clear: 1.8, thick: 0.15, colors: cm_jacaranda(), seed: 22 })
+    k.petals(vat(9.6, y1, -9.6), 1.5, 3.0, 8, [CM_LILAC, CM_VIOLET])
+
+    let y2 = cm_roof(2)
+    k.cm_tree(vat(5.0, y2, -11.6), Treeish { tall: 3.8, wide: 1.5, clear: 1.5, thick: 0.13, colors: cm_blossom(), seed: 23 })
+    let q = vat(-4.4, y2, -12.0)
+    k.solar_tree(q.x, q.y, q.z, 5.0, 6, 3)
+    let s = k.put(vspot(-2.6, y2, -10.6, -0.3))
+    k.seat(1.6, true, HONEYWOOD)
+    k.at = s
+
+    let top = cm_roof(3)
+    let c = vat(0.8, top, -12.9)
+    k.use(LIMEWASH, 0)
+    k.drum(c.x, top - 0.1, c.z, 3.15, 0.6)
+    k.use(ZELLIGE, 0)
+    k.turned(c.x, top + 0.05, c.z, [v2(3.18, 0.0), v2(3.18, 0.36)], 40)
+    k.use(MEADOW, 0)
+    k.drum(c.x, top + 0.5, c.z, 3.0, 0.03)
+    k.cm_tree(c.add(v3(0.0, 0.5, 0.0)), Treeish { tall: 3.5, wide: 1.6, clear: 1.2, thick: 0.13, colors: cm_jacaranda(), seed: 4 })
+    for i in 0..6 { let o = heading(f(i) * 1.047 + 0.3); k.banana(c.go(o, 2.0).add(v3(0.0, 0.5, 0.0)), 1.5, 7) }
+    k.geodesic(c.add(v3(0.0, 0.5, 0.0)), 3.1, 1.12, CHALK, 0.75)
+    k.use(METAL, BRASS)
+    k.post(c.x, top + 3.9, c.z, 0.05, 2.0)
+    k.orb(c.add(v3(0.0, 5.95, 0.0)), 0.15)
+    k.pennant(c.add(v3(0.0, 5.4, 0.0)), 2.8, 0.75, CM_VIOLET, LINEN)
+
+    for i in 0..2 {
+        let r = if i == 0 { vat(4.6, y2, -14.0) } else { vat(-3.6, y2, -14.4) }
+        let h: f32 = if i == 0 { 5.4 } else { 4.4 }
+        k.use(ENAMEL, CHALK)
+        k.tube([r, r.add(v3(0.0, h + 0.2, 0.0))], [0.14, 0.08], 10)
+        k.moving(M_HELIX, shift(r.x, r.y + h, r.z), 0.85, 3.8, CM_VIOLET, CHALK, 12, 1, 90.0)
+    }
+}
+
+fn cm_on_rail(u: f32) -> Xf {
+    let rail = cm_rail()
+    let p = along_line(rail, u)
+    let d = along_line(rail, u + 0.02).sub(along_line(rail, u - 0.02))
+    spot(p.x, 0.0, p.z, std.f32.atan2(d.x, d.z))
+}
+
+const CM_HOME: f32 = 0.10
+const CM_AWAY: f32 = 0.90
+
+fn cm_deck() -> f32 { CM_RAIL - 2.5 }
+
+fn Kit.cm_stop(mut k: Kit, at: Xf, reach_: f32) {
+    let b = k.put(at)
+    let y = cm_deck()
+    let x0: f32 = -1.15
+    let x1 = x0 - reach_
+    k.terrace_deck(rounded(x1, -2.4, x0, 2.4, 0.6), y - 0.05, CM_CLAY, false)
+    for z in [-2.3f32, 2.3] { k.railing([v3(x0 - 0.2, y, z), v3(x1 + 0.2, y, z)], 1.0, 0.5, TIMBER, HONEYWOOD) }
+    let bx = x1 + 0.25
+    let hi = CM_RAIL + 1.5
+    let rib = curve([v3(bx, y, 0.0), v3(bx, y + 2.6, 0.0), v3(bx + 0.8, hi - 0.2, 0.0), v3(-0.2, hi, 0.0), v3(1.5, hi - 0.7, 0.0)], 4)
+    for z in [-2.0f32, -0.67, 0.67, 2.0] {
+        k.use(TIMBER, HONEYWOOD)
+        k.tube([p.add(v3(0.0, 0.0, z)) for p in rib], [0.07], 7)
+        k.use(METAL, 0)
+        k.rod(v3(0.0, CM_RAIL + 0.7, z), v3(0.0, hi, z), 0.05, 6)
+    }
+    let zs: [f32; 4] = [-2.0, -0.67, 0.67, 2.0]
+    for i in 7..16 {
+        let a = rib[i]
+        let c = rib[i + 1]
+        if i < 10 {
+            k.use(SHEER, 0)
+            k.panel(a.add(v3(0.0, 0.05, zs[0])), a.add(v3(0.0, 0.05, zs[3])), c.add(v3(0.0, 0.05, zs[3])), c.add(v3(0.0, 0.05, zs[0])))
+            continue
+        }
+        k.cloth(12, 1, 1.0, 0, { u, _ => (CANVAS, if (u * 12.0).to_u64() % 2 == 0 { CM_VIOLET } else { LINEN }) }, { u, v => a.lerp(c, v).add(v3(0.0, 0.06 - 0.05 * sin(fract(u * 3.0) * PI), mix(-2.05, 2.05, u))) })
+    }
+    k.use(TIMBER, HONEYWOOD)
+    for i in [8u64, 12, 16] { k.rod(rib[i].add(v3(0.0, 0.0, -2.0)), rib[i].add(v3(0.0, 0.0, 2.0)), 0.04, 5) }
+    k.spillover(v3(x0 + 0.05, y + 0.1, -2.0), v3(x0 + 0.05, y + 0.1, 2.0), v3(1.0, 0.0, 0.0), 0.5, 1.0, CM_VIOLET)
+    k.at = b
+}
+
+fn Kit.cm_tramline(mut k: Kit) {
+    let rail = cm_rail()
+    k.monorail(rail, CM_CLAY)
+    let y = cm_deck()
+    let home = cm_on_rail(CM_HOME)
+    k.cm_stop(home, 2.4)
+    for z in [-1.5f32, 1.5] { k.branch_column(home.point(v3(-1.8, cm_roof(0), z)), y - 0.47 - cm_roof(0), 0.8, 4, HONEYWOOD) }
+    let st = k.put(home.then(shift(-2.4, 0.0, 2.4)))
+    k.use(TIMBER, HONEYWOOD)
+    let n: u64 = 9
+    for i in 0..n { let yy = mix(y, cm_roof(1), f(i + 1) / f(n + 1)); k.box(-0.6, yy - 0.08, f(i) * 0.3, 0.6, yy, f(i) * 0.3 + 0.32) }
+    for x in [-0.6f32, 0.6] { k.beam(v3(x, y - 0.1, 0.0), v3(x, cm_roof(1), 3.0), 0.08, 0.2); k.rod(v3(x, y + 0.95, 0.0), v3(x, cm_roof(1) + 0.95, 3.0), 0.03, 5) }
+    k.at = st
+    k.cm_stop(cm_on_rail(CM_AWAY), 1.9)
+    k.cm_lift_tower()
+    let a = cm_on_rail(0.40)
+    k.pylon(a.point(v3(-1.6, cm_roof(1), 0.0)), along_line(rail, 0.40))
+    let b = cm_on_rail(0.66)
+    k.pylon(b.point(v3(-1.7, 0.0, 0.0)), along_line(rail, 0.66))
+}

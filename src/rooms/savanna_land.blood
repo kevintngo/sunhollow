@@ -1,0 +1,116 @@
+namespace city
+
+struct SavannaLand { shore: Shore, pool: Vec<V2>, trails: Vec<Vec<V2>> }
+
+fn savanna_land() -> SavannaLand {
+    let pool = savanna_pool()
+    let shore = shore_of(96, { x, z => depth_in_plan(pool, x, z) })
+    let trails: Vec<Vec<V2>> = [
+        vpath([(6.6, -3.4), (6.8, -2.6), (7.0, -1.8)], 3),
+        vpath([(9.2, 1.6), (9.8, 2.6), (10.2, 3.2)], 4),
+        vpath([(-2.6, -6.8), (-0.8, -6.2), (1.6, -5.6), (3.8, -4.2), (5.6, -3.2)], 5),
+        vpath([(5.6, 3.2), (5.0, 4.3), (4.5, 5.1)], 4),
+    ]
+    SavannaLand { shore, pool, trails }
+}
+
+fn savanna_off_track(x: f32, z: f32) -> f32 { off_path([SAVANNA_TRACK0, SAVANNA_TRACK1], in_view(x, z).x, in_view(x, z).y) }
+
+fn SavannaLand.bare(g: SavannaLand, x: f32, z: f32) -> f32 {
+    let v = in_view(x, z)
+    let n = noise2(x * 0.45, z * 0.45, 21) * 0.7 + noise2(x * 1.6, z * 1.6, 22) * 0.25
+    let b = 0.9 + g.shore.at(x, z)
+    b = max(b, SAVANNA_RING_R + 0.6 - v.sub(SAVANNA_RING).len())
+    b = max(b, 3.6 - v.sub(SAVANNA_TREE).len())
+    b = max(b, 3.9 - v.sub(SAVANNA_HALL).len())
+    b = max(b, 2.0 - v.sub(SAVANNA_TOWER).len())
+    b = max(b, 2.0 - v.sub(SAVANNA_VIEW).len())
+    b = max(b, 1.4 - v.sub(SAVANNA_PUMP).len())
+    b = max(b, 3.0 - v.sub(SAVANNA_HUT).len())
+    b = max(b, 2.2 - v.sub(v2(10.2, -3.0)).len())
+    b = max(b, 2.3 - v.sub(v2(11.7, 2.4)).len())
+    b = max(b, 0.9 - savanna_off_track(x, z))
+    for i in 0..g.trails.len() { b = max(b, (if i < 4 { 0.6 } else { 0.35 }) - off_path(g.trails[i], x, z)) }
+    b + n * 0.6
+}
+
+fn savanna_bed(g: SavannaLand, x: f32, z: f32) -> f32 {
+    let s = g.shore.at(x, z)
+    savanna_high(x, z) * step(-0.5, -3.0, s) - (SAVANNA_DROP + 0.4) * step(-0.6, 0.5, s)
+}
+
+fn Kit.savanna_ground(mut k: Kit, g: SavannaLand) {
+    let gaps = gaps_of(g.shore)
+    k.slice(Slice { deep: 3.3, seed: 61, gaps, wet: 1.5, body: SAVANNA_CUT, soil: SAVANNA_E4, lip: SAVANNA_LIP, blades: hard(P_MARIGOLD),
+        flowers: [SAVANNA_ORANGE, SAVANNA_GOLD], greens: [SAVANNA_L1, SAVANNA_L2, SAVANNA_L3], stone_dye: SAVANNA_C4,
+        sea: [SAVANNA_W1, SAVANNA_W4, SAVANNA_W5, SAVANNA_W6], weed: hard(P_OLIVE) })
+    let n: u64 = 150
+    let size = HALF * 2.0
+    let bare = shore_of(96, { x, z => g.bare(x, z) })
+    k.skin(n, n, { u, v =>
+        let x = -HALF + u * size
+        let z = HALF - v * size
+        (if bare.at(x, z) > 0.0 { SAVANNA_EARTH } else { SAVANNA_GRASS }, 0)
+    }, { u, v =>
+        let x = -HALF + u * size
+        let z = HALF - v * size
+        let q = in_view(x, z)
+        let drift = cloud2(x * 0.13, z * 0.13, 31, 3) * 1.4
+        if bare.at(x, z) > 0.0 {
+            let s = g.shore.at(x, z)
+            v2(sat(0.15 + 0.6 * step(0.2, -1.6, s) + drift * 0.5 + 0.2 * step(1.0, 0.0, bare.at(x, z))), 0.0)
+        } else {
+            let swathe = noise2(q.x * 0.12 + 3.0, q.y * 0.5, 33) * 0.18
+            v2(sat(0.58 + drift * 0.8 + swathe - q.x * 0.010 - q.y * 0.012 - 0.25 * step(-1.0, 0.0, bare.at(x, z))), 0.0)
+        }
+    }, { u, v =>
+        let x = -HALF + u * size
+        let z = HALF - v * size
+        v3(x, savanna_bed(g, x, z), z)
+    })
+    k.savanna_water(g)
+}
+
+fn savanna_water_tone(g: SavannaLand, x: f32, z: f32) -> f32 {
+    let q = in_view(x, z)
+    let streak = noise2(q.x * 0.30, q.y * 2.4, 51) * 0.12 + noise2(q.x * 1.0, q.y * 7.0, 52) * 0.06
+    let deep = step(0.2, 4.0, g.shore.at(x, z))
+    sat(deep * 0.85 + 0.12 * step(-3.0, 5.0, q.y) + streak)
+}
+
+fn Kit.savanna_water(mut k: Kit, g: SavannaLand) {
+    let y = -SAVANNA_DROP
+    let n: u64 = 110
+    k.use(SAVANNA_WATER, 0)
+    let _ = k.fresh()
+    let c = 24.0 / f(n)
+    for j in 0..n { for i in 0..n {
+        let x = -HALF + c * f(i)
+        let z = -HALF + c * f(j)
+        if g.shore.at(x + c * 0.5, z + c * 0.5) < -0.6 { continue }
+        let a = v3(x, y, z + c)
+        let b = v3(x + c, y, z + c)
+        let d = v3(x + c, y, z)
+        let e = v3(x, y, z)
+        let ga = v2(savanna_water_tone(g, a.x, a.z), 0.0)
+        let gb = v2(savanna_water_tone(g, b.x, b.z), 0.0)
+        let gd = v2(savanna_water_tone(g, d.x, d.z), 0.0)
+        let ge = v2(savanna_water_tone(g, e.x, e.z), 0.0)
+        k.tri(a, b, d, UPWARD, UPWARD, UPWARD, ga, gb, gd)
+        k.tri(a, d, e, UPWARD, UPWARD, UPWARD, ga, gd, ge)
+    } }
+    for i in 0..900 {
+        let x = k.dice.span(-11.8, 11.8)
+        let z = k.dice.span(-11.8, 11.8)
+        if g.shore.at(x, z) < 0.5 { continue }
+        let tone = savanna_water_tone(g, x, z)
+        let l = k.dice.span(0.4, 1.4)
+        let p = v3(x, y + 0.02, z)
+        let q = p.go(RIGHT, l)
+        if abs(q.x) > 11.9 || abs(q.z) > 11.9 || g.shore.at(q.x, q.z) < 0.3 { continue }
+        let r = k.dice.roll()
+        let ink = if tone < 0.35 { if r < 0.5 { 1 } else if r < 0.8 { 14 } else { hard(P_JADE) } } else if tone < 0.7 { if r < 0.4 { 14 } else if r < 0.7 { 1 } else { hard(P_CERULEAN) } } else { if r < 0.4 { hard(P_SKY) } else if r < 0.65 { 14 } else if r < 0.8 { 1 } else { 8 } }
+        k.faint_mark([p, p.lerp(q, 0.5), q], k.dice.span(2.0, 4.5), ink, k.dice.span(0.5, 0.9))
+        if i % 14 == 0 { k.glint(p, 0.35, 3.5, if tone < 0.5 { 14 } else { 1 }) }
+    }
+}

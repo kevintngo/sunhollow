@@ -1,0 +1,130 @@
+namespace city
+
+@derive(Copy)
+struct FarmKite { at: V3, anchor: V3, span: f32, kind: u64, one: u32, two: u32, three: u32, sweep: f32, phase: f32 }
+
+const FARM_WINCH_A: V3 = V3 { x: -11.0, y: 0.0, z: 6.6 }
+const FARM_WINCH_B: V3 = V3 { x: 11.0, y: 0.0, z: -3.3 }
+const FARM_KITE_CELS: u64 = 32
+const FARM_SAIL: u32 = OWN_LOOK
+
+fn farm_kite(i: u64) -> FarmKite {
+    match i {
+        0 => FarmKite { at: aloft(-11.8, 16.8, 3.0), anchor: FARM_WINCH_A.add(v3(0.0, 1.05, 0.0)), span: 3.8, kind: 0, one: FARM_RED, two: FARM_LINEN, three: FARM_GOLD, sweep: 1.7, phase: 0.0 }
+        1 => FarmKite { at: aloft(12.6, 16.4, -2.0), anchor: FARM_WINCH_B.add(v3(0.0, 1.05, 0.0)), span: 3.2, kind: 1, one: FARM_RED, two: FARM_LINEN, three: FARM_GOLD, sweep: 1.5, phase: 0.6 }
+        _ => FarmKite { at: aloft(1.6, 20.4, -7.0), anchor: v3(1.3, 9.6, -9.6), span: 3.0, kind: 0, one: FARM_RED, two: FARM_LINEN, three: FARM_GOLD, sweep: 1.6, phase: 0.55 }
+    }
+}
+
+fn FarmKite.where_(q: FarmKite, t: f32) -> V3 {
+    let a = (t + q.phase) * TAU
+    q.at.go(RIGHT, q.sweep * sin(a)).add(v3(0.0, 0.7 * sin(a * 2.0), 0.0)).go(TOWARD, 0.5 * cos(a))
+}
+
+fn FarmKite.frame(q: FarmKite, t: f32) -> Xf {
+    let a = (t + q.phase) * TAU
+    let bank = -0.3 * cos(a)
+    let p = q.where_(t)
+    let yaw = 0.3 * cos(a) + if q.kind == 1 { -0.3 } else { 0.2 }
+    let pitch: f32 = if q.kind == 1 { 1.7 } else { 1.3 }
+    spot(p.x, p.y, p.z, 0.785).then(turn_z(bank)).then(turn_y(yaw)).then(turn_x(-pitch + 0.08 * sin(a * 2.0)))
+}
+
+fn FarmKite.knot(q: FarmKite, t: f32) -> V3 {
+    let p = q.where_(t)
+    p.go(q.anchor.sub(p).norm(), q.span * 1.15)
+}
+
+fn farm_foil(span: f32, s: f32, c: f32, side: f32) -> V3 {
+    let a = s * 1.05
+    let r = span / sin(1.05)
+    let chord = span * 0.72 * (1.0 - 0.5 * s * s)
+    let cell = 0.75 + 0.25 * abs(sin(fract((s + 1.0) * 6.0) * PI))
+    let thick = chord * 0.16 * sqrt(max(c, 0.0)) * (1.0 - c) * 2.2 * cell
+    let camber = chord * 0.08 * sin(c * PI)
+    let out = r + camber + side * thick * 0.5
+    v3(sin(a) * out, cos(a) * out - r, chord * (0.45 - c) - 0.45 * span * s * s)
+}
+
+fn Kit.farm_parafoil(mut k: Kit, q: FarmKite) {
+    for side in [1.0f32, -1.0] {
+        k.cloth(48, 6, 1.0, 0, { u, v =>
+            let cell = (u * 12.0).to_u64()
+            let m = if cell < 6 { cell } else { 11 - cell }
+            let col = if v > 0.66 { q.three } else if m % 3 == 0 { q.one } else if m % 3 == 1 { q.two } else { q.one }
+            (FARM_SAIL, col)
+        }, { u, v => farm_foil(q.span, u * 2.0 - 1.0, v, side) })
+    }
+    k.use(FARM_SAIL, q.three)
+    k.tube([farm_foil(q.span, f(i) / 24.0 * 2.0 - 1.0, 0.02, 0.0) for i in 0..25], [q.span * 0.035], 6)
+    for i in 1..12 {
+        let s = f(i) / 6.0 - 1.0
+        for side in [1.0f32, -1.0] { k.faint_mark([farm_foil(q.span, s, f(j) / 5.0, side * 1.1) for j in 0..6], 1.6, 11, 0.6) }
+    }
+}
+
+fn farm_delta(span: f32, s: f32, c: f32) -> V3 {
+    let w = abs(s)
+    let lead = span * (0.85 - 1.2 * w)
+    let trail = span * (-0.6 + 0.05 * w) + span * 0.14 * sin(w * PI)
+    v3(s * span, span * (0.16 * w * w + 0.05 * sin(c * PI)), mix(lead, trail, c))
+}
+
+fn Kit.farm_delta_wing(mut k: Kit, q: FarmKite) {
+    let cuts: [f32; 6] = [0.0, 0.16, 0.42, 0.56, 0.82, 1.0]
+    for i in 0..5 {
+        let c0 = cuts[i]
+        let c1 = cuts[i + 1]
+        k.use(FARM_SAIL, nth([q.three, q.one, q.three, q.two, q.one], i))
+        k.sheet(20, 3, { u, v => farm_delta(q.span, u * 2.0 - 1.0, mix(c0, c1, v)) })
+    }
+    k.use(ENAMEL, CHALK)
+    k.tube([farm_delta(q.span, f(i) / 16.0 * 2.0 - 1.0, 0.0) for i in 0..17], [q.span * 0.025], 6)
+    k.tube([v3(0.0, -0.05, q.span * 0.92), v3(0.0, -0.05, q.span * 0.5), v3(0.0, -0.05, -q.span * 0.75)], [0.04, q.span * 0.07, 0.04], 10)
+    k.use(FARM_SAIL, q.one)
+    k.flat([v3(0.0, 0.0, -q.span * 0.3), v3(0.0, 0.0, -q.span * 0.72), v3(0.0, q.span * 0.4, -q.span * 0.8)])
+    for m in [-1.0f32, 1.0] {
+        let tip = farm_delta(q.span, m, 0.5)
+        k.flat([tip.add(v3(0.0, 0.0, 0.3)), tip.add(v3(0.0, 0.0, -0.4)), tip.add(v3(m * 0.1, q.span * 0.25, -0.5))])
+    }
+}
+
+fn Kit.farm_flying_kite(mut k: Kit, i: u64, t: f32) {
+    let q = farm_kite(i)
+    let m = q.frame(t)
+    let b = k.put(m)
+    if q.kind == 0 { k.farm_parafoil(q) } else { k.farm_delta_wing(q) }
+    k.at = b
+    for side in [-1.0f32, 1.0] {
+        let tip = m.point(if q.kind == 0 { farm_foil(q.span, side, 0.9, 0.0) } else { farm_delta(q.span, side, 1.0) })
+        k.cloth(16, 1, 1.0, 0, { u, _ => (FARM_SAIL, if (u * 8.0).to_u64() % 2 == 0 { q.two } else { q.one }) }, { u, v =>
+            let w = 0.3 * (1.0 - 0.6 * u)
+            tip.go(RIGHT, 1.2 * u + 0.3 * u * sin(u * 8.0 - t * TAU * 4.0 + side)).add(v3(0.0, -2.4 * u, 0.0)).go(RIGHT, (v - 0.5) * w)
+        })
+    }
+    let knot = q.knot(t)
+    for j in 0..5 {
+        let s = -0.9 + 0.45 * f(j)
+        let p = m.point(if q.kind == 0 { farm_foil(q.span, s, 0.3, -1.0) } else { farm_delta(q.span, s * 0.8, 0.4) })
+        k.wire([p, knot], 1.3, 11, 0.75)
+    }
+    k.use(ENAMEL, CHARCOAL)
+    k.orb(knot, 0.12)
+}
+
+fn Kit.farm_tether(mut k: Kit, i: u64, t: f32) {
+    let q = farm_kite(i)
+    let knot = q.knot(t)
+    k.wire([slung(q.anchor, knot, 0.35, f(j) / 12.0) for j in 0..13], 2.6, 11, 0.95)
+    k.use(ENAMEL, CHARCOAL)
+    k.orb(q.anchor, 0.06)
+}
+
+fn Stage.farm_fly(mut s: Stage) {
+    for i in 0..3 {
+        let q = farm_kite(i)
+        let foot = v3(q.anchor.x, 0.0, q.anchor.z)
+        s.part(10 + i.to_u32(), foot, FARM_KITE_CELS, 2, 60.0)
+        s.part(20 + i.to_u32(), foot, FARM_KITE_CELS, 2, 40.0)
+    }
+}

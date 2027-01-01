@@ -1,0 +1,99 @@
+namespace city
+
+struct HillsideBrush { z: f32 }
+
+fn Kit.hillside_dab(mut k: Kit, mut br: HillsideBrush, color: u32, shape: [V2]) {
+    br.z += 0.004
+    k.use(HILLSIDE_MURAL, color)
+    k.decal(shape, br.z)
+}
+
+fn hillside_petal(c: V2, a: f32, r0: f32, r1: f32, w: f32) -> Vec<V2> {
+    let d = v2(cos(a), sin(a))
+    let s = v2(-d.y, d.x)
+    let m = c.add(d.mul(mix(r0, r1, 0.55)))
+    loop2([c.add(d.mul(r0)), m.add(s.mul(w)), c.add(d.mul(r1)), m.sub(s.mul(w))], 4)
+}
+
+fn Kit.hillside_mflower(mut k: Kit, mut br: HillsideBrush, c: V2, r: f32, one: u32, two: u32, heart: u32) {
+    for i in 0..8 { k.hillside_dab(mut br, one, hillside_petal(c, f(i) / 8.0 * TAU, r * 0.2, r, r * 0.3)) }
+    for i in 0..8 { k.hillside_dab(mut br, two, hillside_petal(c, (f(i) + 0.5) / 8.0 * TAU, r * 0.15, r * 0.58, r * 0.15)) }
+    k.hillside_dab(mut br, heart, ring2(c.x, c.y, r * 0.24, 16))
+}
+
+fn Kit.hillside_mbird(mut k: Kit, mut br: HillsideBrush, c: V2, s: f32, m: f32, body: u32, wing: u32, tail: u32) {
+    let g = HillsidePen { c, s, m }
+    k.hillside_dab(mut br, tail, g.shape([v2(-0.2, -0.1), v2(-0.75, -0.55), v2(-0.6, -0.62), v2(-0.45, -0.75), v2(-0.05, -0.2)]))
+    k.hillside_dab(mut br, wing, g.shape([v2(-0.1, 0.1), v2(-0.7, 0.55), v2(-0.75, 0.85), v2(-0.3, 0.6), v2(0.1, 0.2)]))
+    k.hillside_dab(mut br, body, g.shape([v2(-0.35, -0.25), v2(0.05, -0.25), v2(0.35, 0.05), v2(0.42, 0.3), v2(0.25, 0.42), v2(0.05, 0.3), v2(-0.2, 0.05)]))
+    k.hillside_dab(mut br, HILLSIDE_AQUA, g.shape([v2(0.15, 0.05), v2(0.36, 0.08), v2(0.4, 0.24), v2(0.22, 0.2)]))
+    br.z += 0.004
+    k.use(HILLSIDE_MURAL, HILLSIDE_IRON)
+    k.decal([g.at(v2(0.38, 0.33)), g.at(v2(0.95, 0.42)), g.at(v2(0.4, 0.25))], br.z)
+    let e = g.at(v2(0.27, 0.3))
+    k.hillside_dab(mut br, HILLSIDE_WHITE, ring2(e.x, e.y, 0.05 * s, 10))
+    k.hillside_dab(mut br, HILLSIDE_IRON, ring2(e.x, e.y, 0.028 * s, 8))
+    k.hillside_dab(mut br, tail, g.shape([v2(-0.05, 0.05), v2(-0.35, 0.6), v2(-0.2, 1.0), v2(0.05, 0.65), v2(0.15, 0.15)]))
+    k.hillside_dab(mut br, wing, g.shape([v2(-0.02, 0.12), v2(-0.22, 0.55), v2(-0.17, 0.8), v2(-0.02, 0.55), v2(0.08, 0.2)]))
+}
+
+@derive(Copy)
+struct HillsidePen { c: V2, s: f32, m: f32 }
+
+fn HillsidePen.at(g: HillsidePen, p: V2) -> V2 { g.c.add(v2(p.x * g.m * g.s, p.y * g.s)) }
+fn HillsidePen.shape(g: HillsidePen, p: [V2]) -> Vec<V2> { loop2([g.at(q) for q in p], 4) }
+
+fn hillside_hills(w: f32, h: f32, amp: f32, freq: f32, ph: f32) -> Vec<V2> {
+    let out: Vec<V2> = [v2(-w, 0.0), v2(w, 0.0)]
+    for i in 0..33 { let x = mix(w, -w, f(i) / 32.0); out.push(v2(x, h + amp * sin(x * freq + ph))) }
+    out
+}
+
+fn Kit.hillside_mural(mut k: Kit, w: f32, h: f32) {
+    let a = w * 0.5
+    k.use(HILLSIDE_TRIM, HILLSIDE_CREAM)
+    k.box(-a - 0.15, 0.0, -0.3, a + 0.15, h + 0.3, 0.0)
+    let fb = k.put(shift(0.0, 0.15, 0.0))
+    let br = HillsideBrush { z: 0.01 }
+    let full = [v2(-a, 0.0), v2(a, 0.0), v2(a, h), v2(-a, h)]
+    k.hillside_dab(mut br, HILLSIDE_DEEP, full)
+    let c = v2(-a * 0.25, h * 0.42)
+    for i in 0..9 {
+        let t0 = (f(i) + 0.25) / 9.0 * PI
+        let t1 = t0 + PI / 18.0
+        let tri = hillside_clip_rect([c, c.add(v2(cos(t0), sin(t0)).mul(12.0)), c.add(v2(cos(t1), sin(t1)).mul(12.0))], a, h)
+        if tri.len() > 2 { k.hillside_dab(mut br, HILLSIDE_LAGOON, tri) }
+    }
+    let r = h * 0.36
+    for i in 0..16 { k.hillside_dab(mut br, HILLSIDE_MARIGOLD, hillside_petal(c, f(i) / 16.0 * TAU, r * 0.8, r * (if i % 2 == 0 { 1.6 } else { 1.35 }), r * 0.2)) }
+    k.hillside_dab(mut br, HILLSIDE_MARIGOLD, ring2(c.x, c.y, r, 40))
+    k.hillside_dab(mut br, HILLSIDE_SUN, ring2(c.x, c.y, r * 0.80, 40))
+    k.hillside_dab(mut br, HILLSIDE_MARIGOLD, star_plan(c, r * 0.66, r * 0.44, 10))
+    k.hillside_dab(mut br, HILLSIDE_SUN, ring2(c.x, c.y, r * 0.36, 32))
+    k.hillside_dab(mut br, HILLSIDE_AQUA, hillside_hills(a, h * 0.27, h * 0.07, 1.3, 0.5))
+    k.hillside_dab(mut br, HILLSIDE_TEAL, hillside_hills(a, h * 0.16, h * 0.05, 1.9, 2.0))
+    k.hillside_mbird(mut br, v2(a * 0.55, h * 0.58), h * 0.36, -1.0, HILLSIDE_CREAM, HILLSIDE_AQUA, HILLSIDE_CREAM)
+    k.hillside_mflower(mut br, v2(-a * 0.82, h * 0.3), h * 0.2, HILLSIDE_CREAM, HILLSIDE_CREAM, HILLSIDE_DEEP)
+    k.hillside_mflower(mut br, v2(a * 0.25, h * 0.2), h * 0.16, HILLSIDE_CREAM, HILLSIDE_CREAM, HILLSIDE_DEEP)
+    k.hillside_mflower(mut br, v2(a * 0.85, h * 0.24), h * 0.18, HILLSIDE_CREAM, HILLSIDE_CREAM, HILLSIDE_DEEP)
+    k.at = fb
+}
+
+fn hillside_clip_rect(p: [V2], a: f32, h: f32) -> Vec<V2> {
+    let cur: Vec<V2> = [q for q in p]
+    let planes: [V3; 4] = [v3(1.0, 0.0, a), v3(-1.0, 0.0, a), v3(0.0, 1.0, h), v3(0.0, -1.0, 0.0)]
+    for n in planes {
+        let next: Vec<V2> = []
+        let len = cur.len()
+        for i in 0..len {
+            let u = cur[i]
+            let v = cur[(i + 1) % len]
+            let du = n.z - (u.x * n.x + u.y * n.y)
+            let dv = n.z - (v.x * n.x + v.y * n.y)
+            if du >= 0.0 { next.push(u) }
+            if (du >= 0.0) != (dv >= 0.0) { next.push(u.lerp(v, du / (du - dv))) }
+        }
+        cur = next
+    }
+    cur
+}

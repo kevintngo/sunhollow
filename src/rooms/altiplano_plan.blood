@@ -1,0 +1,117 @@
+namespace city
+
+const ALTIPLANO_HEART: V2 = V2 { x: 3.0, y: -10.8 }
+const ALTIPLANO_TIERS: u64 = 6
+const ALTIPLANO_SUMMIT: f32 = 9.8
+const ALTIPLANO_STAIR_A: f32 = -0.50
+const ALTIPLANO_FLIGHTS: u64 = 5
+const ALTIPLANO_RILL_A: f32 = 0.30
+const ALTIPLANO_DANCE: V2 = V2 { x: -0.6, y: 8.0 }
+const ALTIPLANO_DANCE_R: f32 = 2.8
+
+fn altiplano_trail() -> Vec<V3> {
+    curve([vat(-10.4, 0.03, 5.6), vat(-7.8, 0.03, 8.2), vat(-5.2, 0.03, 10.8), vat(-2.6, 0.03, 13.4), vat(-0.8, 0.03, 15.0)], 8)
+}
+
+fn altiplano_top(i: u64) -> f32 {
+    let h: [f32; 6] = [1.5, 3.0, 4.6, 6.2, 7.9, 9.8]
+    h[umin(i, 5)]
+}
+
+fn altiplano_below(i: u64) -> f32 { if i == 0 { 0.0 } else { altiplano_top(i - 1) } }
+fn altiplano_bump(a: f32, at: f32, w: f32) -> f32 { std.f32.exp(-sq((a - at) / w)) }
+
+fn altiplano_reach(i: u64, a: f32) -> f32 {
+    let base_: [f32; 6] = [13.6, 11.6, 9.9, 8.4, 7.0, 5.8]
+    let left: [f32; 6] = [0.5, 1.6, 2.8, -1.0, -0.6, 0.0]
+    let s = 1.0 - f(i) / 6.5
+    let lobe = 3.0 * s * altiplano_bump(a, 0.6, 0.5)
+    let bay = -1.8 * s * altiplano_bump(a, -0.4, 0.4)
+    let shoulder = 1.0 * s * altiplano_bump(a, -1.1, 0.45)
+    let wob = 0.4 * sin(a * 3.5 + 0.5) + 0.2 * sin(a * 6.0 + f(i) * 0.8)
+    let back_: [f32; 6] = [0.0, 0.0, 0.0, 0.4, 1.0, 1.6]
+    let notch = back_[i] * step(-1.3, -0.9, a) * step(0.0, -0.35, a)
+    base_[i] + lobe + bay + shoulder + wob + left[i] * step(-0.9, -1.15, a) - notch
+}
+
+fn altiplano_polar(r: f32, a: f32) -> V2 { v2(ALTIPLANO_HEART.x + r * sin(a), ALTIPLANO_HEART.y + r * cos(a)) }
+fn altiplano_angle(v: V2) -> f32 { std.f32.atan2(v.x - ALTIPLANO_HEART.x, v.y - ALTIPLANO_HEART.y) }
+fn altiplano_dist(v: V2) -> f32 { v.sub(ALTIPLANO_HEART).len() }
+
+fn altiplano_on(i: u64, a: f32, w: f32) -> V3 {
+    let r0 = altiplano_reach(i, a)
+    let r1 = if i + 1 < ALTIPLANO_TIERS { altiplano_reach(i + 1, a) } else { 0.0 }
+    let v = altiplano_polar(mix(r0, r1, w), a)
+    vat(v.x, altiplano_top(i), v.y)
+}
+
+fn altiplano_depth(i: u64, a: f32) -> f32 { altiplano_reach(i, a) - altiplano_reach(umin(i + 1, 5), a) }
+
+fn altiplano_height_v(v: V2) -> f32 {
+    let a = altiplano_angle(v)
+    let r = altiplano_dist(v)
+    let h: f32 = 0.0
+    for i in 0..ALTIPLANO_TIERS { if r < altiplano_reach(i, a) { h = altiplano_top(i) } }
+    h
+}
+
+fn altiplano_height(x: f32, z: f32) -> f32 { altiplano_height_v(in_view(x, z)) }
+fn altiplano_keep(p: V3) -> V3 { v3(clamp(p.x, -12.0, 12.0), p.y, clamp(p.z, -12.0, 12.0)) }
+fn altiplano_inside(p: V3, pad: f32) -> bool { abs(p.x) < 12.0 - pad && abs(p.z) < 12.0 - pad }
+fn altiplano_face(turn: f32) -> f32 { 0.785398 + turn }
+fn altiplano_out(a: f32) -> V3 { RIGHT.mul(sin(a)).go(TOWARD, cos(a)) }
+fn altiplano_frame(p: V3, a: f32) -> Xf { spot(p.x, p.y, p.z, altiplano_face(a)) }
+fn altiplano_at_r(r: f32, a: f32, y: f32) -> V3 { let v = altiplano_polar(r, a); vat(v.x, y, v.y) }
+fn altiplano_local(m: Xf, p: V3) -> V3 { let d = p.sub(m.o); v3(d.dot(m.x), d.dot(m.y), d.dot(m.z)) }
+
+const ALTIPLANO_HANG: f32 = 3.0
+const ALTIPLANO_GAUGE: f32 = 1.15
+
+fn altiplano_low() -> V3 { vat(-11.2, 0.0, 1.4) }
+fn altiplano_high() -> V3 { vat(3.3, ALTIPLANO_SUMMIT, -8.3) }
+
+fn altiplano_line() -> Xf {
+    let a = altiplano_low()
+    spot(a.x, 0.0, a.z, toward(a, altiplano_high()))
+}
+
+fn altiplano_run() -> f32 { let d = altiplano_high().sub(altiplano_low()); v2(d.x, d.z).len() }
+
+@derive(Copy)
+struct AltiplanoHouse { at: Xf, w: f32, d: f32, h: f32, wall: u32, trim_: u32, kind: u64 }
+
+fn altiplano_houses() -> Vec<AltiplanoHouse> {
+    [
+        AltiplanoHouse { at: vspot(-6.0, 4.6, -6.25, 0.5), w: 3.4, d: 2.6, h: 5.0, wall: ALTIPLANO_CREAM, trim_: ALTIPLANO_COCHINEAL, kind: 0 },
+        AltiplanoHouse { at: vspot(11.5, 1.5, 2.0, -0.5), w: 3.2, d: 2.5, h: 5.0, wall: ALTIPLANO_ADOBE, trim_: ALTIPLANO_WINE, kind: 1 },
+    ]
+}
+
+fn altiplano_free(p: V3, tall: f32) -> bool {
+    for h in altiplano_houses() {
+        let q = altiplano_local(h.at, p)
+        if abs(q.x) < h.w * 0.5 + 0.7 && q.z < 1.6 && q.z > -h.d - 0.6 { return false }
+    }
+    let q = altiplano_local(altiplano_line(), p)
+    let run = altiplano_run()
+    if abs(q.x) < 2.8 && (q.z < 2.4 || q.z > run - 2.2) { return false }
+    if abs(q.x) < 1.0 && abs(q.z - run * ALTIPLANO_PYLON) < 1.0 { return false }
+    if abs(q.x) < 2.3 && altiplano_cable_y(q.z) - ALTIPLANO_HANG - p.y < tall { return false }
+    true
+}
+
+fn altiplano_plots() -> Vec<V3> {
+    [v3(1.0, -0.30, 1.0), v3(2.0, 0.55, -1.0), v3(2.0, 0.05, 1.0), v3(3.0, -0.14, -1.0), v3(1.0, 0.06, -1.0), v3(3.0, 0.64, -1.0)]
+}
+
+fn altiplano_plot_at(j: u64) -> Xf {
+    let q = altiplano_plots()[j]
+    let i = q.x.to_u64()
+    altiplano_frame(altiplano_on(i, q.y, 0.5), q.y + q.z * 1.1)
+}
+
+fn altiplano_cleared(i: u64, a: f32) -> bool {
+    let r = altiplano_reach(i, a)
+    for q in altiplano_plots() { if q.x.to_u64() == i && abs(a - q.y - q.z * 0.25 / r) * r < 0.6 { return true } }
+    false
+}

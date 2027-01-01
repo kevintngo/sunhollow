@@ -1,0 +1,212 @@
+namespace city
+
+fn Kit.grove_trough(mut k: Kit, r: GroveRun, half: f32, deep: f32, look_: u32, dye: u32, rim: u32) {
+    let n = umax((r.long() / 0.25).to_u64(), 4)
+    let sides = [r.side(f(i) / f(n)) for i in 0..n + 1]
+    let pts = [r.at(f(i) / f(n)) for i in 0..n + 1]
+    let from = k.tris.len()
+    k.use(look_, dye)
+    let prof: [(f32, f32); 7] = [(-1.0, 1.0), (-0.92, 0.45), (-0.55, 0.08), (0.0, 0.0), (0.55, 0.08), (0.92, 0.45), (1.0, 1.0)]
+    let _ = k.fresh()
+    for i in 0..n { for j in 0..6 {
+        let a = pts[i].go(sides[i], prof[j].0 * half).add(v3(0.0, prof[j].1 * deep, 0.0))
+        let b = pts[i].go(sides[i], prof[j + 1].0 * half).add(v3(0.0, prof[j + 1].1 * deep, 0.0))
+        let c = pts[i + 1].go(sides[i + 1], prof[j + 1].0 * half).add(v3(0.0, prof[j + 1].1 * deep, 0.0))
+        let d = pts[i + 1].go(sides[i + 1], prof[j].0 * half).add(v3(0.0, prof[j].1 * deep, 0.0))
+        let nr = sides[i].mul(-(prof[j].0 + prof[j + 1].0) * 0.5).add(UPWARD).norm()
+        let o = v2(f(i) * 0.3, f(j) * 0.2)
+        k.tri(a, b, c, nr, nr, nr, o, o, o)
+        k.tri(a, c, d, nr, nr, nr, o, o, o)
+    } }
+    k.grove_merge(from)
+    k.use(GROVE_PAINT, rim)
+    for m in [-1.0f32, 1.0] { k.tube([pts[i].go(sides[i], m * half).add(v3(0.0, deep, 0.0)) for i in 0..n + 1], [0.05], 5) }
+}
+
+const GROVE_LIFT_X: f32 = 1.9
+
+fn Kit.grove_gantry(mut k: Kit) {
+    let b = k.put(grove_tower())
+    let y = GROVE_TOWERY
+    let h: f32 = 1.2
+    for x in [-h, h] { for z in [-h, h] {
+        k.use(GROVE_WALL, 0)
+        k.block(x, -0.2, z, 0.5, 0.55, 0.5)
+        k.use(GROVE_POLE, GROVE_TEAK)
+        k.beam(v3(x * 1.1, 0.2, z * 1.1), v3(x, y + 2.7, z), 0.22, 0.22)
+    } }
+    for j in 0..3 {
+        let h0 = 0.4 + (y - 0.5) / 3.0 * f(j)
+        let h1 = h0 + (y - 0.5) / 3.0
+        k.use(GROVE_POLE, GROVE_TEAK)
+        for m in [-h, h] { k.beam(v3(-h, h1, m), v3(h, h1, m), 0.14, 0.16); k.beam(v3(m, h1, -h), v3(m, h1, h), 0.14, 0.16) }
+        k.use(GROVE_POLE, 0)
+        for m in [-1.0f32, 1.0] {
+            k.rod(v3(-h * m, h0, h), v3(h * m, h1, h), 0.06, 5)
+            k.rod(v3(h, h0, -h * m), v3(h, h1, h * m), 0.06, 5)
+        }
+    }
+    k.use(GROVE_DECK, 0)
+    k.box(-1.5, y - 0.1, -1.5, 1.5, y + 0.06, 1.5)
+    k.grove_cane(v3(-1.45, y + 1.0, -1.45), v3(1.45, y + 1.0, -1.45), 0.05)
+    k.grove_cane(v3(-1.45, y + 1.0, -1.45), v3(-1.45, y + 1.0, 1.45), 0.05)
+    k.grove_cane(v3(0.2, y + 1.0, 1.45), v3(1.45, y + 1.0, 1.45), 0.05)
+    k.use(GROVE_POLE, 0)
+    for i in 0..7 { let q = -1.45 + 0.48 * f(i); k.rod(v3(-1.45, y, q), v3(-1.45, y + 1.0, q), 0.03, 4) }
+    k.use(GROVE_PAINT, GROVE_EMERALD2)
+    k.taper(0.2, y + 0.5, -0.3, 0.7, 0.7, 0.9, 1.7, 1.5)
+    let hb = k.put(shift(0.2, 0.0, -0.3))
+    k.grove_fill(0.76, 0.66, y + 1.4, 1)
+    k.at = hb
+    let top = y + 2.7
+    k.grove_vault(GroveVault { cx: 0.0, half: 2.0, z0: -1.9, z1: 1.9, eave: top, r0: top + 2.0, r1: top + 2.2, prow: 0.6 }, true)
+    k.use(GROVE_POLE, GROVE_TEAK)
+    k.rod(v3(0.0, top + 1.8, -1.6), v3(0.0, top + 4.6, -1.6), 0.06, 6)
+    k.moving(GROVE_M_FLAGS, shift(0.0, top + 4.5, -1.6), 2.6, 0.0, 0, 0, 12, 2, 80.0)
+
+    let ex = GROVE_LIFT_X + 0.3
+    k.use(GROVE_PAINT, GROVE_EMERALD)
+    for z in [-0.45f32, 0.45] { for dx in [-0.42f32, 0.42] { k.beam(v3(ex + dx, 0.6, z), v3(ex + dx, y + 1.9, z), 0.08, 0.08) } }
+    k.use(GROVE_PAINT, GROVE_INK)
+    k.box(ex - 0.3, 0.8, -0.3, ex + 0.3, y + 1.8, 0.3)
+    k.use(GROVE_PAINT, GROVE_EMERALD)
+    k.box(ex - 0.55, y + 1.8, -0.55, ex + 0.55, y + 2.4, 0.55)
+    k.use(GROVE_POLE, GROVE_TEAK)
+    k.beam(v3(ex - 0.4, y + 2.0, 0.1), v3(0.6, y + 1.55, -0.3), 0.5, 0.1)
+    k.box(ex - 0.75, 0.0, -0.8, ex + 0.75, 0.9, 0.9)
+    let fb = k.put(shift(ex, 0.0, 0.05))
+    k.grove_fill(0.68, 0.78, 0.92, 1)
+    k.at = fb
+    k.moving(GROVE_M_LIFT, shift(ex, 0.9, 0.0), y + 0.9, 0.0, 0, 0, 8, 2, 90.0)
+    k.moving(GROVE_M_DRIVE, shift(ex, y + 2.1, 0.62), 0.45, 0.0, GROVE_GOLD, 0, 8, 2, 90.0)
+    k.at = b
+}
+
+fn Kit.grove_build_chute(mut k: Kit) {
+    let r = grove_chute()
+    let n = (r.long() / 0.25).to_u64()
+    k.grove_trough(r, 0.55, 0.26, GROVE_PAINT, GROVE_DEEP, GROVE_CREAM)
+    k.use(GROVE_PAINT, GROVE_EMERALD2)
+    for j in 0..5 {
+        let o = (f(j) - 2.0) * 0.17
+        let lift = 0.03 + 0.5 * o * o
+        k.tube([r.at(f(i) / f(n)).go(r.side(f(i) / f(n)), o).add(v3(0.0, lift, 0.0)) for i in 0..n + 1], [0.055], 5)
+    }
+    let legs = grove_chute_pts()
+    for i in 1..legs.len() - 1 {
+        let p = legs[i]
+        let g = grove_floor(p)
+        k.use(GROVE_POLE, GROVE_TEAK)
+        k.drum(p.x, p.y - 0.25, p.z, 0.72, 0.22)
+        for j in 0..3 {
+            let o = heading(f(j) * 2.094 + 0.4)
+            k.grove_cane(v3(p.x, g - 0.1, p.z).go(o, 0.75), p.go(o, 0.4).add(v3(0.0, -0.2, 0.0)), 0.08)
+            let o2 = heading(f(j + 1) * 2.094 + 0.4)
+            k.use(GROVE_POLE, 0)
+            k.rod(v3(p.x, mix(g, p.y, 0.3), p.z).go(o, 0.64), v3(p.x, mix(g, p.y, 0.3), p.z).go(o2, 0.64), 0.05, 5)
+            k.rod(v3(p.x, mix(g, p.y, 0.65), p.z).go(o, 0.52), v3(p.x, mix(g, p.y, 0.65), p.z).go(o2, 0.52), 0.05, 5)
+        }
+    }
+    for i in 0..legs.len() - 2 {
+        let p = legs[i].lerp(legs[i + 1], 0.5)
+        let d = legs[i + 1].sub(legs[i])
+        let s = v3(d.z, 0.0, -d.x).norm()
+        let g = grove_floor(p)
+        for m in [-1.0f32, 1.0] { k.grove_cane(v3(p.x, g - 0.1, p.z).go(s, m * 0.5), p.go(s, m * 0.3), 0.07) }
+        k.use(GROVE_POLE, GROVE_TEAK)
+        k.beam(p.go(s, -0.5).add(v3(0.0, -0.1, 0.0)), p.go(s, 0.5).add(v3(0.0, -0.1, 0.0)), 0.1, 0.12)
+    }
+}
+
+fn grove_belt_y(x: f32) -> f32 {
+    if x > GROVE_BELT0 { mix(GROVE_BELTY + 0.25, GROVE_WATERY - 0.1, sat((x - GROVE_BELT0) / 1.6)) }
+    else { GROVE_BELTY + 0.25 * sat(1.0 - (GROVE_BELT0 - x) / 0.8) }
+}
+
+fn Kit.grove_build_works(mut k: Kit) {
+    let b = k.put(grove_works())
+    let x0 = GROVE_FLUME1 - 0.2
+    let x1 = GROVE_FLUME0 + 0.4
+    let hw = GROVE_FLUMEW
+    let wy = GROVE_WATERY
+    k.use(GROVE_WALL, 0)
+    k.box(x0 - 0.2, -0.1, hw, x1 + 0.2, wy + 0.1, hw + 0.2)
+    k.box(x0 - 0.2, -0.1, -hw - 0.2, x1 + 0.2, wy + 0.1, -hw)
+    k.box(x1, -0.1, -hw, x1 + 0.2, wy + 0.1, hw)
+    k.box(x0 - 0.2, -0.1, -hw, x0, wy + 0.1, hw)
+    k.use(GROVE_PAINT, GROVE_SAND)
+    k.box(x0 - 0.25, wy + 0.1, hw - 0.03, x1 + 0.25, wy + 0.18, hw + 0.25)
+    k.box(x0 - 0.25, wy + 0.1, -hw - 0.25, x1 + 0.25, wy + 0.18, -hw + 0.03)
+    k.box(x1 - 0.03, wy + 0.1, -hw, x1 + 0.25, wy + 0.18, hw)
+    k.box(x0 - 0.25, wy + 0.1, -hw, x0 + 0.03, wy + 0.18, hw)
+    k.skin(16, 4, { u, v => (GROVE_WATER, if abs(v - 0.5) < 0.2 { GROVE_POOL } else { GROVE_SHALLOW }) }, { u, v => v2(u * 5.0, v) }, { u, v => v3(mix(x0, x1, u), wy, mix(hw, -hw, v)) })
+    for i in 0..14 {
+        let z = -0.9 + 0.14 * f(i)
+        let s = x1 - 0.3 - 1.3 * f(i % 3)
+        k.strand([v3(s, wy + 0.03, z), v3(s - 1.2, wy + 0.03, z + 0.05), v3(max(s - 2.6, x0 + 0.6), wy + 0.03, z)], 3.0, if i % 2 == 0 { 1 } else { hard(P_MINT) })
+    }
+    for i in 0..5 { k.glint(v3(mix(x0 + 1.0, x1 - 0.5, f(i) / 4.0), wy + 0.04, 0.4 * sin(f(i) * 2.0)), 0.3, 3.0, 1) }
+    k.splash(v3(GROVE_FLUME0 - 0.6, wy, 0.1), 0.5)
+    k.splash(v3(GROVE_FLUME0 - 0.9, wy, -0.25), 0.4)
+    k.use(GROVE_PAINT, GROVE_STEEL)
+    for x in [2.0f32, 3.6] {
+        k.tube(curve([v3(x, wy, -hw - 0.1), v3(x, wy + 1.0, -hw), v3(x, wy + 1.25, 0.0), v3(x, wy + 1.0, hw), v3(x, wy, hw + 0.1)], 4), [0.05], 6)
+        k.moving(GROVE_M_SPRAY, shift(x, wy, 0.0), 1.0, 0.0, 0, 0, 8, 2, 100.0)
+    }
+    k.moving(GROVE_M_PADDLE, shift(4.7, wy + 0.4, 0.0), 0.65, 0.0, 0, 0, 8, 2, 100.0)
+
+    let n: u64 = 30
+    let xa = GROVE_FLUME1 + 0.6
+    let xb = GROVE_BELT1
+    let bw: f32 = 0.5
+    k.skin(n, 2, { _, _ => (GROVE_PAINT, GROVE_EMERALD2) }, { u, v => v2(u * 8.0, v) }, { u, v => let x = mix(xb, xa, u); v3(x, grove_belt_y(x), mix(bw, -bw, v)) })
+    for m in [-1.0f32, 1.0] {
+        k.use(GROVE_PAINT, GROVE_CANE)
+        k.skin(n, 1, { _, _ => (GROVE_PAINT, GROVE_CANE) }, { u, v => v2(u * 8.0, v * 0.2) }, { u, v => let x = mix(xb, xa, u); v3(x, grove_belt_y(x) + mix(-0.16, 0.08, v), m * (bw + 0.04)) })
+        k.use(GROVE_PAINT, GROVE_STEEL)
+        k.tube([v3(mix(xb, xa, f(i) / 30.0), grove_belt_y(mix(xb, xa, f(i) / 30.0)) + 0.1, m * (bw + 0.04)) for i in 0..31], [0.035], 5)
+        for i in 0..6 {
+            let x = mix(xb + 0.2, GROVE_BELT0, f(i) / 5.0)
+            k.use(GROVE_PAINT, GROVE_STEEL)
+            k.block(x, 0.0, m * bw, 0.08, grove_belt_y(x) - 0.1, 0.08)
+        }
+    }
+    k.moving(GROVE_M_BELT, Xf {}, 1.0, 0.0, 0, 0, 8, 2, 90.0)
+    k.stands_on(0.0)
+    for i in 0..3 {
+        let x = -2.0 - 1.6 * f(i)
+        k.use(GROVE_PAINT, GROVE_STEEL)
+        k.beam(v3(x, GROVE_BELTY - 0.05, bw), v3(x, 0.62, bw + 0.55), 0.4, 0.04)
+        k.grove_crate(v3(x, 0.0, bw + 0.85), 0.0, 0, GROVE_TEAK)
+        k.grove_crate(v3(x, 0.35, bw + 0.85), 0.0, 1, if i == 1 { GROVE_STRAW } else { 0 })
+    }
+    k.use(GROVE_POLE, GROVE_TEAK)
+    k.box(xb - 1.3, 0.0, -0.6, xb - 0.1, 0.7, 0.6)
+    let e = k.put(shift(xb - 0.7, 0.0, 0.0))
+    k.grove_fill(0.55, 0.55, 0.72, 1)
+    k.at = e
+    k.at = b
+}
+
+fn Kit.grove_build_cable(mut k: Kit) {
+    let r = grove_cable()
+    let n: u64 = 60
+    k.use(GROVE_PAINT, GROVE_INK)
+    k.tube([r.at(f(i) / f(n)) for i in 0..n + 1], [0.045], 5)
+    k.wire([r.at(f(i) / f(n)).add(v3(0.0, -0.22, 0.0)) for i in 0..n + 1], 1.6, 11, 0.8)
+    let count = (r.long() / 3.6).to_u64()
+    for i in 0..count + 1 {
+        let u = f(i) / f(count) * 0.86
+        let p = r.at(u)
+        let s = r.side(u)
+        if s.dot(TOWARD) > 0.0 { s = s.mul(-1.0) }
+        let foot = p.go(s, 1.0)
+        let g = v3(foot.x, grove_h(foot.x, foot.z) - 0.2, foot.z)
+        k.use(GROVE_PAINT, GROVE_TEAK)
+        k.tube(curve([g, v3(g.x, p.y - 0.4, g.z), p.go(s, 0.8).add(v3(0.0, 0.35, 0.0)), p.go(s, 0.2).add(v3(0.0, 0.5, 0.0)), p.add(v3(0.0, 0.4, 0.0))], 4), [0.07], 6)
+        k.rod(p.add(v3(0.0, 0.42, 0.0)), p, 0.03, 4)
+    }
+    let end = r.at(1.0)
+    k.use(GROVE_PAINT, GROVE_TEAK)
+    k.rod(end, end.add(v3(0.0, 1.6, 0.0)), 0.05, 5)
+}

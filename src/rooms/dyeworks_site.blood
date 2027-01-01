@@ -1,0 +1,69 @@
+namespace city
+
+const DYEWORKS_CX: f32 = -8.6
+const DYEWORKS_CZ: f32 = -5.6
+const DYEWORKS_DROP: f32 = 0.32
+
+fn dyeworks_level(i: u64) -> f32 { if i == 0 { 2.7 } else if i == 1 { 1.8 } else if i == 2 { 0.9 } else { 0.0 } }
+
+fn dyeworks_reach(i: u64, a: f32) -> f32 {
+    let w = 0.12 * sin(a * 5.0 + f(i) * 1.7)
+    if i == 0 { return 4.5 + w * 0.5 }
+    if i == 1 { return 8.1 + w }
+    11.7 - 0.9 * step(0.4, -0.2, a) + w
+}
+
+fn dyeworks_rim(a: f32) -> f32 {
+    let dx = cos(a)
+    let dz = sin(a)
+    let m: f32 = 100.0
+    if dx > 0.0001 { m = min(m, (12.0 - DYEWORKS_CX) / dx) }
+    if dx < -0.0001 { m = min(m, (-12.0 - DYEWORKS_CX) / dx) }
+    if dz > 0.0001 { m = min(m, (12.0 - DYEWORKS_CZ) / dz) }
+    if dz < -0.0001 { m = min(m, (-12.0 - DYEWORKS_CZ) / dz) }
+    m
+}
+
+fn dyeworks_edge(i: u64, a: f32) -> f32 { min(dyeworks_reach(i, a), dyeworks_rim(a)) }
+fn dyeworks_polar(r: f32, a: f32, y: f32) -> V3 { v3(DYEWORKS_CX + cos(a) * r, y, DYEWORKS_CZ + sin(a) * r) }
+fn dyeworks_angle(x: f32, z: f32) -> f32 { std.f32.atan2(z - DYEWORKS_CZ, x - DYEWORKS_CX) }
+fn dyeworks_dist(x: f32, z: f32) -> f32 { sqrt(sq(x - DYEWORKS_CX) + sq(z - DYEWORKS_CZ)) }
+
+const DYEWORKS_SX0: f32 = -2.0
+const DYEWORKS_SX1: f32 = 8.6
+const DYEWORKS_SZ1: f32 = -5.2
+
+fn dyeworks_ground(x: f32, z: f32) -> f32 {
+    let a = dyeworks_angle(x, z)
+    let d = dyeworks_dist(x, z)
+    for i in 0..3 { if d < dyeworks_reach(i, a) { return dyeworks_level(i) } }
+    if x > DYEWORKS_SX0 && x < DYEWORKS_SX1 && z < DYEWORKS_SZ1 { return dyeworks_level(2) }
+    0.0
+}
+
+fn dyeworks_stream() -> Vec<V2> {
+    path2([v2(10.0, -13.5), v2(10.0, -8.0), v2(9.9, -3.5), v2(9.2, 0.8), v2(7.4, 4.2), v2(4.6, 6.9), v2(1.8, 9.0), v2(0.0, 11.0), v2(-0.8, 13.5)], 8)
+}
+
+fn dyeworks_stream_half(x: f32, z: f32) -> f32 {
+    mix(1.25, 1.5, step(-4.0, 2.0, z)) + 0.15 * sin(x * 0.6 + z * 0.3) * step(-3.0, 2.0, z)
+}
+
+fn dyeworks_shore() -> Shore {
+    let line = dyeworks_stream()
+    shore_of(96, { x, z => dyeworks_stream_half(x, z) - off_path(line, x, z) })
+}
+
+fn dyeworks_bank() -> Xf { spot(6.0, 0.0, 5.6, 0.80) }
+
+fn dyeworks_in_bank(x: f32, z: f32) -> V2 {
+    let dx = x - 6.0
+    let dz = z - 5.6
+    let c = cos(0.80)
+    let s = sin(0.80)
+    v2(dx * c - dz * s, dx * s + dz * c)
+}
+
+fn dyeworks_bank_at(u: f32, v: f32) -> V3 { dyeworks_bank().point(v3(u, 0.0, v)) }
+fn dyeworks_tower() -> Xf { spot(DYEWORKS_CX + 0.5, dyeworks_level(0), DYEWORKS_CZ + 0.3, 0.55) }
+fn dyeworks_inside(p: V3, pad: f32) -> bool { abs(p.x) < 12.0 - pad && abs(p.z) < 12.0 - pad }

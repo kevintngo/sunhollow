@@ -1,0 +1,143 @@
+namespace city
+
+const GEYSER_TALL: f32 = 11.5
+const GEYSER_CELS: u64 = 40
+
+fn Kit.geyser_puff(mut k: Kit, c: V3, r: f32, seed: u32, look_: u32, dye: u32) {
+    if r < 0.04 { return }
+    let from = k.tris.len()
+    k.use(look_, dye)
+    let n: u64 = if r > 0.8 { 14 } else if r > 0.3 { 10 } else { 8 }
+    k.ball(c, v3(r, r * 0.88, r), n)
+    let a0 = unit(hash(seed)) * TAU
+    for i in 0..3 {
+        let a = a0 + f(i) * 2.2
+        let q = r * (0.55 + 0.2 * unit(hash2(seed, i.to_u32())))
+        let o = c.go(RIGHT, cos(a) * r * 0.72).go(UP, sin(a) * r * 0.55 + r * 0.1).go(EYE, -0.15 * r * f(i % 2))
+        k.ball(o, v3(q, q * 0.9, q), n)
+    }
+    k.geyser_merge(from)
+}
+
+fn geyser_surge(t: f32) -> f32 {
+    let up = step(0.08, 0.26, t)
+    let down = step(0.62, 0.86, t)
+    0.10 + 0.90 * (1.0 - sq(1.0 - up)) * (1.0 - down * down * (1.6 - 0.6 * down)) + 0.06 * between_(t, 0.2, 0.4, 0.08)
+}
+
+fn geyser_axis(v: f32, h: f32, t: f32) -> V3 {
+    v3(0.0, h * v, 0.0).go(RIGHT, 0.12 * h * v * v + 0.12 * sin(v * 7.0 - t * TAU * 5.0) * v)
+}
+
+fn geyser_jet_at(o: V3, top: f32, far: f32, q: f32) -> V3 {
+    let yy = top * (1.0 - sq(1.0 - q))
+    v3(0.0, yy, 0.0).go(o, far * q * (0.5 + 0.5 * q)).go(RIGHT, 0.12 * GEYSER_TALL * sq(sat(yy / GEYSER_TALL)))
+}
+
+fn Kit.geyser_eruption(mut k: Kit, t: f32) {
+    let s = geyser_surge(t)
+    let h = GEYSER_TALL * s
+    let full = sat((s - 0.1) / 0.9)
+    let beat = t * 4.0
+    let wide = 0.6 + 0.4 * full
+    let spread = 0.3 + 0.7 * full
+    k.use(GEYSER_JET, 0)
+    let from = k.tris.len()
+    k.sheet(20, 24, { u, v =>
+        let a = u * TAU
+        let r = (0.36 + 1.5 * full * power(v, 1.5) + 0.2 * v) * wide * (1.0 + 0.16 * sin(v * 14.0 - beat * TAU * 2.0 + a * 3.0) + 0.1 * sin(a * 7.0)) * (1.0 - step(0.78, 1.0, v) * 0.85)
+        geyser_axis(v, h, t).add(v3(cos(a) * r, -0.2, -sin(a) * r))
+    })
+    for i in 0..24 {
+        let hh = hash(i.to_u32() * 13 + 5)
+        let inner = i < 9
+        let o = heading(f(i) * 2.39996)
+        let pulse = 0.5 + 0.5 * sin((beat + unit(hh)) * TAU)
+        let top = h * (if inner { 0.86 + 0.16 * pulse } else { 0.45 + 0.42 * unit(hash(hh)) + 0.1 * pulse })
+        let far = (if inner { 0.4 + 0.8 * unit(hash(hh + 1)) } else { 1.1 + 1.2 * unit(hash(hh + 1)) }) * spread
+        let end = 1.05 + 0.25 * pulse
+        let thick = (if inner { 0.55 } else { 0.42 }) * wide * (0.8 + 0.4 * unit(hash(hh + 2)))
+        let pts = [geyser_jet_at(o, top, far, end * f(j) / 10.0) for j in 0..11]
+        k.tube(pts, [thick * through([v2(0.0, 0.6), v2(0.6, 1.0), v2(0.85, 0.9), v2(1.0, 0.15)], f(j) / 10.0) for j in 0..11], 7)
+        for j in 0..3 {
+            let u = fract(beat + f(j) / 3.0 + unit(hh))
+            let r = thick * (0.8 + 0.8 * u) * min(sin(u * PI) * 2.5, 1.0) + 0.02
+            k.ball(geyser_jet_at(o, top, far, u * end), v3(r, r * 1.4, r), 8)
+        }
+    }
+    if full > 0.08 {
+        for i in 0..30 {
+            let hh = hash(i.to_u32() * 5 + 300)
+            let o = heading(f(i) * 2.39996 + 1.0)
+            let u = fract(beat + unit(hh))
+            let top = h * (0.55 + 0.42 * unit(hash(hh)))
+            let far = (1.4 + 1.0 * unit(hash(hh + 1))) * spread
+            let r = (0.12 + 0.14 * unit(hash(hh + 2))) * full * sin(u * PI)
+            if r < 0.03 { continue }
+            let q = 0.9 + 0.6 * u
+            let pts = [geyser_jet_at(o, top, far, q - 0.06 * f(j)) for j in 0..4]
+            k.tube(pts, [r, r * 0.9, r * 0.5, 0.01], 6)
+        }
+    }
+    k.geyser_merge(from)
+    for i in 0..26 {
+        let hh = hash(i.to_u32() + 50)
+        let u = fract(f(i) * 0.618 + beat)
+        let o = RIGHT.mul(sway(hh)).go(TOWARD, 0.5).norm()
+        let top = h * (0.6 + 0.4 * unit(hash(hh)))
+        let far = (0.4 + 1.8 * unit(hash(hh + 1))) * spread
+        let line = [geyser_jet_at(o, top, far, u * 1.0 + f(j) * 0.06).go(EYE, -2.0) for j in 0..4]
+        k.faint_mark(line, 6.0, if i % 3 == 0 { hard(P_TEAL) } else if i % 3 == 1 { hard(P_AQUA) } else { 1 }, 0.8)
+    }
+    for i in 0..50 {
+        let hh = hash(i.to_u32() + 90)
+        let u = fract(beat + unit(hh))
+        let o = heading(unit(hash(hh)) * TAU)
+        let top = h * (0.5 + 0.5 * unit(hash(hh + 1)))
+        let far = (1.2 + 0.9 * unit(hash(hh + 2))) * spread
+        let line = [geyser_jet_at(o, top, far, 1.0 + 0.85 * max(u - f(j) * 0.035, 0.0)) for j in 0..3]
+        k.faint_mark(line, 5.0, if i % 3 == 0 { hard(P_TEAL) } else if i % 3 == 1 { hard(P_AQUA) } else { 1 }, 0.95)
+    }
+    let linger = max(full, step(0.2, 0.4, t) * step(0.98, 0.78, t))
+    let crown = GEYSER_TALL * max(s, 0.9 * step(0.3, 0.5, t))
+    if linger > 0.05 {
+        for i in 0..16 {
+            let hh = hash(i.to_u32() * 7 + 1)
+            let u = fract(f(i) / 16.0 + t * 2.0)
+            let base_ = geyser_axis(0.6 + 0.28 * unit(hh), crown, t).go(TOWARD, -1.6)
+            let c = base_.go(RIGHT, -0.8 + 4.6 * u + sway(hash(hh)) * 1.0).add(v3(0.0, 1.8 * u + sway(hash(hh + 1)) * 0.8, 0.0))
+            let r = (0.6 + 1.0 * u) * linger * min(u * 5.0, 1.0) * (1.0 - step(0.6, 1.0, u))
+            k.geyser_puff(c, r, hh, GEYSER_STEAM, 0)
+        }
+    }
+    for i in 0..10 {
+        let hh = hash(i.to_u32() + 200)
+        let u = fract(f(i) / 10.0 + t * 3.0)
+        let c = heading(f(i) * 2.4).mul(0.5 + 1.6 * u * (0.6 + 0.6 * full)).add(v3(0.0, -0.3 - 0.9 * u * u + 0.3 * u, 0.0))
+        k.geyser_puff(c, (0.3 + 0.35 * full) * sin(u * PI) * (0.8 + 0.4 * unit(hh)), hh, GEYSER_STEAM, 0)
+    }
+}
+
+fn Kit.geyser_billow(mut k: Kit, size: f32, tall: f32, t: f32, seed: u32, n: u64) {
+    for i in 0..n {
+        let u = (f(i) + t) / f(n)
+        let r = size * (0.4 + 0.9 * u) * min(u * 7.0, 1.0) * (1.0 - step(0.6, 1.0, u))
+        let c = v3(0.0, tall * power(u, 0.85), 0.0).go(RIGHT, tall * 0.45 * u * u + 0.25 * size * sin(u * 8.0 + unit(seed) * 6.0))
+        k.geyser_puff(c, r, seed, GEYSER_STEAM, 0)
+    }
+}
+
+fn Kit.geyser_wisp(mut k: Kit, base_: V3, tall: f32, wide: f32, drift: f32, ph: f32, t: f32, strong: f32, strands: u64) {
+    for s in 0..strands {
+        let off = (f(s) / f(umax(strands - 1, 1)) - 0.5) * 2.0
+        let line: Vec<V3> = []
+        let from = 0.05 * abs(off) + 0.04 * f(s % 3)
+        let to = 1.0 - 0.25 * abs(off) - 0.08 * f(s % 2)
+        for j in 0..9 {
+            let v = mix(from, to, f(j) / 8.0)
+            let curl = (sin(v * 4.5 - t * TAU + ph) * 0.30 + sin(v * 8.0 - t * TAU * 2.0 + ph * 1.7 + f(s)) * 0.08) * (0.2 + v) * tall * 0.4
+            line.push(base_.add(v3(0.0, tall * v, 0.0)).go(RIGHT, curl + drift * v * v + off * wide * (0.35 + 1.1 * v)))
+        }
+        k.faint_mark(line, 20.0 - 6.0 * abs(off), if s % 3 == 2 { 14 } else { 1 }, strong * (1.0 - 0.4 * abs(off)))
+    }
+}

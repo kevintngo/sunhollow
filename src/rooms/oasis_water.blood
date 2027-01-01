@@ -1,0 +1,138 @@
+namespace city
+
+fn OasisRock.lid(q: OasisRock, inset: f32) -> Vec<V2> { [v2(p.x, p.z) for p in [q.at(f(i) / 48.0 * TAU, q.top, -inset) for i in 0..48]] }
+
+fn Kit.oasis_basin(mut k: Kit, plan: [V2], y: f32) {
+    k.use(OASIS_MUD, OASIS_BED3)
+    k.skirt(outset(plan, 0.24), y - 0.5, y + 0.04, true)
+    let lip = round_plan(outset(plan, 0.12), 0.42)
+    for i in 0..lip.len() {
+        let c = lip[i].0
+        k.use(OASIS_MUD, if i % 3 == 0 { OASIS_ADOBE2 } else { OASIS_ADOBE })
+        let r = k.dice.span(0.24, 0.32)
+        k.ball(v3(c.x, y + 0.02, c.y), v3(r, 0.17, r), 10)
+    }
+    k.use(WATER, 0)
+    k.floor(outset(plan, 0.1), y)
+}
+
+fn Kit.oasis_cascade(mut k: Kit, lip: V3, way: V3, wide: f32, low: f32, reach_: f32) {
+    let b = k.put(spot(lip.x, 0.0, lip.z, std.f32.atan2(way.x, way.z)))
+    let h = lip.y - low
+    k.use(FALL, 0)
+    let x = -wide * 0.5
+    while x < wide * 0.5 - 0.1 {
+        let w = min(k.dice.span(0.35, 0.75), wide * 0.5 - x)
+        if wide * 0.5 - x - w < 0.3 { w = wide * 0.5 - x }
+        let r = reach_ * k.dice.span(0.85, 1.1)
+        k.fall(x, x + w + 0.04, [v2(-0.8, lip.y + 0.01), v2(-0.4, lip.y + 0.22), v2(-0.05, lip.y + 0.18), v2(r * 0.35, lip.y - 0.05), v2(r * 0.65, lip.y - h * 0.22), v2(r * 0.88, lip.y - h * 0.58), v2(r, low)])
+        x += w + k.dice.span(0.0, 0.08)
+    }
+    for m in [1.0f32, -1.0] {
+        k.use(ROCK, OASIS_BED3)
+        k.lump(v3(m * (wide * 0.5 + 0.2), lip.y + 0.1, -0.35), v3(0.32, 0.28, 0.36), 0.2, k.dice.seed(), 10)
+        k.use(ROCK, 0)
+        k.lump(v3(m * (wide * 0.5 + 0.25), low, reach_ * 0.8), v3(0.4, 0.35, 0.4), 0.25, k.dice.seed(), 10)
+    }
+    k.use(FOAM, 0)
+    k.foam(0.0, low, reach_ + 0.15, wide * 0.6, 0.4, (wide * 12.0).to_u64())
+    k.at = b
+}
+
+fn oasis_fwd(turn: f32) -> V3 { v3(sin(0.785398 + turn), 0.0, cos(0.785398 + turn)) }
+
+fn Kit.oasis_waters(mut k: Kit, shore: Shore) {
+    let rocks = oasis_rocks()
+    let y1 = OASIS_SPRING + 0.25
+    let y2 = OASIS_BASIN + 0.25
+    let p1 = rocks[3].lid(0.55)
+    let p2 = rocks[4].lid(0.5)
+    k.oasis_basin(p1, y1)
+    k.oasis_basin(p2, y2)
+
+    let g = rocks[0].rim(-0.2, 1.0, 6.5, 0.0)
+    let turn: f32 = -0.35
+    let b = k.put(spot(g.x, 0.0, g.z, 0.785398 + turn))
+    let base = y1 - 0.3
+    k.use(OASIS_MUD, OASIS_ADOBE)
+    k.prism(pointed(0.0, base, 1.5, 2.9, 1.7), -1.4, 0.45)
+    k.use(OASIS_TILE, 0)
+    k.decal(pointed(0.0, base, 1.28, 2.85, 1.5), 0.47)
+    k.use(OASIS_HOLLOW, 0)
+    k.decal(pointed(0.0, base, 0.85, 1.9, 1.0), 0.49)
+    k.sun_disc(v3(0.0, base + 3.55, 0.52), 0.48)
+    k.use(OASIS_MUD, OASIS_ADOBE2)
+    k.turned(0.0, base + 1.3, 0.5, [v2(0.1, -0.5), v2(0.5, -0.2), v2(0.75, 0.1), v2(0.7, 0.18), v2(0.0, 0.12)], 20)
+    k.use(WATER, 0)
+    k.turned(0.0, base + 1.3, 0.5, [v2(0.66, 0.17), v2(0.0, 0.17)], 20)
+    k.use(FALL, 0)
+    k.fall(-0.22, 0.22, [v2(0.5, base + 2.5), v2(0.7, base + 2.4), v2(0.8, base + 1.5)])
+    k.fall(-0.5, 0.5, [v2(1.15, base + 1.48), v2(1.4, base + 1.35), v2(1.55, base + 0.9), v2(1.6, y1)])
+    k.foam(0.0, y1, 1.7, 0.7, 0.35, 12)
+    k.at = b
+
+    let c1 = vat(rocks[3].r, y1, rocks[3].t)
+    let c2 = vat(rocks[4].r, y2, rocks[4].t)
+    let d1 = oasis_fwd(-0.2)
+    let l1 = oasis_edge(p1, c1, d1)
+    k.oasis_cascade(l1.go(d1, 0.3), d1, 1.8, y2, 0.8)
+    for q in [(-0.75f32, 1.1f32), (0.25, 1.7)] {
+        let d = oasis_fwd(q.0)
+        let l2 = oasis_edge(p2, c2, d)
+        k.oasis_cascade(l2.go(d, 0.25), d, q.1, -OASIS_DROP, 0.85)
+    }
+    let lc = c2.go(RIGHT, 1.5)
+    k.lilies(lc.x, y2, lc.z, 0.5, 0.5, 4, [WHITE, OASIS_CREAM])
+    let lc2 = c1.go(RIGHT, 1.6).go(TOWARD, 0.3)
+    k.lilies(lc2.x, y1, lc2.z, 0.5, 0.5, 3, [WHITE, OASIS_CREAM])
+
+    let y = -OASIS_DROP
+    for q in [(4.5f32, 2.5f32), (3.4, 3.5), (-2.0, 3.3), (3.9, -0.3), (-2.7, -1.6)] {
+        let c = ground_at(q.0, q.1)
+        k.lilies(c.x, y, c.z, 0.9, 0.8, 7, [WHITE, OASIS_CREAM, WHITE])
+    }
+    let c = ground_at(0.8, 1.6)
+    k.ripples(c.x, y, c.z, 2.8, 2.8, 22)
+    k.moving(M_RINGS, vspot(3.9, y, 1.0, 0.0), 0.8, 0.0, 0, 0, 12, 2, 90.0)
+    k.stands_on(y)
+    let well = c2.go(RIGHT, -0.2).go(TOWARD, 0.2)
+    k.use(OASIS_MUD, OASIS_ADOBE)
+    k.turned(well.x, y2 - 0.1, well.z, [v2(0.3, 0.0), v2(0.15, 0.3), v2(0.12, 0.5), v2(0.4, 0.7), v2(0.0, 0.68)], 16)
+    k.moving(OASIS_M_JET, shift(well.x, y2 + 0.6, well.z), 0.8, 1.0, 0, 0, 8, 2, 90.0)
+    k.stands_on(y2)
+    for q in [(4.5f32, -0.5f32), (5.2, 1.5), (2.9, -2.2)] {
+        let p = ground_at(q.0, q.1)
+        k.reeds(p.x, y, p.z, 0.45, 22, 1.3, OASIS_CREAM)
+        k.oasis_papyrus(v3(p.x, y, p.z), 1.9)
+    }
+    for i in 0..500 {
+        let x = k.dice.span(-8.0, 8.0)
+        let z = k.dice.span(-8.0, 8.0)
+        let s = shore.at(x, z)
+        let v = in_view(x, z)
+        if s < -0.3 || s > 0.2 || v.y < -2.4 || v.x < -2.0 { continue }
+        let r = k.dice.span(0.18, 0.42)
+        k.use(ROCK, nth([0, OASIS_BED3, OASIS_BED1], i))
+        k.lump(v3(x, -0.25, z), v3(r * 1.3, r * 0.8, r), 0.2, k.dice.seed(), 10)
+    }
+}
+
+fn oasis_edge(plan: [V2], c: V3, d: V3) -> V3 {
+    let s: f32 = 0.0
+    while s < 8.0 && inside(plan, c.x + d.x * s, c.z + d.z * s) { s += 0.05 }
+    c.go(d, s)
+}
+
+fn Kit.oasis_papyrus(mut k: Kit, p: V3, tall: f32) {
+    for i in 0..6 {
+        let o = heading(f(i) * 2.4 + p.x)
+        let h = tall * k.dice.span(0.7, 1.15)
+        let top = p.go(o, 0.15 + h * 0.25).add(v3(0.0, h, 0.0))
+        let foot = p.go(o, 0.12)
+        k.wire([foot, foot.lerp(top, 0.5).add(v3(0.0, 0.1, 0.0)), top], 2.0, 6, 1.0)
+        for j in 0..9 {
+            let e = heading(f(j) * 0.7).add(v3(0.0, k.dice.span(-0.1, 0.9), 0.0)).norm()
+            k.blade(top, e, 0.34, 0.07, if j % 2 == 0 { OASIS_PALM0 } else { OASIS_PALM1 })
+        }
+    }
+}

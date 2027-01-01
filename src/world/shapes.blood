@@ -1,0 +1,276 @@
+namespace city
+
+pub const UPWARD: V3 = V3 { x: 0.0, y: 1.0, z: 0.0 }
+pub const TOWARD: V3 = V3 { x: 0.70711, y: 0.0, z: 0.70711 }
+
+pub fn spot(x: f32, y: f32, z: f32, turn: f32) -> Xf { shift(x, y, z).then(turn_y(turn)) }
+pub fn sized(s: f32) -> Xf { scale(s, s, s) }
+pub fn seen_from(foot: V3, r: f32, u: f32, t: f32) -> V3 { foot.go(RIGHT, r).go(UPWARD, u).go(TOWARD, t) }
+pub fn heading(a: f32) -> V3 { v3(cos(a), 0.0, sin(a)) }
+
+pub fn square(v: V3, d: V3) -> V3 {
+    let q = v.go(d, -v.dot(d))
+    if q.dot(q) < 0.000001 { any_square(d) } else { q.norm() }
+}
+
+pub fn fract(x: f32) -> f32 { x - std.f32.floor(x) }
+pub fn clamp(x: f32, lo: f32, hi: f32) -> f32 { min(max(x, lo), hi) }
+pub fn nth(list: [u32], i: u64) -> u32 { list[i % list.len()] }
+pub fn Dice.any(mut d: Dice, list: [u32]) -> u32 { list[d.among(list.len())] }
+
+pub fn along_y(a: V3, b: V3) -> Xf {
+    let y = b.sub(a).norm()
+    let x = any_square(y)
+    Xf { o: a, x, y, z: x.cross(y) }
+}
+
+pub fn Kit.beam(mut k: Kit, a: V3, b: V3, w: f32, h: f32) {
+    let d = b.sub(a)
+    let l = d.len()
+    if l < 0.0001 { return }
+    let y = d.mul(1.0 / l)
+    let x = if abs(y.y) > 0.98 { v3(1.0, 0.0, 0.0) } else { UPWARD.cross(y).norm() }
+    let back = k.put(Xf { o: a, x, y, z: x.cross(y) })
+    let was = k.loose
+    k.loose = true
+    k.box(-w * 0.5, 0.0, -h * 0.5, w * 0.5, l, h * 0.5)
+    k.loose = was
+    k.at = back
+}
+
+pub fn Kit.post(mut k: Kit, x: f32, y: f32, z: f32, r: f32, tall: f32) { k.rod(v3(x, y, z), v3(x, y + tall, z), r, 8) }
+
+pub fn Kit.drum(mut k: Kit, x: f32, y: f32, z: f32, r: f32, tall: f32) {
+    k.turned(x, y, z, [v2(r, 0.0), v2(r, tall), v2(0.0, tall)], if r > 0.6 { 32 } else { 18 })
+}
+
+pub fn Kit.orb(mut k: Kit, c: V3, r: f32) { k.ball(c, v3(r, r, r), if r > 0.5 { 20 } else if r > 0.12 { 12 } else { 8 }) }
+
+pub fn Kit.hoop_level(mut k: Kit, c: V3, r: f32, thick: f32) {
+    let n: u64 = if r > 1.0 { 40 } else { 20 }
+    k.tube([c.add(v3(cos(f(i) / f(n) * TAU) * r, 0.0, sin(f(i) / f(n) * TAU) * r)) for i in 0..n + 1], [thick], 6)
+}
+
+pub fn Kit.hoop_up(mut k: Kit, c: V3, r: f32, thick: f32) {
+    let n: u64 = if r > 1.0 { 40 } else { 24 }
+    k.tube([c.add(v3(cos(f(i) / f(n) * TAU) * r, sin(f(i) / f(n) * TAU) * r, 0.0)) for i in 0..n + 1], [thick], 6)
+}
+
+pub fn Kit.bough(mut k: Kit, p: [V3], r0: f32, r1: f32, sides: u64) {
+    let c = curve(p, 5)
+    k.tube(c, [mix(r0, r1, f(i) / f(c.len() - 1)) for i in 0..c.len()], sides)
+}
+
+pub fn loop2(p: [V2], fine: u64) -> Vec<V2> {
+    let n = p.len()
+    let out: Vec<V2> = []
+    for i in 0..n {
+        let a = p[(i + n - 1) % n]
+        let b = p[i]
+        let c = p[(i + 1) % n]
+        let d = p[(i + 2) % n]
+        for j in 0..fine {
+            let t = f(j) / f(fine)
+            let t2 = t * t
+            let t3 = t2 * t
+            out.push(a.mul(-0.5 * t3 + t2 - 0.5 * t).add(b.mul(1.5 * t3 - 2.5 * t2 + 1.0)).add(c.mul(-1.5 * t3 + 2.0 * t2 + 0.5 * t)).add(d.mul(0.5 * t3 - 0.5 * t2)))
+        }
+    }
+    out
+}
+
+pub fn path2(p: [V2], fine: u64) -> Vec<V2> { [v2(q.x, q.y) for q in curve([v3(q.x, q.y, 0.0) for q in p], fine)] }
+
+pub fn rounded(x0: f32, y0: f32, x1: f32, y1: f32, r: f32) -> Vec<V2> {
+    let out: Vec<V2> = []
+    let cs: [V2; 4] = [v2(x1 - r, y0 + r), v2(x1 - r, y1 - r), v2(x0 + r, y1 - r), v2(x0 + r, y0 + r)]
+    for c in 0..4 { for i in 0..6 { let a = (f(c) - 1.0 + f(i) / 5.0) * PI * 0.5; out.push(v2(cs[c].x + cos(a) * r, cs[c].y + sin(a) * r)) } }
+    out
+}
+
+pub fn oval(x: f32, y: f32, rx: f32, ry: f32, n: u64) -> Vec<V2> { [v2(x + rx * cos(f(i) / f(n) * TAU), y + ry * sin(f(i) / f(n) * TAU)) for i in 0..n] }
+
+pub fn blob(x: f32, y: f32, rx: f32, ry: f32, wobble: f32, seed: u32) -> Vec<V2> {
+    [v2(x + rx * cos(a) * (1.0 + wobble * noise2(cos(a) * 1.4, sin(a) * 1.4, seed)), y + ry * sin(a) * (1.0 + wobble * noise2(cos(a) * 1.4, sin(a) * 1.4, seed))) for a in [f(i) / 40.0 * TAU for i in 0..40]]
+}
+
+pub fn doorway(x: f32, y: f32, half: f32, tall: f32) -> Vec<V2> {
+    let out: Vec<V2> = [v2(x - half, y), v2(x + half, y)]
+    for i in 0..13 { let a = f(i) / 12.0 * PI; out.push(v2(x + half * cos(a), y + tall + half * sin(a))) }
+    out
+}
+
+pub fn pointed(x: f32, y: f32, half: f32, tall: f32, rise: f32) -> Vec<V2> {
+    let out: Vec<V2> = [v2(x - half, y), v2(x + half, y)]
+    for i in 0..17 {
+        let t = f(i) / 16.0 * 2.0 - 1.0
+        let s = 1.0 - abs(t)
+        out.push(v2(x - half * t, y + tall + rise * power(sin(s * PI * 0.5), 0.75) * (0.75 + 0.25 * s)))
+    }
+    out
+}
+
+pub fn inside(p: [V2], x: f32, y: f32) -> bool {
+    let c = false
+    let n = p.len()
+    for i in 0..n {
+        let a = p[i]
+        let b = p[(i + 1) % n]
+        if (a.y > y) != (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x { c = !c }
+    }
+    c
+}
+
+pub fn off_path(p: [V2], x: f32, y: f32) -> f32 {
+    let q = v2(x, y)
+    let best: f32 = 1.0e9
+    for i in 0..p.len() - 1 {
+        let e = p[i + 1].sub(p[i])
+        let t = sat(q.sub(p[i]).dot(e) / max(e.dot(e), 0.000001))
+        best = min(best, q.sub(p[i].add(e.mul(t))).len())
+    }
+    best
+}
+
+pub fn Kit.patch(mut k: Kit, plan: [V2], holes: [Vec<V2>], y: f32) {
+    let ring = bridge(plan, holes)
+    let cut = ears(ring)
+    let _ = k.fresh()
+    let i: u64 = 0
+    while i + 2 < cut.len() {
+        let a = ring[cut[i].to_u64()]
+        let b = ring[cut[i + 1].to_u64()]
+        let c = ring[cut[i + 2].to_u64()]
+        k.flat3(v3(a.x, y, a.y), v3(c.x, y, c.y), v3(b.x, y, b.y))
+        i += 3
+    }
+}
+
+pub fn Kit.floor(mut k: Kit, plan: [V2], y: f32) { k.patch(plan, [], y) }
+
+pub fn Kit.skirt(mut k: Kit, plan: [V2], y0: f32, y1: f32, closed: bool) {
+    let n = plan.len()
+    let flip: f32 = if area2(plan) > 0.0 { 1.0 } else { -1.0 }
+    let run: f32 = 0.0
+    let _ = k.fresh()
+    let m = if closed { n } else { n - 1 }
+    for i in 0..m {
+        let a = plan[i]
+        let b = plan[(i + 1) % n]
+        let l = b.sub(a).len()
+        if l < 0.00001 { continue }
+        let d = b.sub(a).mul(1.0 / l)
+        let before = if i > 0 || closed { a.sub(plan[(i + n - 1) % n]).norm() } else { d }
+        let after = if i + 2 < n || closed { plan[(i + 2) % n].sub(b).norm() } else { d }
+        let here = v2(d.y * flip, -d.x * flip)
+        let na = here
+        let nb = here
+        if before.dot(d) > 0.8 { na = here.add(v2(before.y * flip, -before.x * flip)).norm() } else { let _ = k.fresh() }
+        if after.dot(d) > 0.8 { nb = here.add(v2(after.y * flip, -after.x * flip)).norm() }
+        let n0 = v3(na.x, 0.0, na.y)
+        let n1 = v3(nb.x, 0.0, nb.y)
+        let p0 = v3(a.x, y0, a.y)
+        let p1 = v3(b.x, y0, b.y)
+        let p2 = v3(b.x, y1, b.y)
+        let p3 = v3(a.x, y1, a.y)
+        k.tri(p0, p1, p2, n0, n1, n1, v2(run, y0), v2(run + l, y0), v2(run + l, y1))
+        k.tri(p0, p2, p3, n0, n1, n0, v2(run, y0), v2(run + l, y1), v2(run, y1))
+        run += l
+    }
+}
+
+pub fn Kit.slab(mut k: Kit, plan: [V2], y0: f32, y1: f32) {
+    k.floor(plan, y1)
+    k.skirt(plan, y0, y1, true)
+}
+
+pub fn Kit.decal(mut k: Kit, plan: [V2], z: f32) {
+    let ring = bridge(plan, [])
+    let cut = ears(ring)
+    let _ = k.fresh()
+    let i: u64 = 0
+    while i + 2 < cut.len() {
+        let a = ring[cut[i].to_u64()]
+        let b = ring[cut[i + 1].to_u64()]
+        let c = ring[cut[i + 2].to_u64()]
+        k.flat3(v3(a.x, a.y, z), v3(b.x, b.y, z), v3(c.x, c.y, z))
+        i += 3
+    }
+}
+
+pub fn Kit.trim(mut k: Kit, path: [V2], z: f32, w: f32, d: f32, closed: bool) {
+    let h = w * 0.5
+    k.sweep([v3(q.x, q.y, z) for q in path], [v2(-h, 0.0), v2(-h, d), v2(h, d), v2(h, 0.0)], v3(0.0, 0.0, 1.0), closed)
+}
+
+pub fn edges_of(line: [V2], half: f32, wobble: f32, seed: u32) -> (Vec<V2>, Vec<V2>) {
+    let l: Vec<V2> = []
+    let r: Vec<V2> = []
+    let n = line.len()
+    for i in 0..n {
+        let d = line[umin(i + 1, n - 1)].sub(line[if i > 0 { i - 1 } else { 0 }]).norm()
+        let s = v2(-d.y, d.x)
+        let w = half * (1.0 + wobble * noise2(f(i) * 0.25, 1.0, seed))
+        l.push(line[i].add(s.mul(w)))
+        r.push(line[i].sub(s.mul(w)))
+    }
+    (l, r)
+}
+
+pub fn Kit.ribbon(mut k: Kit, line: [V2], half: f32, y: f32, wobble: f32) {
+    let (l, r) = edges_of(line, half, wobble, k.dice.seed())
+    let _ = k.fresh()
+    for i in 0..line.len() - 1 {
+        k.flat3(v3(l[i].x, y, l[i].y), v3(r[i].x, y, r[i].y), v3(r[i + 1].x, y, r[i + 1].y))
+        k.flat3(v3(l[i].x, y, l[i].y), v3(r[i + 1].x, y, r[i + 1].y), v3(l[i + 1].x, y, l[i + 1].y))
+    }
+}
+
+pub fn Kit.lump(mut k: Kit, c: V3, r: V3, rough: f32, seed: u32, n: u64) {
+    let o = v3(unit(hash(seed)) * 50.0, unit(hash(seed + 1)) * 50.0, 0.0)
+    k.sheet(n, n / 2 + 2, { u, v =>
+        let a = u * TAU
+        let p = (1.0 - v) * PI
+        let d = v3(sin(p) * cos(a), cos(p), -sin(p) * sin(a))
+        let q = 1.0 + rough * noise3(d.mul(1.3).add(o), seed)
+        c.add(d.per(r).mul(q))
+    })
+}
+
+pub fn Kit.panel(mut k: Kit, a: V3, b: V3, c: V3, d: V3) {
+    let n = b.sub(a).cross(d.sub(a)).norm()
+    let w = b.sub(a).len()
+    let h = d.sub(a).len()
+    let _ = k.fresh()
+    k.tri(a, b, c, n, n, n, v2(0.0, 0.0), v2(w, 0.0), v2(w, h))
+    k.tri(a, c, d, n, n, n, v2(0.0, 0.0), v2(w, h), v2(0.0, h))
+}
+
+pub fn Kit.stairs(mut k: Kit, x0: f32, x1: f32, top: f32, z: f32, tread: f32, n: u64) {
+    for i in 1..n {
+        k.box(x0, -0.05, z + tread * f(i - 1) - 0.01, x1, top * f(n - i) / f(n), z + tread * f(i))
+    }
+}
+
+pub fn sq(x: f32) -> f32 { x * x }
+
+pub fn aloft(x: f32, y: f32, near: f32) -> V3 {
+    let g = RIGHT.mul(x).go(TOWARD, near)
+    v3(g.x, (y - g.dot(UP)) / UP.y, g.z)
+}
+
+pub fn ground_at(r: f32, t: f32) -> V3 { RIGHT.mul(r).go(TOWARD, t) }
+pub fn plan_at(r: f32, t: f32) -> V2 { let g = ground_at(r, t); v2(g.x, g.z) }
+pub fn vat(r: f32, y: f32, t: f32) -> V3 { ground_at(r, t).add(v3(0.0, y, 0.0)) }
+pub fn in_view(x: f32, z: f32) -> V2 { v2((x - z) * 0.70711, (x + z) * 0.70711) }
+pub fn vspot(r: f32, y: f32, t: f32, turn: f32) -> Xf { let g = ground_at(r, t); spot(g.x, y, g.z, 0.785398 + turn) }
+pub fn vloop(p: [(f32, f32)], fine: u64) -> Vec<V2> { loop2([plan_at(q.0, q.1) for q in p], fine) }
+pub fn vpath(p: [(f32, f32)], fine: u64) -> Vec<V2> { path2([plan_at(q.0, q.1) for q in p], fine) }
+
+pub fn vlobe(r: f32, t: f32, a: f32, b: f32, turn: f32, wobble: f32, seed: u32) -> Vec<V2> {
+    let c = cos(turn)
+    let s = sin(turn)
+    [plan_at(r + q.x * c - q.y * s, t + q.x * s + q.y * c) for q in blob(0.0, 0.0, a, b, wobble, seed)]
+}
+
+pub fn kept_in(p: V2, pad: f32) -> V2 { v2(clamp(p.x, -12.0 + pad, 12.0 - pad), clamp(p.y, -12.0 + pad, 12.0 - pad)) }

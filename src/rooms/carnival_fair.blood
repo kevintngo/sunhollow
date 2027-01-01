@@ -1,0 +1,130 @@
+namespace city
+
+fn carnival_cart_at() -> Xf { vspot(10.8, 0.0, 4.5, -0.7) }
+fn carnival_stairs_at() -> Xf { vspot(-6.7, 0.0, -5.55, 0.2) }
+
+fn carnival_wild(edge: [V2], rails: [V2], walk: [V2], hedges: [Vec<V2>], x: f32, z: f32) -> bool {
+    if abs(x) > 11.8 || abs(z) > 11.8 { return false }
+    let p = v3(x, 0.0, z)
+    if carnival_sand(x, z) > -0.1 { return false }
+    if off_path(rails, x, z) < 1.0 || off_path(walk, x, z) < CARNIVAL_WALK + 0.4 { return false }
+    if p.sub(carnival_tramp_at()).len() < 2.1 { return false }
+    for i in 0..3 { let l = carnival_local(carnival_booth_at(i), p); if abs(l.x) < 1.9 && l.z > -2.1 && l.z < 1.2 { return false } }
+    if p.sub(carnival_cart_at().o).len() < 1.4 { return false }
+    for i in 0..2 { if p.sub(carnival_kite_at(i)).len() < 0.9 { return false } }
+    if p.sub(carnival_vane_at()).len() < 1.1 { return false }
+    let g = carnival_local(carnival_arch_at(), p)
+    if abs(g.x) < 2.4 && abs(g.z) < 0.7 { return false }
+    if abs(abs(g.x) - 1.8) < 0.6 && abs(g.z + 0.95) < 0.6 { return false }
+    for h in hedges { if off_path(h, x, z) < 0.6 { return false } }
+    let v = in_view(x, z)
+    v.y > carnival_edge_t(edge, v.x) + 0.3
+}
+
+fn Kit.carnival_fair(mut k: Kit, edge: [V2]) {
+    let rails = [v2(p.x, p.z) for p in carnival_rails(48)]
+    let loop_ = [rails[i % 48] for i in 0..49]
+    let walk = carnival_walk()
+    let hedges: Vec<Vec<V2>> = [carnival_hedge_line(-1.0), carnival_hedge_line(1.0)]
+
+    let s = k.put(carnival_stairs_at())
+    k.use(CARNIVAL_STONE, 0)
+    k.box(-0.8, 0.0, -0.6, 0.8, CARNIVAL_TERRACE, 0.1)
+    k.stairs(-0.8, 0.8, CARNIVAL_TERRACE, 0.1, 0.32, 7)
+    k.use(CARNIVAL_WALL, 0)
+    for m in [1.0f32, -1.0] {
+        let b = k.put(shift(m * 0.95, 0.0, 0.0).then(turn_y(-PI * 0.5)))
+        k.prism([v2(-0.5, 0.0), v2(2.1, 0.0), v2(2.1, 0.5), v2(0.1, CARNIVAL_TERRACE + 0.3), v2(-0.5, CARNIVAL_TERRACE + 0.3)], -0.15, 0.15)
+        k.at = b
+        k.planter(m * 0.95, 0.5, 1.95, 0.25, CARNIVAL_BAY, CARNIVAL_SUN)
+    }
+    k.at = s
+
+    for i in 0..3 {
+        let b = k.put(carnival_booth_at(i))
+        k.carnival_booth(i, nth([CARNIVAL_GOLD, CARNIVAL_GOLD, CARNIVAL_RED], i), nth([CARNIVAL_CHESTNUT, CARNIVAL_CHESTNUT, CARNIVAL_OXBLOOD], i))
+        k.at = b
+    }
+    let cb = k.put(carnival_cart_at())
+    k.carnival_cart(CARNIVAL_RED)
+    k.at = cb
+
+    k.carnival_ringfloor(carnival_jug_at(), 1.0)
+    k.carnival_trampoline()
+
+    let T = CARNIVAL_TERRACE
+    k.carnival_goldtree(vat(-9.0, T, -6.9), 6.5, 2.3, 3)
+    let g2 = vat(2.6, T, -12.6)
+    let _ = k.broadleaf(g2.x, T, g2.z, Treeish { tall: 8.5, wide: 2.6, clear: 3.0, thick: 0.28, colors: carnival_greens(), seed: 12 })
+    let g3 = vat(-0.6, T, -14.8)
+    let _ = k.broadleaf(g3.x, T, g3.z, Treeish { tall: 9.5, wide: 2.8, clear: 3.0, thick: 0.3, colors: carnival_greens(), seed: 14 })
+    let g4 = vat(3.6, T, -9.6)
+    let _ = k.broadleaf(g4.x, T, g4.z, Treeish { tall: 4.6, wide: 1.7, clear: 1.8, thick: 0.2, colors: carnival_greens(), seed: 21 })
+
+    k.carnival_sunflowers(vat(-10.6, T, -5.4), 0.8, 8, 1.9)
+    k.carnival_sunflowers(vat(-7.6, T, -6.0), 0.5, 4, 1.6)
+    k.carnival_sunflowers(vat(3.4, T, -7.8), 0.8, 7, 1.8)
+    k.carnival_sunflowers(ground_at(-13.4, -2.1), 0.8, 9, 1.9)
+    k.carnival_sunflowers(ground_at(15.5, 0.2), 0.6, 6, 1.8)
+    k.carnival_sunflowers(ground_at(5.6, -9.6), 0.6, 5, 1.8)
+
+    let fc = carnival_fount_at()
+    for i in 0..260 {
+        let a = k.dice.roll() * TAU
+        let p = carnival_oval(a, k.dice.span(0.3, 0.74))
+        if p.sub(fc).len() < 2.15 { continue }
+        let col = if sin(a * 2.0) > 0.6 { CARNIVAL_RED } else if sin(a * 2.0) > -0.3 { CARNIVAL_SUN } else { CARNIVAL_WHITE }
+        k.carnival_flower(p, k.dice.span(0.25, 0.5), col)
+    }
+    for i in 0..2 {
+        let p = carnival_oval(f(i) * PI, 0.58)
+        k.shrub(p.x, 0.0, p.z, 0.55, carnival_greens(), if i == 0 { CARNIVAL_RED } else { CARNIVAL_SUN }, 14)
+    }
+
+    for i in 0..5600 {
+        let x = k.dice.span(-11.8, 11.8)
+        let z = k.dice.span(-11.8, 11.8)
+        if !carnival_wild(edge, loop_, walk, hedges, x, z) { continue }
+        let n = noise2(x * 0.4, z * 0.4, 91)
+        if n > -0.2 {
+            let col = nth([CARNIVAL_RED, CARNIVAL_RED, CARNIVAL_SUN, CARNIVAL_GOLD, CARNIVAL_WHITE, CARNIVAL_WHITE], (sat(noise2(x * 0.22, z * 0.22, 17) * 1.8 + 0.58 + k.dice.sway(0.08)) * 5.99).to_u64())
+            k.carnival_flower(v3(x, 0.0, z), k.dice.span(0.18, 0.42), col)
+        } else { k.tuft(v3(x, 0.0, z), 0.3) }
+    }
+    k.carnival_bed(ground_at(0.9, 14.6), 1.1, 0.9, 50, [CARNIVAL_WHITE, CARNIVAL_WHITE, CARNIVAL_SUN], 0.5)
+    k.carnival_bed(ground_at(-11.2, 4.1), 1.6, 0.9, 50, [CARNIVAL_SUN, CARNIVAL_GOLD, CARNIVAL_GOLD], 0.45)
+    k.carnival_bed(ground_at(-4.6, 9.3), 1.3, 1.1, 50, [CARNIVAL_RED, CARNIVAL_RED, CARNIVAL_RED_DEEP, CARNIVAL_RED], 0.45)
+    let bushes: [(f32, f32, f32); 12] = [(-14.4, -1.6, 0.55), (12.9, -2.9, 0.6), (7.2, -8.3, 0.7), (8.6, -7.4, 0.55), (6.0, -8.0, 0.5), (-12.6, -3.2, 0.6), (-8.4, -4.7, 0.55), (3.9, 12.0, 0.45), (1.2, 14.7, 0.45), (-0.1, 15.9, 0.4), (12.4, 3.9, 0.5), (5.0, -6.8, 0.6)]
+    for i in 0..bushes.len() {
+        let q = bushes[i]
+        let p = ground_at(q.0, q.1)
+        k.shrub(p.x, 0.0, p.z, q.2, carnival_greens(), nth([CARNIVAL_SUN, CARNIVAL_WHITE, CARNIVAL_RED, CARNIVAL_SUN], i), 12)
+    }
+    let dc = carnival_dance_at()
+    for i in 0..260 {
+        let a = k.dice.roll() * TAU
+        let r = k.dice.span(3.4, 7.0)
+        let p = dc.add(v3(cos(a) * r, 0.02, sin(a) * r))
+        if carnival_sand(p.x, p.z) < 0.0 || off_path(loop_, p.x, p.z) < 0.9 || off_path(walk, p.x, p.z) < 1.4 { continue }
+        if p.sub(carnival_jug_at()).len() < 1.2 || p.sub(carnival_tramp_at()).len() < 1.2 { continue }
+        k.use(INLAY, nth([CARNIVAL_GOLD, CARNIVAL_CREAM, CARNIVAL_RED, CARNIVAL_CREAM], i))
+        k.leaf(p, heading(a * 7.0), UPWARD, 0.12, 0.09)
+    }
+
+    let m1 = k.carnival_mast(ground_at(-5.6, -2.0), 5.4)
+    let m3 = k.carnival_mast(ground_at(4.3, -0.6), 4.8)
+    let m4 = k.carnival_mast(ground_at(10.2, 0.0), 4.2)
+    let m5 = k.carnival_mast(ground_at(-1.4, -2.6), 5.6)
+    k.carnival_bunting(m1, m5, 0.7)
+    k.carnival_bunting(m5, m3, 0.8)
+    k.carnival_bunting(m3, m4, 0.6)
+
+    k.carnival_spire(carnival_swing_at().add(v3(0.0, CARNIVAL_CROWN + 3.6, 0.0)), 2.4, 3.2, 0.45, 0)
+
+    let band = carnival_band_at().point(v3(0.0, 4.6, 0.5))
+    k.moving(CARNIVAL_M_NOTES, shift(band.x, band.y, band.z), 1.1, 3.0, 0, 0, 16, 2, 90.0)
+    let spins: [(f32, f32, f32); 4] = [(-10.2, 5.6, 1.1), (0.3, 15.2, 1.4), (3.0, 12.2, 1.3), (-4.4, 9.9, 1.3)]
+    for i in 0..spins.len() { k.carnival_spinner(ground_at(spins[i].0, spins[i].1), spins[i].2, 0.5, i) }
+    k.carnival_fly(0, 1.3, CARNIVAL_RED, CARNIVAL_RED_DEEP)
+    k.carnival_fly(1, 1.0, CARNIVAL_GOLD, CARNIVAL_AMBER)
+}

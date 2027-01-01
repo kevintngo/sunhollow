@@ -1,0 +1,183 @@
+namespace city
+
+fn dyeworks_outline(i: u64) -> Vec<V2> {
+    let out: Vec<V2> = []
+    let n: u64 = 360
+    let corner = dyeworks_angle(-12.0, -12.0)
+    let done = false
+    for j in 0..n {
+        let a = -PI + f(j) / f(n) * TAU
+        if !done && a > corner { out.push(v2(-12.0, -12.0)); done = true }
+        let p = dyeworks_polar(dyeworks_edge(i, a), a, 0.0)
+        out.push(v2(p.x, p.z))
+    }
+    out
+}
+
+fn dyeworks_paved(x: f32, z: f32, wet: f32) -> bool {
+    let b = dyeworks_in_bank(x, z)
+    if b.y > 0.0 && !(z < -3.0 && x < 10.0) { return false }
+    if z < -3.0 && x > 10.0 { return false }
+    x > -8.6 + 0.3 * sin(z * 0.9)
+}
+
+fn Kit.dyeworks_land(mut k: Kit, shore: Shore) {
+    k.slice(Slice { deep: 3.3, seed: 71, gaps: gaps_of(shore), wet: 1.7, bowl: 0.6, flowers: [DYEWORKS_AI, DYEWORKS_PERI, DYEWORKS_COBALT], body: DYEWORKS_EARTH, soil: TOPSOIL,
+        greens: [DYEWORKS_LEAF1, DYEWORKS_LEAF2, DYEWORKS_LEAF3], sea: [DYEWORKS_SEA1, DYEWORKS_SEA2, DYEWORKS_SEA3, DYEWORKS_SEA4], stones: 30 })
+    k.terrain(140, { x, z => -(DYEWORKS_DROP + 0.35) * step(-0.3, 0.3, shore.at(x, z)) }, { x, z =>
+        let s = shore.at(x, z)
+        if s > -0.25 { (BEDSOIL, LOAM) } else if dyeworks_paved(x, z, s) { (DYEWORKS_PAVE2, 0) } else { (MEADOW, 0) }
+    })
+    k.use(WATER, 0)
+    let _ = k.fresh()
+    let m: u64 = 60
+    let c = 24.0 / f(m)
+    for j in 0..m {
+        let z = -12.0 + c * f(j)
+        let i: u64 = 0
+        while i < m {
+            let x = -12.0 + c * f(i)
+            if shore.at(x + c * 0.5, z + c * 0.5) < -0.8 { i += 1; continue }
+            let i0 = i
+            while i < m && shore.at(-12.0 + c * (f(i) + 0.5), z + c * 0.5) >= -0.8 { i += 1 }
+            let x1 = -12.0 + c * f(i)
+            let x0 = -12.0 + c * f(i0)
+            k.flat3(v3(x0, -DYEWORKS_DROP, z + c), v3(x1, -DYEWORKS_DROP, z + c), v3(x1, -DYEWORKS_DROP, z))
+            k.flat3(v3(x0, -DYEWORKS_DROP, z + c), v3(x1, -DYEWORKS_DROP, z), v3(x0, -DYEWORKS_DROP, z))
+        }
+    }
+
+    k.use(DYEWORKS_WALL, 0)
+    k.box(DYEWORKS_SX0, -0.9, -12.0, DYEWORKS_SX1 + 0.15, dyeworks_level(2) - 0.02, DYEWORKS_SZ1)
+    k.use(DYEWORKS_PAVE, 0)
+    k.ground(DYEWORKS_SX0, -12.0, DYEWORKS_SX1 + 0.15, DYEWORKS_SZ1, dyeworks_level(2) - 0.005)
+    k.use(DYEWORKS_RIM, 0)
+    k.box(1.5, dyeworks_level(2) - 0.14, DYEWORKS_SZ1 - 0.3, DYEWORKS_SX1 + 0.22, dyeworks_level(2) + 0.03, DYEWORKS_SZ1 + 0.07)
+    k.box(DYEWORKS_SX1 - 0.15, dyeworks_level(2) - 0.14, -12.0, DYEWORKS_SX1 + 0.22, dyeworks_level(2) + 0.03, DYEWORKS_SZ1)
+
+    for i in 0..3 {
+        let y = dyeworks_level(i)
+        let o = dyeworks_outline(i)
+        k.use(DYEWORKS_WALL, 0)
+        k.skirt(o, -0.1, y, true)
+        k.use(if i == 1 { DYEWORKS_PAVE2 } else { DYEWORKS_PAVE }, 0)
+        k.floor(o, y)
+        k.dyeworks_coping(i)
+    }
+    k.dyeworks_banks()
+}
+
+fn Kit.dyeworks_coping(mut k: Kit, i: u64) {
+    let y = dyeworks_level(i)
+    let n: u64 = 200
+    let a0: f32 = -1.2
+    let a1: f32 = 2.4
+    let run: Vec<f32> = []
+    for j in 0..n + 1 {
+        let a = mix(a0, a1, f(j) / f(n))
+        if dyeworks_reach(i, a) < dyeworks_rim(a) - 0.02 { run.push(a) }
+    }
+    if run.len() < 2 { return }
+    let b0 = run[0]
+    let b1 = run[run.len() - 1]
+    let cnt = run.len()
+    k.use(DYEWORKS_RIM, 0)
+    k.skin(cnt, 1, { _, _ => (DYEWORKS_RIM, 0) }, { u, v => v2(u * 30.0, v * 0.4) }, { u, v => let a = mix(b0, b1, u); dyeworks_polar(dyeworks_reach(i, a) + mix(0.08, -0.32, v), a, y + 0.05) })
+    k.skin(cnt, 1, { _, _ => (DYEWORKS_RIM, 0) }, { u, v => v2(u * 30.0, v * 0.2) }, { u, v => let a = mix(b0, b1, u); dyeworks_polar(dyeworks_reach(i, a) + 0.08, a, y - 0.12 + 0.17 * v) })
+    let long = (b1 - b0) * dyeworks_reach(i, 0.8)
+    k.skin(cnt, 1, { _, _ => (DYEWORKS_TILE, 0) }, { u, v => v2(u * long, v * 0.46) }, { u, v => let a = mix(b0, b1, u); dyeworks_polar(dyeworks_reach(i, a) + 0.03, a, y - 0.62 + 0.46 * v) })
+}
+
+fn Kit.dyeworks_banks(mut k: Kit) {
+    let line = dyeworks_stream()
+    let n = line.len()
+    for m in [-1.0f32, 1.0] {
+        let edge: Vec<V3> = []
+        let outs: Vec<V3> = []
+        for j in 1..n {
+            let p = line[umin(j, n - 2)]
+            let d = line[umin(j, n - 2) + 1].sub(line[umin(j, n - 2) - 1]).norm()
+            let s = v2(-d.y * m, d.x * m)
+            let h = dyeworks_stream_half(p.x, p.y)
+            let q = p.add(s.mul(h))
+            let at = v3(q.x, 0.0, q.y)
+            let ok = j < n - 1 && dyeworks_inside(at, 0.05) && dyeworks_paved(q.x + s.x * 0.8, q.y + s.y * 0.8, -0.8) && !(q.y < DYEWORKS_SZ1 && q.x < 10.0)
+            if ok { edge.push(at); outs.push(v3(s.x, 0.0, s.y)) } else {
+                if edge.len() > 2 { k.dyeworks_kerb(edge, outs) }
+                edge.clear(); outs.clear()
+            }
+        }
+    }
+    for i in 0..60 {
+        let j0 = 6 + (i * 7) % (n - 20)
+        let off = sway(hash(i.to_u32() + 3)) * 1.0
+        let pts: Vec<V3> = []
+        for j in j0..j0 + 9 {
+            let p = line[j]
+            let d = line[j + 1].sub(line[j - 1]).norm()
+            let q = v3(p.x - d.y * off, -DYEWORKS_DROP + 0.02, p.y + d.x * off)
+            if dyeworks_inside(q, 0.1) { pts.push(q) }
+        }
+        if pts.len() > 3 {
+            if i % 2 == 0 { k.strand(pts, 2.6, if i % 4 == 0 { 1 } else { 14 }) } else { k.faint_mark([pts[0], pts[1], pts[2]], 2.0, 1, 0.7) }
+        }
+    }
+    for i in 0..40 {
+        let j = 8 + (i * 11) % (n - 14)
+        let p = line[j]
+        let q = v3(p.x + sway(hash(i.to_u32())) * 0.6, -DYEWORKS_DROP + 0.02, p.y + sway(hash(i.to_u32() + 50)) * 0.6)
+        if dyeworks_inside(q, 0.3) { k.glint(q, 0.3, 2.4, 1) }
+    }
+}
+
+fn Kit.dyeworks_steps(mut k: Kit, at: Xf, half: f32, drop: f32) {
+    let b = k.put(at)
+    let n: u64 = 5
+    for i in 0..n {
+        let y = -drop * f(i + 1) / f(n + 1)
+        k.use(DYEWORKS_RIM, if i % 2 == 0 { 0 } else { DYEWORKS_SAND })
+        k.box(-half, -drop - 0.05, -0.1 + 0.3 * f(i), half, y, 0.3 + 0.3 * f(i))
+    }
+    k.use(DYEWORKS_WALL, 0)
+    for m in [-1.0f32, 1.0] {
+        let c = k.put(shift(m * (half + 0.12), 0.0, 0.0).then(turn_y(-PI * 0.5)))
+        k.prism([v2(-0.2, -drop - 0.05), v2(1.6, -drop - 0.05), v2(1.6, -drop + 0.22), v2(0.0, 0.08), v2(-0.2, 0.08)], -0.1, 0.1)
+        k.at = c
+    }
+    k.at = b
+}
+
+fn dyeworks_on_edge(i: u64, a: f32) -> Xf {
+    let p = dyeworks_polar(dyeworks_reach(i, a), a, dyeworks_level(i))
+    spot(p.x, p.y, p.z, PI * 0.5 - a)
+}
+
+fn Kit.dyeworks_kerb(mut k: Kit, edge: [V3], outs: [V3]) {
+    let n = edge.len() - 1
+    let run: Vec<f32> = [0.0]
+    for i in 0..n { run.push(run[i] + edge[i + 1].sub(edge[i]).len()) }
+    k.use(DYEWORKS_WALL, 0)
+    let _ = k.fresh()
+    for i in 0..n {
+        let a = edge[i].go(outs[i], -0.05)
+        let b = edge[i + 1].go(outs[i + 1], -0.05)
+        let na = outs[i].mul(-1.0)
+        let nb = outs[i + 1].mul(-1.0)
+        let lo = v3(0.0, -DYEWORKS_DROP - 0.3, 0.0)
+        let hi = v3(0.0, 0.06, 0.0)
+        k.tri(a.add(lo), b.add(lo), b.add(hi), na, nb, nb, v2(run[i], lo.y), v2(run[i + 1], lo.y), v2(run[i + 1], hi.y))
+        k.tri(a.add(lo), b.add(hi), a.add(hi), na, nb, na, v2(run[i], lo.y), v2(run[i + 1], hi.y), v2(run[i], hi.y))
+    }
+    k.use(DYEWORKS_RIM, 0)
+    let _ = k.fresh()
+    for i in 0..n {
+        let hi = v3(0.0, 0.06, 0.0)
+        let a = edge[i].go(outs[i], -0.08).add(hi)
+        let b = edge[i + 1].go(outs[i + 1], -0.08).add(hi)
+        let c = edge[i + 1].go(outs[i + 1], 0.4).add(hi)
+        let d = edge[i].go(outs[i], 0.4).add(hi)
+        k.flat3(a, b, c); k.flat3(a, c, d)
+        k.flat3(d, c, c.add(v3(0.0, -0.1, 0.0))); k.flat3(d, c.add(v3(0.0, -0.1, 0.0)), d.add(v3(0.0, -0.1, 0.0)))
+        if i % 2 == 0 { k.faint_mark([a.add(v3(0.0, 0.01, 0.0)), d.add(v3(0.0, 0.01, 0.0))], 1.5, 7, 0.6) }
+    }
+}

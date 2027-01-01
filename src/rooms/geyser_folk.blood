@@ -1,0 +1,165 @@
+namespace city
+
+const GEYSER_P_PUMP: u32 = 0
+const GEYSER_P_BATHE: u32 = 2
+const GEYSER_P_VALVE: u32 = 14
+const GEYSER_BATHERS: u64 = 12
+const GEYSER_C_TROLLEY: u32 = 0
+const GEYSER_C_CARRIER: u32 = 1
+const GEYSER_C_BALL: u32 = 4
+const GEYSER_C_FLOAT: u32 = 5
+const GEYSER_C_PUFF: u32 = 6
+const GEYSER_C_RING: u32 = 7
+
+fn geyser_bath_spot(i: u64) -> (V3, f32, u64) {
+    if i < 3 { let p = geyser_player(i); return (p, toward(p, geyser_game_mid()), 6) }
+    let list: [(f32, f32, f32, u64); 9] = [
+        (0.6, 2.5, 1.45, 2), (2.2, 2.7, -1.7, 2), (3.1, 2.0, -0.2, 4),
+        (-5.6, 1.2, 0.5, 5), (-4.8, 2.1, -0.2, 1),
+        (-7.6, 4.5, 0.6, 1), (-6.3, 4.9, -0.4, 4),
+        (4.0, 4.5, 1.3, 3),
+        (2.9, -0.8, -0.3, 5),
+    ]
+    let q = list[i - 3]
+    let v = v2(q.0, q.1)
+    (vat(q.0, geyser_terrace(geyser_pools(), v) - 0.04, q.1), TO_US + q.2, q.3)
+}
+
+fn geyser_valve_at() -> Xf { vspot(7.6, GEYSER_PLINTH + 0.02, -1.0, 0.3) }
+
+fn Stage.geyser_here(mut s: Stage, p: (Body, Wear), at: V3, turn: f32, d: Doing) needs { std.tasks.Tasks } {
+    s.here(p, at, turn, d)
+    s.finely(140.0)
+}
+
+fn geyser_folk() -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(660)
+    let _ = s.dress(geyser_hand(3, GEYSER_IVORY, GEYSER_TEAL))
+    let _ = s.dress(hatted(casual(4, GEYSER_AMBER, GEYSER_DUSK), .Cap, GEYSER_TEAL, 0))
+    let suits: [u32; 6] = [GEYSER_COPPER, GEYSER_ABYSS, GEYSER_AMBER, GEYSER_RUST, GEYSER_APRICOT, GEYSER_COPPER]
+    for i in 0..GEYSER_BATHERS {
+        let kind = geyser_bath_spot(i).2
+        let _ = s.geyser_bather(20 + i.to_u32(), suits[i % 6], if i % 3 == 0 && kind != 6 { GEYSER_CHALK } else if i % 5 == 1 && kind != 6 { GEYSER_APRICOT } else { 0 }, kind == 2 || kind == 4)
+    }
+    let _ = s.dress(geyser_hand(40, GEYSER_IVORY, GEYSER_ABYSS))
+
+    s.part(0, geyser_vent(), GEYSER_CELS, 2, 50.0)
+    s.late(GEYSER_CELS * 2 - 24)
+    for i in 0..GEYSER_BATHERS {
+        let (p, _, kind) = geyser_bath_spot(i)
+        if kind == 6 {
+            s.part(1 + i.to_u32(), p, 16, GEYSER_RALLY / 16, 110.0)
+            s.late(i * GEYSER_RALLY / 3)
+            continue
+        }
+        s.part(1 + i.to_u32(), p, 12, if kind == 2 || kind == 4 || kind == 1 { 2u64 } else { 3 }, 120.0)
+        s.late(if i == 4 { 12u64 } else if i == 3 { 0 } else { i * 7 })
+    }
+    s.drift(GEYSER_C_BALL, GEYSER_RALLY, 6, 6, 0.0, true, 110.0, { u => geyser_ball_at(u).add(v3(0.0, -0.3, 0.0)) })
+    s.part(20, geyser_valve_at().o, 12, 2, 120.0)
+
+    let a = geyser_rail_a().add(v3(0.0, 0.0, 3.2))
+    let b = geyser_rail_b().add(v3(0.0, 0.0, -1.3))
+    s.shuttle(GEYSER_C_TROLLEY, [a, b], 110, 14, 12, 8, 4, true, 100.0)
+    s.late(50)
+
+    for i in 0..5 {
+        s.drift(GEYSER_C_CARRIER + (i % 3).to_u32(), 200, 8, 8, 0.0, true, 90.0, { u => geyser_line_at(u).add(v3(0.0, -GEYSER_LINE_HANG, 0.0)) })
+        s.late(i * 40 + 10)
+    }
+
+    let pools = geyser_pools()
+    let c5 = vat(-3.7, pools[5].y - 0.04, 1.0)
+    s.drift(GEYSER_C_FLOAT, 300, 10, 8, TO_US + 1.2, true, 110.0, { u => c5.go(RIGHT, 0.3 * sin(u * TAU)).go(TOWARD, 0.1 * cos(u * TAU)) })
+    let c1 = vat(-0.6, pools[6].y - 0.04, 1.5)
+    s.drift(GEYSER_C_RING, 200, 6, 8, 0.0, true, 100.0, { u => c1.go(RIGHT, 0.4 * cos(u * TAU)).go(TOWARD, 0.25 * sin(u * TAU)) })
+    let c4 = vat(3.0, pools[4].y - 0.04, -2.0)
+    s.drift(GEYSER_C_RING, 200, 6, 8, 0.0, true, 100.0, { u => c4.go(RIGHT, 0.3 * cos(u * TAU)).go(TOWARD, 0.15 * sin(u * TAU)) })
+    s.late(70)
+
+    for i in 0..4 {
+        let o = geyser_spring_at(3.7 + f(i) * 0.5, 0.6, 0.1)
+        s.drift_by(GEYSER_C_PUFF, 96, 12, 0.0, true, 50.0, { u => o.add(v3(0.0, 3.0 * u, 0.0)).go(RIGHT, 1.4 * u * u) }, { u => u })
+        s.late(i * 24)
+    }
+
+    let bm = geyser_bath_at().then(shift(0.0, GEYSER_DECK_Y, 0.0))
+    s.here_in(geyser_old(50, GEYSER_RUST, GEYSER_CREAM), bm, 0.05, 2.25, 0.0, sitting(.Cheer, 0.46))
+    s.here_in(aproned(casual(51, GEYSER_IVORY, GEYSER_ABYSS), GEYSER_COPPER), bm, 1.1, 2.7, 0.5, holding(.Sell, .Cloth, GEYSER_AQUA))
+    s.here_in(geyser_robe(53, GEYSER_TEAL, GEYSER_IVORY), bm, -2.6, 2.6, 0.2, doing(.Flute))
+
+    let w0 = [geyser_on_walk(0, 0.08 + f(i) / 6.0 * 0.95) for i in 0..6]
+    let walker = s.dress(aproned(casual(54, GEYSER_COPPER, GEYSER_DUSK), GEYSER_IVORY))
+    let legs: Vec<Leg> = [go_to(p.x, p.z) for p in w0]
+    legs.push(stop_for(w0[5].x, w0[5].z, TO_US + 1.0, holding(.Sell, .Fruit, GEYSER_CREAM), 12, 2, 2))
+    for i in 1..6 { legs.push(go_to(w0[5 - i].x, w0[5 - i].z)) }
+    legs.push(stop_for(w0[0].x, w0[0].z, TO_US, doing(.Wave), 12, 2, 1))
+    s.tour(walker, GEYSER_WALK_Y, holding(.Stroll, .Crate, GEYSER_CREAM), legs)
+
+    let w1 = [geyser_on_walk(1, 0.2 + f(i) * 0.15) for i in 0..6]
+    let runner = s.dress(geyser_kid(55, GEYSER_AMBER, GEYSER_ABYSS))
+    let run: Vec<Leg> = [go_to(p.x, p.z) for p in w1]
+    for i in 1..5 { run.push(go_to(w1[5 - i].x + 0.15, w1[5 - i].z + 0.15)) }
+    s.tour(runner, GEYSER_WALK_Y, doing(.Dash), run)
+    s.chase(s.dress(geyser_kid(56, GEYSER_TURQ, GEYSER_RUST)), 14, doing(.Dash))
+
+    let spring = vat(GEYSER_SPRING.x, 0.0, GEYSER_SPRING.y)
+    let l0 = vat(-6.2, GEYSER_WALK_Y, 9.4)
+    s.geyser_here(hatted(casual(57, GEYSER_AQUA, GEYSER_DUSK), .Beret, GEYSER_COPPER, 0), l0, toward(l0, spring) + 0.3, holding(.Paint, .Easel, GEYSER_TURQ))
+    let r0 = vat(3.0, GEYSER_WALK_Y, 8.6)
+    s.geyser_here(geyser_kid(59, GEYSER_APRICOT, GEYSER_TEAL), r0, toward(r0, spring), doing(.Point))
+
+    let e0 = geyser_anvil_at()
+    s.geyser_here(geyser_hand(63, GEYSER_AMBER, GEYSER_ABYSS), e0.o, e0.turn(), Doing { act: .Hammer, far: 0.9 })
+
+    let d0 = geyser_deck(0)
+    s.here_in(geyser_robe(65, GEYSER_COPPER, GEYSER_CREAM), d0, -0.35, 0.3, 0.3, Doing { act: .Drum, dye: GEYSER_COPPER })
+    s.here_in(geyser_robe(66, GEYSER_ABYSS, GEYSER_IVORY), d0, 0.6, 0.1, -0.4, doing(.Lute))
+    let d1 = geyser_deck(1)
+    s.together = true
+    s.stay(s.dress(geyser_robe(67, GEYSER_TEAL, GEYSER_CREAM)), d1.point(v3(-0.5, 0.0, 0.1)), d1.turn(), doing(.Stretch), 16, 3)
+    s.stay(s.dress(geyser_robe(68, GEYSER_COPPER, GEYSER_IVORY)), d1.point(v3(0.5, 0.0, 0.2)), d1.turn(), doing(.Stretch), 16, 3)
+    s.together = false
+    let d2 = geyser_deck(2)
+    s.here_in(geyser_old(70, GEYSER_TEAL, GEYSER_CREAM), d2, 0.2, 0.0, 0.0, sitting(.Cheer, 0.45))
+    let hm = geyser_hoist_at()
+    s.here_in(hatted(aproned(casual(71, GEYSER_IVORY, GEYSER_ABYSS), GEYSER_TEAL), .Cook, GEYSER_CHALK, 0), hm, 0.0, -0.8, 0.0, Doing { act: .Haul, far: GEYSER_HOIST_Y - 0.1, high: 0.6 })
+    s
+}
+
+fn geyser_move(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    if i == 0 { let c = geyser_vent(); k.at = shift(c.x, c.y, c.z); k.geyser_eruption(t); return }
+    if i == 20 {
+        k.at = geyser_valve_at()
+        let a = t * TAU
+        let c = v3(0.0, 1.15, 0.0)
+        k.geyser_valve(c, 0.42, -a * 0.5)
+        let who = stage.folk[GEYSER_P_VALVE.to_u64()]
+        let big = who.body.tall / 1.75
+        let place = spot(0.75, 0.0, 0.25, -PI * 0.5 + 0.5)
+        let sw = sin(a * 2.0)
+        let p = Pose { hips: v3(0.05 * sw, -0.08, 0.0), chest: v3(0.2 * sw, 0.2, 0.1 * sw), foot_l: v3(0.2, 0.085, 0.1), foot_r: v3(-0.2, 0.085, -0.15),
+            left: arm_to(0.15, (1.25 + 0.2 * sw) / big, 0.45 / big, 1), right: arm_to(-0.15, (1.25 - 0.2 * sw) / big, 0.45 / big, 1), beat: a }
+        let _ = k.geyser_pose(stage, GEYSER_P_VALVE, p, place)
+        return
+    }
+    let (p, turn, kind) = geyser_bath_spot(i - 1)
+    k.at = spot(p.x, p.y, p.z, turn)
+    k.geyser_bathe(stage, GEYSER_P_BATHE + (i - 1).to_u32(), kind, t)
+}
+
+fn geyser_carried(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    match i.to_u32() {
+        GEYSER_C_TROLLEY => k.geyser_trolley(stage, t)
+        1 | 2 | 3 => k.geyser_carrier(i - 1, t)
+        GEYSER_C_BALL => k.geyser_ball(0.3, t)
+        GEYSER_C_FLOAT => k.geyser_bathe(stage, GEYSER_P_BATHE + 10, 3, t)
+        GEYSER_C_PUFF => {
+            let g = sin(min(t + 0.04, 1.0) * PI)
+            k.geyser_wisp(V3 {}, 2.6, 0.5, 0.8, 1.0, t, 0.55 * g, 6)
+            k.geyser_wisp(RIGHT.mul(0.7), 2.0, 0.4, 0.6, 3.0, t, 0.45 * g, 5)
+        }
+        GEYSER_C_RING => k.geyser_ring(t)
+        _ => {}
+    }
+}

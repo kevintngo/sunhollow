@@ -1,0 +1,166 @@
+namespace city
+
+const COURTS_RUN: u32 = 0
+const COURTS_READY: u32 = 1
+const COURTS_KICK: u32 = 2
+const COURTS_KEEP: u32 = 3
+const COURTS_DIVE: u32 = 4
+const COURTS_THROW: u32 = 5
+const COURTS_DRIBBLE: u32 = 6
+const COURTS_SHOOT: u32 = 7
+const COURTS_PASS: u32 = 8
+const COURTS_GUARD: u32 = 9
+const COURTS_CHEER: u32 = 10
+const COURTS_CATCH: u32 = 11
+const COURTS_JOG: u32 = 12
+const COURTS_HURDLE: u32 = 13
+const COURTS_WAVE: u32 = 14
+const COURTS_CLAP: u32 = 15
+const COURTS_CALL: u32 = 16
+
+fn courts_arm(x: f32, y: f32, z: f32) -> Arm2 { reach(v3(x, y, z), v3(0.7, -0.6, -0.3), V3 {}, V3 {}, 0) }
+fn courts_fist(x: f32, y: f32, z: f32) -> Arm2 { reach(v3(x, y, z), v3(0.8, -0.5, -0.2), V3 {}, V3 {}, 1) }
+fn courts_open(x: f32, y: f32, z: f32) -> Arm2 { reach(v3(x, y, z), v3(0.8, -0.5, -0.2), V3 {}, v3(0.0, 0.0, 1.0), 2) }
+
+fn courts_stance(low: f32, wide: f32) -> Pose {
+    Pose { hips: v3(0.0, -low, 0.0), hip_turn: v3(0.0, low * 0.8, 0.0), chest: v3(0.0, 0.12 + low, 0.0), head: v3(0.0, -0.15 - low, 0.0),
+        foot_l: v3(wide, 0.085, 0.08), foot_r: v3(-wide, 0.085, -0.08), knees: v3(0.35, 0.0, 1.0), out_: v2(0.25, 0.25) }
+}
+
+fn courts_sprint(u: f32, hard: f32) -> Pose {
+    let feet: [V3; 2] = [V3 {}; 2]
+    let tips: [f32; 2] = [0.0; 2]
+    let reach_ = 0.30 + 0.16 * hard
+    for i in 0..2 {
+        let p = fract(u + 0.5 * f(i))
+        let rest: f32 = 0.30
+        if p < rest {
+            let q = p / rest
+            feet[i] = v3(0.0, 0.09 + 0.08 * step(0.5, 1.0, q), mix(reach_ * 0.8, -reach_, q))
+            tips[i] = mix(0.1, -0.8, step(0.4, 1.0, q))
+        } else {
+            let q = (p - rest) / (1.0 - rest)
+            let lift = (0.28 + 0.30 * hard) * sin(PI * power(q, 0.7))
+            feet[i] = v3(0.0, 0.17 + lift - 0.08 * q, mix(-reach_, reach_ * 0.8, step(0.1, 0.9, q)))
+            tips[i] = mix(-1.1, 0.1, step(0.3, 1.0, q))
+        }
+    }
+    let co = cos((u - 0.02) * TAU)
+    let hop = sin((u - 0.06) * TAU * 2.0)
+    let sw = 0.6 + 0.5 * hard
+    Pose {
+        hips: v3(0.0, -0.07 - 0.04 * hop, 0.0), hip_turn: v3(-0.2 * co, 0.10 + 0.12 * hard, 0.0), chest: v3(0.4 * co, 0.10 + 0.08 * hard, 0.0), head: v3(-0.2 * co, -0.2 - 0.1 * hard, 0.0),
+        foot_l: feet[0].add(v3(0.06, 0.0, 0.0)), foot_r: feet[1].add(v3(-0.06, 0.0, 0.0)), tip: v2(tips[0], tips[1]), out_: v2(0.05, 0.05),
+        left: hang(-sw * co + 0.1, 0.15, 1.6), right: hang(sw * co + 0.1, 0.15, 1.6),
+        wind: v3(0.0, 0.03, -0.2), beat: u * TAU,
+    }
+}
+
+fn courts_hop(m: u32, t: f32) -> f32 {
+    match m {
+        COURTS_SHOOT => 0.38 * max(sin(sat((t - 0.2) / 0.7) * PI), 0.0)
+        COURTS_CHEER => 0.25 * abs(sin(t * TAU))
+        COURTS_DIVE => 0.35 * sin(sat(t) * PI)
+        COURTS_CATCH => 0.25 * max(sin(sat(t) * PI), 0.0)
+        _ => 0.0
+    }
+}
+
+fn courts_pose(m: u32, t: f32) -> Pose {
+    let w = sin(t * TAU)
+    let w2 = sin(t * TAU * 2.0)
+    match m {
+        COURTS_RUN => courts_sprint(t, 1.0)
+        COURTS_JOG => courts_sprint(t, 0.35)
+        COURTS_READY => {
+            let p = courts_stance(0.10 + 0.03 * w2, 0.2)
+            Pose { hips: p.hips.add(v3(0.05 * w, 0.0, 0.0)), head: v3(0.3 * w, -0.2, 0.0), left: hang(0.3, 0.3, 0.9), right: hang(0.3, 0.3, 0.9), beat: t * TAU, ..p }
+        }
+        COURTS_CALL => {
+            let p = courts_stance(0.08 + 0.03 * w2, 0.2)
+            Pose { left: hang(0.3, 0.3, 0.9), right: courts_open(-0.3 - 0.08 * w2, 1.85, 0.15), beat: t * TAU, ..p }
+        }
+        COURTS_KICK => {
+            let back = step(0.0, 0.3, t) * step(0.5, 0.3, t)
+            let thru = step(0.35, 0.65, t) * step(1.0, 0.8, t)
+            let foot = v3(-0.12 + 0.15 * thru, 0.12 + 0.35 * back + 0.45 * thru, -0.1 - 0.5 * back + 0.75 * thru)
+            Pose { hips: v3(0.05, -0.08, 0.0), hip_turn: v3(-0.3 * back + 0.3 * thru, 0.1 - 0.25 * thru, 0.08), chest: v3(0.3 * back - 0.4 * thru, 0.15, 0.1), head: v3(0.0, 0.25, 0.0),
+                foot_l: v3(0.14, 0.085, 0.05), foot_r: foot, tip: v2(0.0, -0.6), knees: v3(0.1, 0.2, 1.0),
+                left: hang(0.2 + 0.4 * back, 1.2, 0.3), right: hang(0.6 * thru - 0.5 * back, 0.7, 0.5), beat: t * TAU }
+        }
+        COURTS_KEEP => {
+            let p = courts_stance(0.24, 0.32)
+            Pose { hips: v3(0.12 * w, -0.24 + 0.03 * w2, 0.0), left: courts_open(0.45 + 0.1 * w, 0.95, 0.35), right: courts_open(-0.45 + 0.1 * w, 0.95, 0.35), beat: t * TAU, ..p }
+        }
+        COURTS_DIVE => {
+            let g = sin(sat(t) * PI)
+            Pose { hips: v3(0.0, -0.15 * (1.0 - g), 0.0), chest: v3(0.0, 0.0, -0.2 * g), head: v3(0.0, -0.2, 0.0),
+                foot_l: v3(0.2, 0.1 + 0.2 * g, 0.0), foot_r: v3(-0.25, 0.1 + 0.1 * g, -0.1), tip: v2(-0.7 * g, -0.7 * g),
+                left: courts_open(mix(0.45, 0.2, g), mix(1.0, 1.95, g), 0.25), right: courts_open(mix(-0.45, 0.0, g), mix(1.0, 1.95, g), 0.25), beat: t * TAU }
+        }
+        COURTS_THROW => {
+            let back = step(0.0, 0.35, t) * step(0.55, 0.4, t)
+            let thru = step(0.4, 0.6, t) * step(1.0, 0.8, t)
+            let p = courts_stance(0.1, 0.2)
+            Pose { chest: v3(-0.4 * back + 0.4 * thru, 0.1 + 0.3 * thru, 0.0), foot_l: v3(0.15, 0.085, 0.3), foot_r: v3(-0.15, 0.085, -0.25),
+                right: courts_arm(-0.3, 1.2 + 0.6 * back + 0.3 * thru, 0.3 - 0.6 * back + 0.3 * thru), left: courts_arm(0.3, 1.3, 0.4), beat: t * TAU, ..p }
+        }
+        COURTS_DRIBBLE => {
+            let d = abs(cos(t * PI))
+            let p = courts_stance(0.16, 0.24)
+            Pose { chest: v3(0.15 * w, 0.3, 0.0), left: courts_arm(0.4, 1.05, 0.3), right: arm_so(-0.32, 0.80 + 0.18 * d, 0.32, v3(0.0, -0.3, 1.0), v3(0.0, -1.0, 0.0), 2), beat: t * TAU, ..p }
+        }
+        COURTS_SHOOT => {
+            let up = step(0.1, 0.45, t) * step(1.0, 0.8, t)
+            let rel = step(0.45, 0.6, t) * step(1.0, 0.85, t)
+            let low = 0.2 * (1.0 - up)
+            let p = courts_stance(low, 0.16)
+            Pose { chest: v3(0.0, 0.2 * (1.0 - up) - 0.05, 0.0), head: v3(0.0, -0.35, 0.0), tip: v2(-0.8 * up, -0.8 * up),
+                right: courts_arm(-0.1, mix(1.15, 1.95, up), mix(0.35, 0.25, up) + 0.2 * rel), left: courts_arm(0.12, mix(1.15, 1.85, up), mix(0.35, 0.25, up)), beat: t * TAU, ..p }
+        }
+        COURTS_PASS => {
+            let g = sin(sat(t) * PI)
+            let p = courts_stance(0.12, 0.2)
+            Pose { foot_l: v3(0.18, 0.085, 0.3 * g), left: courts_open(0.14, 1.2, mix(0.25, 0.6, g)), right: courts_open(-0.14, 1.2, mix(0.25, 0.6, g)), beat: t * TAU, ..p }
+        }
+        COURTS_CATCH => {
+            let g = sin(sat(t) * PI)
+            let p = courts_stance(0.15 * (1.0 - g), 0.18)
+            Pose { head: v3(0.0, -0.4, 0.0), left: courts_arm(0.15, mix(1.2, 1.95, g), 0.25), right: courts_arm(-0.15, mix(1.2, 1.95, g), 0.25), beat: t * TAU, ..p }
+        }
+        COURTS_GUARD => {
+            let p = courts_stance(0.22, 0.36)
+            Pose { hips: v3(0.15 * w, -0.22, 0.0), left: courts_open(0.7 + 0.1 * w, 1.15 + 0.2 * w2, 0.15), right: courts_open(-0.7 + 0.1 * w, 1.15 - 0.2 * w2, 0.15), beat: t * TAU, ..p }
+        }
+        COURTS_CHEER => {
+            let g = abs(w)
+            Pose { hips: v3(0.0, -0.1 * (1.0 - g), 0.0), head: v3(0.0, -0.25, 0.0), foot_l: v3(0.15, 0.09 + 0.1 * g, 0.0), foot_r: v3(-0.15, 0.09 + 0.15 * g, -0.1), knees: v3(0.3, 0.0, 1.0),
+                left: courts_fist(0.35, 1.85 + 0.1 * g, 0.1), right: courts_fist(-0.35, 1.85 + 0.1 * g, 0.1), beat: t * TAU }
+        }
+        COURTS_HURDLE => {
+            let g = sin(sat(t) * PI)
+            Pose { hips: v3(0.0, -0.05, 0.0), hip_turn: v3(0.0, 0.35 * g, 0.0), chest: v3(0.2 * g, 0.4 * g, 0.0), head: v3(0.0, -0.5 * g, 0.0),
+                foot_l: v3(0.08, mix(0.3, 0.85, g), mix(0.3, 0.8, g)), foot_r: v3(mix(-0.08, -0.5, g), mix(0.3, 0.7, g), mix(-0.4, -0.1, g)), knees: v3(0.6 * g, 0.5, 1.0), tip: v2(0.2, -0.5),
+                right: courts_arm(-0.05, 1.2, 0.75), left: courts_arm(0.45, 1.1, -0.1), beat: t * TAU }
+        }
+        COURTS_WAVE => {
+            let g = sat(t)
+            let seat = 0.36
+            let y = mix(seat + 0.1 - HIPS, -0.03, g)
+            Pose { hips: v3(0.0, y, mix(-0.05, 0.12, g)), chest: v3(0.0, 0.1 * (1.0 - g) - 0.08 * g, 0.0), head: v3(0.0, -0.15 * g, 0.0),
+                foot_l: v3(0.13, 0.085, 0.36 - 0.15 * g), foot_r: v3(-0.13, 0.085, 0.34 - 0.15 * g), knees: v3(0.2, 0.6, 0.8),
+                left: courts_open(mix(0.12, 0.38, g), mix(seat + 0.3, 1.95, g), mix(0.25, 0.15, g)), right: courts_open(mix(-0.12, -0.38, g), mix(seat + 0.3, 1.95, g), mix(0.25, 0.15, g)), beat: 0.0 }
+        }
+        _ => clapping(t, stand(t, 1.0))
+    }
+}
+
+fn Kit.courts_body(mut k: Kit, who: Who, m: u32, t: f32, at: Xf) -> Bones {
+    let hop = courts_hop(m, t)
+    let place = at.then(shift(0.0, hop, 0.0))
+    if m == COURTS_DIVE {
+        let g = sin(sat(t) * PI)
+        place = place.then(shift(0.0, 0.9, 0.0)).then(turn_z(-1.1 * g)).then(shift(0.0, -0.9, 0.0))
+    }
+    k.person(who, courts_pose(m, t), place)
+}

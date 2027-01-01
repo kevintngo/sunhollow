@@ -1,0 +1,166 @@
+namespace city
+
+fn cm_stall(i: u64) -> Xf {
+    match i {
+        0 => vspot(5.5, 0.0, -1.9, -0.35)
+        1 => vspot(6.5, 0.0, 2.0, -0.55)
+        _ => vspot(-6.3, 0.0, -4.4, 0.40)
+    }
+}
+
+fn cm_jac() -> V3 { ground_at(-13.0, 2.0) }
+fn cm_apple() -> V3 { ground_at(-8.3, 2.0) }
+fn cm_pear() -> V3 { ground_at(-7.6, 7.0) }
+fn cm_picnic() -> Xf { vspot(1.3, 0.0, 12.3, 0.3) }
+fn cm_jetty() -> Xf { vspot(2.3, 0.0, 4.9, -0.25) }
+
+fn cm_bench(i: u64) -> Xf {
+    let a: f32 = [1.2f32, 3.05, 4.3][i]
+    let r = CM_PLAZA.x + cos(a) * (CM_PLAZA_R + 0.55)
+    let t = CM_PLAZA.y + sin(a) * (CM_PLAZA_R + 0.55)
+    let p = ground_at(r, t)
+    spot(p.x, 0.0, p.z, toward(p, ground_at(CM_PLAZA.x, CM_PLAZA.y)))
+}
+
+struct CmLand { shore: Shore, walks: Vec<Vec<V2>>, market: Vec<V2>, hall: Vec<V2> }
+
+fn CmLand.open(l: CmLand, x: f32, z: f32) -> bool {
+    if l.shore.at(x, z) > -0.6 { return false }
+    let v = in_view(x, z)
+    if v.sub(CM_PLAZA).len() < CM_PLAZA_R + 0.3 { return false }
+    let g = cm_in_gate(x, z)
+    if abs(g.x) < 4.1 && g.y > -4.0 && g.y < 3.7 { return false }
+    if inside(l.market, x, z) || inside(l.hall, x, z) { return false }
+    for w in l.walks { if off_path(w, x, z) < 1.0 { return false } }
+    if v.sub(v2(1.3, 12.3)).len() < 1.9 || v.sub(v2(-6.3, -4.6)).len() < 2.0 || v.sub(v2(-11.9, -2.5)).len() < 2.0 { return false }
+    true
+}
+
+fn Kit.cm_grounds(mut k: Kit, shore: Shore) {
+    let land = CmLand { shore: Shore { n: shore.n, d: shore.d.clone() }, walks: cm_walks(), market: cm_market(), hall: outset(cm_plan(0), 0.6) }
+    let (ba, bb) = cm_bridge()
+    k.footbridge(ba, bb, 1.5, CM_RISE, CM_DEEP)
+    let lp = seen_from(bb, -1.3, 0.0, 0.2)
+    k.cm_spinner_pole(lp)
+
+    let jet = cm_jetty()
+    let jp = jet.point(v3(0.0, 0.0, 0.6))
+    let mid = ba.lerp(bb, 0.5)
+    let wheel = cm_wheel_at().o
+    k.shore_growth(shore, CM_DROP, 46, 16, CM_VIOLET, { x, z =>
+        let v = in_view(x, z)
+        v2(x - mid.x, z - mid.z).len() > 2.8 && v2(x - jp.x, z - jp.z).len() > 1.6 && v2(x - wheel.x, z - wheel.z).len() > 1.8 && v.sub(v2(2.2, 9.5)).len() > 2.8
+    })
+    let j = k.put(jet)
+    k.use(DECK, 0)
+    k.box(-0.6, 0.02, -1.0, 0.6, 0.10, 1.8)
+    k.use(TIMBER, WALNUT)
+    for x in [-0.55f32, 0.55] { for z in [0.6f32, 1.75] { k.post(x, -0.6, z, 0.07, 0.95) } }
+    k.at = j
+    for q in [(6.9f32, 7.4f32), (3.6, 5.6), (-0.6, 8.8), (11.2, 0.6), (5.6, 8.9)] {
+        let p = ground_at(q.0, q.1)
+        k.lilies(p.x, -CM_DROP, p.z, 0.6, 0.6, 6, [WHITE, CM_LILAC, CM_MIST])
+    }
+    let line = cm_stream()
+    let i: u64 = 6
+    while i < line.len() - 14 { k.ripples(line[i].x, -CM_DROP, line[i].y, 0.7, 0.7, 3); i += 5 }
+    let pc = ground_at(CM_POND.x, CM_POND.y)
+    k.ripples(pc.x, -CM_DROP, pc.z, 2.4, 2.4, 12)
+    k.cm_fountain()
+    k.cm_wheel()
+
+    k.cm_orchard()
+    k.cm_stalls()
+    k.cm_square()
+
+    k.tufts(-11.9, -11.9, 11.9, 11.9, 0.0, 4.0, 0.28, { x, z => land.open(x, z) })
+    k.wildflowers(-11.8, -11.8, 11.8, 11.8, 0.0, 1300, [WHITE, CM_LILAC, CM_VIOLET, CM_LAVENDER, WHITE, CM_MIST, CM_VIOLET], { x, z => land.open(x, z) && noise2(x * 0.4, z * 0.4, 71) > -0.15 })
+}
+
+fn Kit.cm_orchard(mut k: Kit) {
+    let jac = cm_jac()
+    k.cm_tree(jac, Treeish { tall: 7.0, wide: 2.9, clear: 2.7, thick: 0.32, colors: cm_jacaranda(), lean: v3(-0.6, 0.0, 0.5), seed: 31 })
+    k.litter(jac.x + 0.4, 0.0, jac.z + 0.2, 2.8, 260, 0.16, [CM_LILAC, CM_VIOLET, CM_LAVENDER])
+    k.petals(jac.add(v3(0.8, 0.0, 0.6)), 2.4, 4.5, 14, [CM_LILAC, CM_VIOLET, CM_LAVENDER])
+    let ap = cm_apple()
+    k.cm_tree(ap, Treeish { tall: 4.2, wide: 1.6, clear: 1.5, thick: 0.16, fruit: [CM_CLAY, CM_BRICK], fruits: 9, seed: 32 })
+    k.ladder(seen_from(ap, 1.3, 0.0, 1.0), seen_from(ap, 0.6, 2.6, 0.5), 0.45)
+    let h = seen_from(ap, 1.9, 0.0, 1.3)
+    k.hamper(h.x, 0.0, h.z, 0.3, [CM_CLAY, CM_BRICK])
+    k.produce(h.x + 0.5, 0.0, h.z - 0.3, 0.5, [CM_CLAY, LIME])
+    k.cm_tree(cm_pear(), Treeish { tall: 4.0, wide: 1.5, clear: 1.5, thick: 0.15, fruit: [CM_GOLD, LIME], fruits: 9, seed: 33 })
+    k.cm_tree(ground_at(-8.6, -7.4), Treeish { tall: 5.4, wide: 1.8, clear: 2.2, thick: 0.2, colors: cm_blossom(), seed: 34 })
+    k.cm_tree(ground_at(-15.0, -0.4), Treeish { tall: 4.6, wide: 1.6, clear: 1.8, thick: 0.16, seed: 35 })
+    let wl = ground_at(14.0, 0.6)
+    k.willow(wl.x, 0.0, wl.z, 5.6, 2.2, 5)
+    k.cm_tree(ground_at(12.6, -3.0), Treeish { tall: 5.0, wide: 1.6, clear: 2.0, thick: 0.17, colors: cm_jacaranda(), seed: 36 })
+
+    let bushes: [(f32, f32, f32); 9] = [(-10.0, 0.6, 0.6), (-14.2, 1.2, 0.5), (-10.0, 6.5, 0.5), (-5.6, 8.4, 0.45), (-5.2, -6.8, 0.7), (3.4, -5.0, 0.6), (3.6, 11.6, 0.5), (-3.9, 12.2, 0.4), (0.6, 15.2, 0.45)]
+    for i in 0..bushes.len() {
+        let q = bushes[i]
+        let p = ground_at(q.0, q.1)
+        k.shrub(p.x, 0.0, p.z, q.2, summer_leaves(), nth(cm_blooms(), i), 12)
+    }
+    for i in 0..40 {
+        let a = k.dice.roll() * TAU
+        let c = if i < 20 { v2(-10.6, 3.4) } else { v2(4.8, 10.9) }
+        let p = ground_at(c.x + cos(a) * k.dice.span(0.2, 1.3), c.y + sin(a) * k.dice.span(0.1, 0.6))
+        k.spike(p, k.dice.span(0.6, 1.1), 0.08, if i < 20 { [CM_DEEP, CM_VIOLET, CM_LILAC] } else { [CM_VIOLET, CM_LAVENDER, CM_MIST] })
+    }
+    let r = k.put(vspot(-6.2, 0.0, 3.9, -1.25))
+    k.rose_arch(1.05, 2.7, [GREEN, SAGE, DEEP_GREEN], CM_LILAC)
+    k.at = r
+
+    let b = k.put(cm_picnic())
+    k.cloth(8, 6, 1.0, 0, { u, v => (CANVAS, if ((u * 8.0).to_u64() + (v * 6.0).to_u64()) % 2 == 0 { CM_VIOLET } else { LINEN }) }, { u, v => v3((u - 0.5) * 2.6, 0.03, (0.5 - v) * 1.9) })
+    k.hamper(0.5, 0.03, -0.3, 0.26, [CM_CLAY, CM_CORAL])
+    k.loaf(0.0, 0.03, 0.1, 0.4, 0.9, 1)
+    k.pot(-0.2, 0.03, -0.4, 0.9, 0, CM_DEEP, CHALK)
+    k.pot(0.2, 0.03, 0.45, 1.0, 2, CM_LILAC, CHALK)
+    k.at = b
+}
+
+fn Kit.cm_stalls(mut k: Kit) {
+    let ones: [u32; 3] = [CM_VIOLET, CM_VIOLET, CM_VIOLET]
+    let kinds: [u64; 3] = [0, 1, 2]
+    for i in 0..3 {
+        let b = k.put(cm_stall(i))
+        k.stall(2.7, ones[i], LINEN, kinds[i])
+        if i == 0 { k.produce(1.9, 0.0, 0.2, 0.3, [CM_CORAL, CM_CORAL]); k.produce(1.9, 0.3, 0.2, 0.1, [LIME, SPRING]); k.pumpkin(-1.8, 0.0, 0.5, 0.3, 0.2, CM_CORAL); k.pumpkin(-1.9, 0.0, 1.0, 0.22, 1.0, WHEAT) }
+        if i == 1 { k.sack(1.8, 0.0, 0.0, 0.8, 0.3, LINEN); k.sack(1.9, 0.0, -0.6, 0.7, 1.3, KHAKI) }
+        if i == 2 { for q in 0..4 { k.flower_bucket(-1.9 + 0.1 * f(q % 2), 0.0, -0.6 + 0.5 * f(q), 1.1, nth([CM_VIOLET, WHITE, CM_LILAC, CM_LAVENDER], q), q.to_u32() + 3) } }
+        k.at = b
+    }
+    let p1 = vat(3.6, 3.4, -3.6)
+    let p2 = vat(8.6, 3.4, -0.6)
+    let p3 = vat(4.4, 3.4, 4.2)
+    k.use(TIMBER, CEDAR)
+    for p in [p1, p2, p3] { k.post(p.x, 0.0, p.z, 0.06, p.y + 0.15) }
+    let flags: [u32; 2] = [CM_VIOLET, LINEN]
+    k.bunting(p1, p2, 0.5, flags, 3)
+    k.bunting(p2, p3, 0.5, flags, 4)
+    k.bunting(p3, p1, 0.6, flags, 5)
+}
+
+fn Kit.cm_square(mut k: Kit) {
+    for i in 0..2 {
+        let b = k.put(cm_bench(i))
+        k.seat(1.8, true, CEDAR)
+        k.at = b
+    }
+    for i in 0..4 {
+        let a: f32 = [0.6f32, 1.72, 3.85, 5.75][i]
+        let p = ground_at(CM_PLAZA.x + cos(a) * (CM_PLAZA_R + 0.5), CM_PLAZA.y + sin(a) * (CM_PLAZA_R + 0.5))
+        k.use(ZELLIGE, 0)
+        k.drum(p.x, 0.0, p.z, 0.55, 0.5)
+        k.use(LIMEWASH, 0)
+        k.hoop_level(p.add(v3(0.0, 0.52, 0.0)), 0.55, 0.07)
+        k.shrub(p.x, 0.45, p.z, 0.45, summer_leaves(), nth([CM_VIOLET, WHITE, CM_LILAC, CM_VIOLET], i), 14)
+    }
+    for i in 0..18 {
+        let p = ground_at(-9.3 + k.dice.span(0.0, 1.6), -3.0 - k.dice.span(0.0, 1.2))
+        k.spike(p, k.dice.span(0.7, 1.3), 0.09, if i % 2 == 0 { [CM_DEEP, CM_VIOLET, CM_LILAC] } else { [CM_LAVENDER, CM_LILAC, WHITE] })
+    }
+    let s = ground_at(-2.6, 6.6)
+    k.signpost(s.x, 0.0, s.z, [CM_VIOLET, LINEN, CM_LAVENDER])
+}

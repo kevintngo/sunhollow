@@ -1,0 +1,48 @@
+namespace city
+
+fn Kit.tulip_land(mut k: Kit) {
+    let far = tulip_far_bank()
+    let near = tulip_near_bank()
+    k.slice(Slice { deep: 3.4, seed: 81, gaps: [v3(1.0, -near, -far)], wet: 1.9, bowl: 0.5, flowers: [], body: TULIP_EARTH, roots: false, stones: 26,
+        sea: [TULIP_SEA1, TULIP_SEA2, TULIP_SEA3, TULIP_SEA4] })
+    k.tulip_ground(near, 12.0, 70)
+    k.tulip_ground(-12.0, far, 50)
+    k.raised_sides(96, { x, z => tulip_height(x, z) })
+    k.use(WATER, 0)
+    k.flat([v3(-12.0, -TULIP_DROP, near), v3(12.0, -TULIP_DROP, near), v3(12.0, -TULIP_DROP, far), v3(-12.0, -TULIP_DROP, far)])
+    k.use(TULIP_BRICKS, 0)
+    k.box(-12.0, -1.2, far - 0.3, 12.0, 0.0, far)
+    k.box(-12.0, -1.2, near, 12.0, 0.0, near + 0.3)
+    k.use(TULIP_STONEWORK, 0)
+    k.box(-12.0, -0.04, far - 0.4, 12.0, 0.08, far + 0.06)
+    k.box(-12.0, -0.04, near - 0.06, 12.0, 0.08, near + 0.4)
+    k.use(TULIP_QUAY, 0)
+    k.floor([v2(-2.6, -12.0), v2(12.0, -12.0), v2(12.0, far - 0.3), v2(-2.6, far - 0.3)], 0.02)
+    k.use(TULIP_LANE, 0)
+    k.floor([v2(-12.0, near + 0.3), v2(12.0, near + 0.3), v2(12.0, TULIP_FIELD_Z - 0.15), v2(-12.0, TULIP_FIELD_Z - 0.15)], 0.02)
+    k.use(TULIP_QUAY, 0)
+    k.slab(ring2(TULIP_GREEN.x, TULIP_GREEN.y, TULIP_GREEN_R, 48), -0.05, 0.05)
+    k.sun_floor(TULIP_GREEN.x, 0.056, TULIP_GREEN.y, 1.7)
+    for i in [TULIP_LANE_BED, TULIP_RAIL_BED] {
+        for run0 in tulip_runs(i, 0.0) {
+            let run = if i == TULIP_LANE_BED { v2(run0.x, TULIP_LANE_END - 0.6) } else { run0 }
+            k.use(if i == TULIP_LANE_BED { TULIP_LANE } else { TULIP_FURROW }, 0)
+            let line = [v2(p.x, p.z) for p in [tulip_bed_at(i, mix(run.x - 0.8, run.y + 0.8, f(j) / 30.0), 0.0) for j in 0..31]]
+            let (l, r) = edges_of(line, 0.8, 0.05, 3)
+            let _ = k.fresh()
+            for j in 0..30 {
+                let q = [kept_in(l[j], 0.02), kept_in(r[j], 0.02), kept_in(r[j + 1], 0.02), kept_in(l[j + 1], 0.02)]
+                k.flat3(v3(q[0].x, 0.03, q[0].y), v3(q[1].x, 0.03, q[1].y), v3(q[2].x, 0.03, q[2].y))
+                k.flat3(v3(q[0].x, 0.03, q[0].y), v3(q[2].x, 0.03, q[2].y), v3(q[3].x, 0.03, q[3].y))
+            }
+        }
+    }
+}
+
+fn Kit.tulip_ground(mut k: Kit, z0: f32, z1: f32, n: u64) {
+    k.skin(120, n, { u, v =>
+        let x = mix(-12.0, 12.0, u)
+        let z = mix(z1, z0, v)
+        if z > TULIP_FIELD_Z - 0.3 && tulip_from_mill(x, z) > 3.9 { (TULIP_FURROW, 0) } else { (MEADOW, 0) }
+    }, { u, v => v2(mix(-12.0, 12.0, u), mix(z1, z0, v)) }, { u, v => tulip_on(mix(-12.0, 12.0, u), mix(z1, z0, v)) })
+}

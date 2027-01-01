@@ -1,0 +1,191 @@
+namespace city
+
+const TULIP_M_SAILS: u32 = 800
+const TULIP_M_PINWHEEL: u32 = 801
+const TULIP_M_STREAMERS: u32 = 802
+const TULIP_M_TURBINE: u32 = 803
+const TULIP_M_GUST: u32 = 804
+const TULIP_M_NOD: u32 = 805
+const TULIP_M_HOIST: u32 = 806
+const TULIP_M_VANE: u32 = 807
+const TULIP_M_FLAG: u32 = 808
+const TULIP_M_BANNER: u32 = 809
+const TULIP_C_BARGE: u32 = 0
+const TULIP_C_TRAM: u32 = 1
+const TULIP_C_WAGON: u32 = 2
+const TULIP_C_HANDCART: u32 = 3
+const TULIP_C_HAULER: u32 = 4
+const TULIP_C_SKATER: u32 = 5
+const TULIP_C_PETAL: u32 = 10
+const TULIP_C_DUCKLING: u32 = 20
+const TULIP_C_DUCK: u32 = 21
+const TULIP_C_GOOSE: u32 = 22
+const TULIP_P_LEAF: u32 = 0
+const TULIP_P_DANCE: u32 = 2
+const TULIP_P_CUT: u32 = 3
+const TULIP_P_BUNCH: u32 = 6
+
+fn Kit.tulip_spun(mut k: Kit, m: Mover, t: f32) {
+    let w = sin(t * TAU)
+    match m.what {
+        TULIP_M_SAILS => k.tulip_sails(m.s, 0.5 + t * PI * 0.5, m.one, m.two, m.more < 0.5)
+        TULIP_M_PINWHEEL => {
+            let _ = k.put(turn_z(-(t + m.more) * PI))
+            for i in 0..4 {
+                let a = f(i) * PI * 0.5
+                let o = v3(cos(a), sin(a), 0.0)
+                let e = v3(cos(a + 0.8), sin(a + 0.8), 0.0)
+                let g = v3(cos(a + 1.45), sin(a + 1.45), 0.0)
+                k.use(TULIP_RIBBON, if i % 2 == 0 { m.one } else { m.two })
+                k.sheet(4, 3, { u, v =>
+                    let rim = o.lerp(e, sat(u * 2.0)).lerp(g, sat(u * 2.0 - 1.0)).mul(m.s * (1.0 - 0.35 * u))
+                    rim.mul(v).add(v3(0.0, 0.0, m.s * 0.3 * u * sin(v * PI * 0.8)))
+                })
+            }
+            k.use(TULIP_GILT, 0)
+            k.orb(v3(0.0, 0.0, 0.05), m.s * 0.14)
+        }
+        TULIP_M_STREAMERS => {
+            for i in 0..5 {
+                let c = nth([TULIP_SCARLET, TULIP_GOLDEN, TULIP_TANGERINE, TULIP_GOLDEN, TULIP_SCARLET], i)
+                k.use(TULIP_RIBBON, c)
+                let ph = f(i) * 1.3
+                let len = m.s * (0.8 + 0.1 * f(i % 3))
+                k.sheet(12, 1, { u, v =>
+                    let drop = (0.15 + 0.22 * f(i)) * u * len * 0.5
+                    RIGHT.mul(u * len).go(TOWARD, (f(i) - 2.0) * 0.25 * u).add(v3(0.0, -drop + 0.18 * u * sin(u * 8.0 - t * TAU + ph) + v * 0.16, 0.0))
+                })
+            }
+        }
+        TULIP_M_TURBINE => {
+            for i in 0..3 {
+                let b = k.put(turn_z((t + f(i)) * TAU / 3.0))
+                k.cloth(12, 2, 1.0, 0, { u, _ => (TULIP_TRIM, if u > 0.83 { m.two } else { m.one }) }, { u, v =>
+                    let w = m.s * through([v2(0.0, 0.05), v2(0.2, 0.13), v2(0.6, 0.085), v2(1.0, 0.03)], u)
+                    v3((v - 0.3) * w, m.s * (0.05 + 0.95 * u), (v - 0.5) * w * 0.4)
+                })
+                k.at = b
+            }
+            k.use(TULIP_TRIM, m.two)
+            k.ball(V3 {}, v3(0.22, 0.22, 0.32), 12)
+        }
+        TULIP_M_BANNER => {
+            k.cloth(8, 16, 1.0, 0, { u, v =>
+                let c = v - 0.16 * abs(u * 2.0 - 1.0)
+                (TULIP_RIBBON, if v < 0.07 || (c > 0.22 && c < 0.36) || (c > 0.48 && c < 0.62) || v > 0.87 { m.two } else { m.one })
+            }, { u, v =>
+                let notch = 0.14 * (1.0 - abs(u * 2.0 - 1.0)) * step(0.8, 1.0, v)
+                v3((u - 0.5) * m.s + 0.08 * v * v * w, -m.more * (v - notch), 0.14 * v * sin(v * 5.0 + u * 2.5 - t * TAU))
+            })
+        }
+        TULIP_M_GUST => {
+            for i in 0..3 {
+                let u = fract(t + f(i) / 3.0 + unit(m.seed))
+                let o = V3 {}.go(UP, (f(i) - 1.0) * 0.9).go(RIGHT, (f(i % 2) - 0.5) * 1.5)
+                let line: Vec<V3> = []
+                let head = 0.15 + 1.25 * u
+                for j in 0..24 {
+                    let q = sat(head - 0.75 + f(j) / 23.0 * 0.75)
+                    line.push(o.add(tulip_gust_at(q, m.s, f(i))))
+                }
+                let a = sin(u * PI)
+                if a > 0.08 {
+                    k.faint_mark(line, 6.0, if m.one == 0 { 1 } else { m.one }, 0.95 * min(a * 1.6, 1.0))
+                    k.faint_mark([p.go(UP, -0.12) for p in line], 2.5, hard(P_SKY), 0.7 * a)
+                }
+            }
+        }
+        TULIP_M_NOD => {
+            for i in 0..7 {
+                let h = hash2(m.seed, i.to_u32())
+                let o = heading(f(i) * 2.4).mul(0.28 * sqrt(f(i) / 7.0))
+                let tall = m.s * (0.8 + 0.35 * unit(h))
+                let bend_ = 0.10 + 0.10 * sin(t * TAU + f(i) * 0.9)
+                let top = o.add(v3(0.0, tall, 0.0)).go(RIGHT, bend_ * tall)
+                k.use(TULIP_GREENBED, TULIP_LEAF2)
+                k.tube([o, o.lerp(top, 0.5).go(RIGHT, -0.03), top], [0.018], 4)
+                let d = heading(f(i) * 1.7).mul(0.5).add(UPWARD).go(RIGHT, bend_).norm()
+                k.leaf(o, d, square(TOWARD.add(UPWARD), d), tall * 0.6, 0.14)
+                k.tulip_cup(top, UPWARD.go(RIGHT, bend_ * 2.5).norm(), 0.11, if i % 3 == 0 { m.two } else { m.one }, f(i))
+            }
+        }
+        TULIP_M_HOIST => {
+            let y = -mix(0.8, m.more, to_and_fro(t))
+            k.wire([V3 {}, v3(0.0, y, 0.0)], 2.0, 7, 1.0)
+            for i in 0..3 { k.wire([v3(0.0, y, 0.0), heading(f(i) * 2.09).mul(0.25).add(v3(0.0, y - 0.4, 0.0))], 1.5, 7, 1.0) }
+            k.use(WICKER, 0)
+            k.turned(0.0, y - 0.7, 0.0, [v2(0.0, 0.0), v2(0.2, 0.0), v2(0.28, 0.3), v2(0.0, 0.28)], 14)
+            k.tulip_bunch(v3(0.0, y - 0.4, 0.0), 0.26, 0.26, 0.15, 0.07, [m.one, m.two], 12)
+        }
+        TULIP_M_VANE => {
+            let _ = k.put(turn_y(0.5 + 0.5 * w + 0.15 * sin(t * TAU * 2.0)))
+            k.use(TULIP_GILT, 0)
+            k.rod(v3(-0.6, 0.0, 0.0), v3(0.6, 0.0, 0.0), 0.025, 4)
+            k.prism([v2(0.75, 0.0), v2(0.5, 0.12), v2(0.5, -0.12)], -0.02, 0.02)
+            k.tulip_cup(v3(-0.1, 0.02, 0.0), UPWARD, 0.16, TULIP_SCARLET, 0.0)
+            k.use(TULIP_GILT, 0)
+            k.prism([v2(-0.7, 0.18), v2(-0.4, 0.0), v2(-0.7, -0.18)], -0.02, 0.02)
+        }
+        TULIP_M_FLAG => {
+            k.cloth(12, 6, 1.0, 0, { u, v => (TULIP_RIBBON, if v < 0.34 { m.one } else if v < 0.67 { TULIP_WHITE } else { m.two }) }, { u, v =>
+                RIGHT.mul(u * m.s).go(TOWARD, 0.16 * m.s * u * sin(u * 6.0 - t * TAU)).add(v3(0.0, -v * m.more - 0.12 * u * m.s + 0.06 * u * sin(u * 5.0 - t * TAU), 0.0))
+            })
+        }
+        _ => {}
+    }
+}
+
+fn tulip_gust_at(q: f32, len: f32, i: f32) -> V3 {
+    let c = sat((q - 0.4) / 0.3) * TAU
+    let r = if i > 0.5 && i < 1.5 { 0.08 * len } else { 0.0 }
+    let x = (q - 0.2 * c / TAU * step(0.0, 0.01, r)) * len + sin(c) * r
+    let y = 0.06 * len * sin(q * 6.0 + i * 2.0) + (1.0 - cos(c)) * r
+    RIGHT.mul(x - len * 0.5).go(UP, y)
+}
+
+fn Kit.tulip_ribbon(mut k: Kit, a: V3, b: V3, wide: f32, sag: f32, c: u32, t: f32) {
+    k.use(TULIP_RIBBON, c)
+    let d = b.sub(a).norm()
+    let s = square(d.cross(EYE), d)
+    k.sheet(10, 1, { u, v => slung(a, b, sag, u).go(s, (v - 0.5) * wide + 0.06 * sin(u * PI) * sin(u * 9.0 - t * TAU)) })
+}
+
+fn tulip_move(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    if id < 2 { k.tulip_leaf(t); return }
+    if id == TULIP_P_DANCE { k.tulip_dance(stage, t); return }
+    if id < TULIP_P_BUNCH { k.tulip_cutter(stage, (id - TULIP_P_CUT).to_u64(), t); return }
+    k.tulip_buncher(stage, (id - TULIP_P_BUNCH).to_u64(), t)
+}
+
+fn tulip_carried(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    if id >= TULIP_C_PETAL && id < TULIP_C_DUCKLING {
+        let c = tulip_hue((id - TULIP_C_PETAL).to_u64())
+        let a = t * TAU
+        k.use(tulip_look(c), c)
+        let n = v3(0.0, 1.0, 0.0).go(RIGHT, 0.9 * sin(a)).go(EYE, -0.6).norm()
+        let e = square(RIGHT.mul(cos(a + 0.4)).go(UP, 0.6 * sin(a)), n)
+        k.leaf(V3 {}.go(e, -0.1), e, n, 0.22, 0.15)
+        return
+    }
+    match id {
+        TULIP_C_BARGE => k.tulip_barge(stage, t)
+        TULIP_C_TRAM => k.tulip_tram(stage, t)
+        TULIP_C_WAGON => k.tulip_wagon()
+        TULIP_C_DUCKLING => {
+            let _ = k.put(shift(0.0, 0.015 * sin(t * TAU), 0.0).then(sized(1.5)))
+            k.use(FABRIC, TULIP_GOLDEN)
+            k.ball(v3(0.0, 0.06, 0.0), v3(0.08, 0.07, 0.11), 10)
+            k.ball(v3(0.0, 0.16, 0.07), v3(0.06, 0.06, 0.06), 10)
+            k.use(FRUIT, TULIP_TANGERINE)
+            k.ball(v3(0.0, 0.15, 0.14), v3(0.025, 0.012, 0.035), 6)
+            k.wake(t, 0.14)
+        }
+        TULIP_C_DUCK => { let _ = k.put(sized(1.7)); k.duck(Doing { act: .Duck, dye: WHITE, side: -1.0 }, t) }
+        TULIP_C_GOOSE => k.tulip_goose(t)
+        TULIP_C_HANDCART => k.tulip_handcart(stage, t)
+        TULIP_C_HAULER => k.tulip_hauler(stage, t)
+        _ => k.tulip_skater(stage, (id - TULIP_C_SKATER).to_u64(), t)
+    }
+}

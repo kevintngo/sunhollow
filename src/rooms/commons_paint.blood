@@ -1,0 +1,155 @@
+namespace city
+
+const CM_MIST: u32 = OWN_VIOLET
+const CM_LILAC: u32 = OWN_VIOLET + 1
+const CM_LAVENDER: u32 = OWN_VIOLET + 2
+const CM_VIOLET: u32 = OWN_VIOLET + 3
+const CM_DEEP: u32 = OWN_VIOLET + 4
+const CM_PLUM: u32 = OWN_VIOLET + 5
+const CM_DUSK: u32 = OWN_VIOLET + 6
+const CM_SLATE: u32 = OWN_VIOLET + 7
+const CM_CLAY: u32 = OWN_RED
+const CM_CORAL: u32 = OWN_RED + 1
+const CM_BRICK: u32 = OWN_RED + 2
+const CM_GOLD: u32 = OWN_WARM
+const CM_STRAW: u32 = OWN_WARM + 1
+const CM_OCHRE: u32 = OWN_WARM + 2
+const CM_POOL: u32 = OWN_TEAL
+const CM_IVORY: u32 = OWN_WARM + 3
+
+fn cm_paints() -> Vec<V3> {
+    let p = sun_paints()
+    let mist = v3(0.86, 0.74, 1.0)
+    let lilac = v3(0.72, 0.52, 1.0)
+    let lavender = v3(0.60, 0.38, 0.98)
+    let violet = v3(0.48, 0.26, 0.92)
+    let deep = v3(0.38, 0.22, 0.68)
+    let plum = v3(0.26, 0.16, 0.44)
+    let dusk = v3(0.56, 0.50, 0.70)
+    let slate = v3(0.36, 0.33, 0.48)
+    mix_row(mut p, OWN_VIOLET, [mist, lilac, lavender, violet, deep, plum, dusk, slate])
+    let clay = v3(0.90, 0.20, 0.10)
+    let coral = v3(0.98, 0.40, 0.22)
+    let brick = v3(0.68, 0.22, 0.15)
+    mix_row(mut p, OWN_RED, [clay, coral, brick])
+    let gold = v3(1.0, 0.72, 0.22)
+    let straw = v3(0.99, 0.90, 0.68)
+    let ochre = v3(0.90, 0.66, 0.38)
+    mix_row(mut p, OWN_WARM, [gold, straw, ochre, v3(0.97, 0.91, 0.80)])
+    mix_row(mut p, OWN_TEAL, [v3(0.42, 0.80, 0.78), v3(0.26, 0.68, 0.70), v3(0.16, 0.56, 0.62), v3(0.10, 0.44, 0.52)])
+
+    for c in [LILAC, BLOSSOM, BLUSH, PINK, MINT, AQUA, SKYBLUE] { remix(mut p, c, lilac) }
+    for c in [LAVENDER, PERIWINKLE, ROSE, DUSK] { remix(mut p, c, lavender) }
+    for c in [WISTERIA, MAGENTA, CERULEAN, TURQUOISE, TILE_TEAL, VERDIGRIS, GLOWTEAL] { remix(mut p, c, violet) }
+    for c in [VIOLET, COBALT, TILE_BLUE, ULTRAMARINE, LAPIS, TEAL, JADE] { remix(mut p, c, deep) }
+    for c in [PLUM, AUBERGINE, INDIGO, NAVY, WINE] { remix(mut p, c, plum) }
+    remix(mut p, DENIM, slate)
+    remix(mut p, SLATEBLUE, dusk)
+    for c in [POPPY, SCARLET, RUBY, TERRACOTTA] { remix(mut p, c, clay) }
+    for c in [CRIMSON, BARN] { remix(mut p, c, brick) }
+    for c in [ORANGE, TANGERINE, SALMON] { remix(mut p, c, coral) }
+    remix(mut p, CORAL, lavender)
+    for c in [SUNFLOWER, LEMON, MARIGOLD, TILE_GOLD, AMBER] { remix(mut p, c, gold) }
+    remix(mut p, YELLOW, straw)
+    remix(mut p, MUSTARD, ochre)
+    for c in [BUTTER, APRICOT, PEACHY] { remix(mut p, c, straw) }
+
+    remix(mut p, LIME, v3(0.62, 0.76, 0.32))
+    remix(mut p, SPRING, v3(0.46, 0.66, 0.26))
+    remix(mut p, GRASS, v3(0.33, 0.56, 0.24))
+    remix(mut p, GREEN, v3(0.35, 0.57, 0.25))
+    remix(mut p, FERN, v3(0.22, 0.45, 0.25))
+    remix(mut p, SAGE, v3(0.58, 0.72, 0.38))
+    remix(mut p, EMERALD, v3(0.22, 0.50, 0.34))
+    remix(mut p, MEADOW_A, v3(0.30, 0.58, 0.26))
+    remix(mut p, MEADOW_B, v3(0.56, 0.70, 0.34))
+    remix(mut p, MEADOW_C, v3(0.64, 0.72, 0.40))
+    remix(mut p, PANEL, v3(0.34, 0.32, 0.46))
+    p
+}
+
+fn cm_looks() -> Vec<Look> {
+    let l = sun_looks()
+    set_look(mut l, CM_SPRAY, Look { pale: 2.4, rough: 0.0, wash: v3(0.80, 0.94, 0.93), lined: false, ink: 9, edge: 9, line: 0.4, most: 0.1, pencil: 0.0, cool: v3(0.14, 0.05, 0.04), sunny: 0.0, thin: 0.6 })
+    set_look(mut l, LITWINDOW, Look { wash: v3(0.62, 0.40, 0.26), ..look_of(l, BOARDS) })
+    set_look(mut l, GLOW, Look { wash: v3(0.98, 0.94, 0.84), ..look_of(l, ENAMEL) })
+    set_look(mut l, WINDOW, Look { w: 1.4, h: 1.3, wash: v3(0.66, 0.72, 0.80), pale: 1.4, most: 0.16, mixed: 0.2, ..look_of(l, WINDOW) })
+    set_look(mut l, ZELLIGE, Look { wash: v3(0.98, 0.95, 0.88), pair: CM_VIOLET, net: CM_LAVENDER, spot: CM_DEEP, ink: 12, ..look_of(l, ZELLIGE) })
+    set_look(mut l, ZELLIGE_WARM, Look { wash: v3(0.98, 0.94, 0.86), pair: CM_MIST, net: CM_LILAC, spot: CM_CORAL, ink: 12, ..look_of(l, ZELLIGE_WARM) })
+    set_look(mut l, SOLAR, Look { wash: v3(0.24, 0.22, 0.36), ..look_of(l, SOLAR) })
+    set_look(mut l, SOLAR_LEAF, Look { wash: v3(0.30, 0.28, 0.44), ..look_of(l, SOLAR_LEAF) })
+    repaint(mut l, WATER, v3(0.16, 0.58, 0.66))
+    repaint(mut l, FALL, v3(0.72, 0.88, 0.86))
+    set_look(mut l, PAVING, Look { wash: v3(0.99, 0.86, 0.68), pale: 1.15, most: 0.4, ..look_of(l, PAVING) })
+    repaint(mut l, DIRT, v3(0.97, 0.80, 0.58))
+    repaint(mut l, MEADOW, v3(0.44, 0.70, 0.28))
+    repaint(mut l, CANOPY, v3(0.36, 0.55, 0.26))
+    l
+}
+
+fn Kit.cm_recolor(mut k: Kit, from: u64, swaps: [(u32, u32)]) {
+    for i in from..k.tris.len() {
+        let t = k.tris[i]
+        if t.dye == 0 { continue }
+        for s in swaps { if t.dye == s.0 { k.tris[i] = Tri { dye: s.1, ..t }; break } }
+    }
+}
+
+fn Kit.cm_sun_floor(mut k: Kit, x: f32, y: f32, z: f32, r: f32) {
+    let from = k.tris.len()
+    k.sun_floor(x, y, z, r)
+    let swaps: [(u32, u32); 6] = [(TERRACOTTA, CM_VIOLET), (TILE_TEAL, CM_LAVENDER), (TILE_GOLD, CM_GOLD), (TANGERINE, CM_CORAL), (BUTTER, CM_STRAW), (TILE_BLUE, CM_VIOLET)]
+    k.cm_recolor(from, swaps)
+}
+
+fn Kit.cm_gateway(mut k: Kit) {
+    let from = k.tris.len()
+    k.gateway(CM_GATE_HALF, CM_GATE_H, 1.5, 2.7, CM_GATE_DEEP)
+    let swaps: [(u32, u32); 5] = [(TILE_BLUE, CM_DEEP), (TILE_TEAL, CM_VIOLET), (MINT, CM_LILAC), (CORAL, CM_CORAL), (TERRACOTTA, CM_OCHRE)]
+    for i in from..k.tris.len() {
+        let t = k.tris[i]
+        if t.dye == TERRACOTTA && t.look == INLAY { k.tris[i] = Tri { dye: CM_LAVENDER, ..t } }
+    }
+    k.cm_recolor(from, swaps)
+    let g = cm_gate()
+    let crown: f32 = 2.7 + 1.8 + 0.6
+    let room_ = CM_GATE_H - 0.42 - crown
+    let sr = min(room_ * 0.5 - 0.05, 1.25)
+    let sy = crown + room_ * 0.5
+    for i in from..k.tris.len() {
+        let t = k.tris[i]
+        if t.dye != TILE_GOLD { continue }
+        let o = t.a.sub(g.o)
+        let q = v2(o.dot(g.x), o.y - sy)
+        if q.len() < sr * 1.05 && o.dot(g.z) > 0.0 { continue }
+        k.tris[i] = Tri { dye: if t.look == ENAMEL { CM_IVORY } else { CM_STRAW }, ..t }
+    }
+}
+
+fn Kit.cm_tram(mut k: Kit) {
+    let from = k.tris.len()
+    k.tram_pod(CM_CLAY)
+    let swaps: [(u32, u32); 3] = [(SUNFLOWER, LINEN), (DENIM, CM_PLUM), (SKYBLUE, CM_DUSK)]
+    k.cm_recolor(from, swaps)
+}
+
+fn cm_anyone(n: u32) -> (Body, Wear) {
+    let (b, w) = anyone(n)
+    (b, Wear { main: cm_cloth(w.main), under: cm_cloth(w.under), legs: cm_cloth(w.legs), band: cm_cloth(w.band), shoes: cm_cloth(w.shoes), ..w })
+}
+
+fn cm_cloth(c: u32) -> u32 {
+    match c {
+        CORAL | POPPY => CM_CORAL
+        MAGENTA => CM_DEEP
+        CERULEAN => CM_PLUM
+        TURQUOISE | PERIWINKLE => CM_LILAC
+        MARIGOLD | TANGERINE => CM_IVORY
+        SPRING => CM_OCHRE
+        JADE => WALNUT
+        DENIM => CM_SLATE
+        INDIGO => CM_PLUM
+        SUNFLOWER => CM_GOLD
+        _ => c
+    }
+}

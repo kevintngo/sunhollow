@@ -1,0 +1,95 @@
+namespace city
+
+const ALTIPLANO_M_FALL: u32 = 500
+const ALTIPLANO_M_WHEEL: u32 = 501
+const ALTIPLANO_M_BANNER: u32 = 502
+const ALTIPLANO_M_AWNING: u32 = 503
+const ALTIPLANO_M_NODDING: u32 = 504
+const ALTIPLANO_M_ROTOR: u32 = 505
+const ALTIPLANO_M_DRAPE: u32 = 507
+
+fn Kit.altiplano_spun(mut k: Kit, m: Mover, t: f32) {
+    match m.what {
+        ALTIPLANO_M_FALL => {
+            for i in 0..9 {
+                let x = (unit(hash(i.to_u32() + 3)) * 2.0 - 1.0) * m.more
+                let u = fract(t + f(i) / 9.0)
+                let y = m.s * (1.0 - u)
+                let z = -0.2 * (1.0 - u) * (1.0 - u) + 0.06
+                k.faint_mark([v3(x, y, z), v3(x, max(y - 0.4, 0.0), z + 0.02)], 4.0, if i % 3 == 0 { P_SLATE } else { 1 }, 0.95)
+            }
+            for i in 0..6 {
+                let u = fract(t + f(i) * 0.37)
+                let o = heading(f(i) * 1.1)
+                let p = o.mul(0.15 + 0.4 * u).add(v3(0.0, 0.5 * 4.0 * u * (1.0 - u) * 0.8, 0.0))
+                k.use(FOAM, 0)
+                k.ball(p, v3(0.06, 0.06, 0.06), 6)
+            }
+        }
+        ALTIPLANO_M_WHEEL => {
+            let r = m.s
+            k.use(ALTIPLANO_PAINT, m.one)
+            k.hoop_level(V3 {}, r, 0.08)
+            k.drum(0.0, -0.15, 0.0, 0.3, 0.3)
+            k.use(METAL, ALTIPLANO_GREY)
+            for i in 0..8 {
+                let a = (f(i) + t) / 8.0 * TAU
+                k.rod(V3 {}, heading(a).mul(r), 0.05, 5)
+            }
+        }
+        ALTIPLANO_M_BANNER => {
+            let kind = m.one.to_u64()
+            let ph = unit(m.seed) * TAU
+            k.cloth(36, 12, 1.0, 0, { u, v => (ALTIPLANO_CLOTH, altiplano_banner(kind, u * 4.0, v)) }, { u, v =>
+                let wave = sin(u * 9.0 - t * TAU + ph)
+                let notch = if u > 0.8 { (u - 0.8) * (1.0 - abs(v * 2.0 - 1.0)) * 1.2 } else { 0.0 }
+                let x = (u - notch) * m.s
+                v3(x, -v * m.more * (1.0 - 0.25 * u) - 0.5 * u * u + 0.18 * u * sin(u * 6.0 - t * TAU + ph + 1.0), 0.35 * u * wave + 0.1 * u)
+            })
+        }
+        ALTIPLANO_M_AWNING => {
+            let w = m.s
+            let stripes: f32 = 8.0
+            k.cloth(16, 6, 1.0, 0, { u, v => (ALTIPLANO_CLOTH, if u < 0.07 || u > 0.93 || v > 0.8 { m.two } else { m.one }) }, { u, v =>
+                let lift_ = 0.06 * sin(u * 7.0 + v * 3.0 - t * TAU) * sin(v * PI)
+                v3(mix(-w, w, u), mix(3.18, 2.8, v) - 0.06 * sin(v * PI) + lift_, mix(-1.45, 0.5, v))
+            })
+            k.cloth(32, 2, 1.0, 0, { _, _ => (ALTIPLANO_CLOTH, m.two) }, { u, v =>
+                let flap = 0.08 * sin(u * 10.0 - t * TAU) * v
+                v3(mix(-w, w, u), 2.8 - v * (0.16 + 0.1 * sin(fract(u * stripes) * PI)), 0.5 + flap + 0.04 * v)
+            })
+        }
+        ALTIPLANO_M_NODDING => {
+            for i in 0..12 {
+                let x = (f(i) / 11.0 - 0.5) * 2.0 * m.s + 0.08 * sin(f(i) * 5.0)
+                let z = 0.16 * sin(f(i) * 2.4)
+                let gust = sin(t * TAU - x * 1.8)
+                let h = m.more * (0.8 + 0.35 * unit(hash(i.to_u32() + 11))) * (1.0 - 0.3 * sq(x / m.s))
+                let p = v3(x, 0.0, z)
+                let top = p.add(v3(0.14 * gust + 0.06, h, 0.05 * gust))
+                k.use(ALTIPLANO_GREENBED, ALTIPLANO_OLIVE_DEEP)
+                k.rod(p, top, 0.02, 4)
+                k.altiplano_plume(top.add(v3(0.0, -0.12, 0.0)), 0.55, 0.14, if i % 4 == 0 { m.two } else { m.one }, v3(0.14 * gust + 0.08, 0.0, 0.0))
+            }
+        }
+        ALTIPLANO_M_ROTOR => {
+            k.use(ALTIPLANO_PAINT, ALTIPLANO_CREAM)
+            k.ball(V3 {}, v3(0.16, 0.16, 0.25), 12)
+            for i in 0..3 {
+                let b = k.put(turn_z((f(i) + t) / 3.0 * TAU))
+                k.cloth(10, 2, 1.0, 0, { u, _ => (ALTIPLANO_PAINT, if u > 0.6 { m.one } else { m.two }) }, { u, v =>
+                    let w = m.s * through([v2(0.0, 0.05), v2(0.2, 0.13), v2(0.6, 0.08), v2(1.0, 0.03)], u)
+                    v3((v - 0.3) * w * 1.4, m.s * (0.05 + 0.95 * u), (v - 0.5) * w * 0.5)
+                })
+                k.at = b
+            }
+        }
+        ALTIPLANO_M_DRAPE => {
+            let kind = m.one.to_u64()
+            k.cloth(18, 24, 1.0, 0, { u, v => (ALTIPLANO_CLOTH, altiplano_aguayo(kind, u * 3.0, v)) }, { u, v =>
+                v3((u - 0.5) * m.s + 0.1 * v * v * sin(t * TAU), -v * m.more, 0.22 * v * sin(v * 4.0 + u * 2.0 - t * TAU) + 0.15 * v)
+            })
+        }
+        _ => {}
+    }
+}

@@ -1,0 +1,166 @@
+namespace city
+
+fn savanna_turn(t: f32) -> f32 { 0.785398 + t }
+fn savanna_at(p: V3) -> Xf { Xf { o: p } }
+
+fn savanna_aim(p: V3, d: V3) -> Xf {
+    let z = d.norm()
+    let x = if abs(z.y) > 0.98 { v3(1.0, 0.0, 0.0) } else { UPWARD.cross(z).norm() }
+    Xf { o: p, x, y: z.cross(x), z }
+}
+
+fn Kit.savanna_merge(mut k: Kit, from: u64) {
+    let part = k.fresh()
+    for i in from..k.tris.len() { k.tris[i] = Tri { part, ..k.tris[i] } }
+}
+
+struct SavannaLoft { p: Vec<V3>, side: Vec<V3>, up: Vec<V3>, w: Vec<f32>, h: Vec<f32>, run: Vec<f32> }
+
+fn savanna_loft(keys: [V3], size: [V2], fine: u64, side: V3) -> SavannaLoft {
+    let p = curve(keys, fine)
+    let s = curve([v3(q.x, q.y, 0.0) for q in size], fine)
+    let n = p.len()
+    let sides: Vec<V3> = []
+    let ups: Vec<V3> = []
+    let run: Vec<f32> = [0.0]
+    for i in 0..n {
+        let d = p[umin(i + 1, n - 1)].sub(p[if i > 0 { i - 1 } else { 0 }]).norm()
+        let x = square(side, d)
+        sides.push(x)
+        ups.push(d.cross(x))
+        if i > 0 { run.push(run[i - 1] + p[i].sub(p[i - 1]).len()) }
+    }
+    SavannaLoft { p, side: sides, up: ups, w: [max(q.x, 0.004) for q in s], h: [max(q.y, 0.004) for q in s], run }
+}
+
+fn savanna_body(keys: [V3], size: [V2], fine: u64) -> SavannaLoft { savanna_loft(keys, size, fine, v3(1.0, 0.0, 0.0)) }
+fn SavannaLoft.long(l: SavannaLoft) -> f32 { l.run[l.run.len() - 1] }
+fn SavannaLoft.mid(l: SavannaLoft, v: f32) -> V3 { through3(l.p, v) }
+
+fn SavannaLoft.size(l: SavannaLoft, v: f32) -> V2 {
+    let s = sat(v) * f(l.p.len() - 1)
+    let i = umin(s.to_u64(), l.p.len() - 2)
+    v2(mix(l.w[i], l.w[i + 1], s - f(i)), mix(l.h[i], l.h[i + 1], s - f(i)))
+}
+
+fn SavannaLoft.out(l: SavannaLoft, a: f32, v: f32) -> V3 {
+    let s = sat(v) * f(l.p.len() - 1)
+    let i = umin(s.to_u64(), l.p.len() - 2)
+    let q = s - f(i)
+    let x = l.side[i].lerp(l.side[i + 1], q)
+    let y = l.up[i].lerp(l.up[i + 1], q)
+    let g = a * TAU
+    x.mul(sin(g) / max(l.w[i], 0.02)).go(y, cos(g) / max(l.h[i], 0.02)).norm()
+}
+
+fn SavannaLoft.at(l: SavannaLoft, a: f32, v: f32, lift: f32) -> V3 {
+    let s = sat(v) * f(l.p.len() - 1)
+    let i = umin(s.to_u64(), l.p.len() - 2)
+    let q = s - f(i)
+    let x = l.side[i].lerp(l.side[i + 1], q)
+    let y = l.up[i].lerp(l.up[i + 1], q)
+    let g = a * TAU
+    l.p[i].lerp(l.p[i + 1], q).go(x, sin(g) * (mix(l.w[i], l.w[i + 1], q) + lift)).go(y, cos(g) * (mix(l.h[i], l.h[i + 1], q) + lift))
+}
+
+fn Kit.savanna_loft(mut k: Kit, l: SavannaLoft, sides: u64) {
+    let n = l.p.len() - 1
+    k.sheet(sides, n, { u, v => l.at(u, v, 0.0) })
+}
+
+fn Kit.savanna_coat(mut k: Kit, l: SavannaLoft, sides: u64, rows: u64, look_: u32, paint: (f32, f32) -> u32) {
+    k.cloth(sides, rows, 1.0, 0, { u, v => (look_, paint(u, v)) }, { u, v => l.at(u, v, 0.0) })
+}
+
+fn Kit.savanna_band(mut k: Kit, l: SavannaLoft, a0: f32, a1: f32, sides: u64, v0: f32 -> f32, v1: f32 -> f32) {
+    let _ = k.fresh()
+    let o = v2(0.0, 0.0)
+    for i in 0..sides {
+        let a = mix(a0, a1, f(i) / f(sides))
+        let b = mix(a0, a1, f(i + 1) / f(sides))
+        let pa = l.at(a, v0(a), 0.008)
+        let pb = l.at(b, v0(b), 0.008)
+        let pc = l.at(b, v1(b), 0.008)
+        let pd = l.at(a, v1(a), 0.008)
+        let na = l.out(a, v0(a))
+        let nb = l.out(b, v0(b))
+        k.tri(pa, pb, pc, na, nb, nb, o, o, o)
+        k.tri(pa, pc, pd, na, nb, na, o, o, o)
+    }
+}
+
+fn Kit.savanna_patch(mut k: Kit, l: SavannaLoft, a: f32, v: f32, ra: f32, rv: f32, seed: u32) {
+    let o = v2(0.0, 0.0)
+    let c = l.at(a, v, 0.012)
+    let n = l.out(a, v)
+    let m: u64 = 8
+    let ring: Vec<V3> = []
+    let skew = 0.25 * sway(seed)
+    for i in 0..m {
+        let g = (f(i) + 0.5) / f(m) * TAU
+        let cx = cos(g)
+        let sy = sin(g)
+        let e = 1.0 / max(max(abs(cx), abs(sy)), 0.8)
+        let r = (0.86 + 0.16 * unit(hash2(seed, i.to_u32()))) * e
+        let da = cx * r + skew * sy
+        ring.push(l.at(a + da * ra, clamp(v + sy * r * rv, 0.01, 0.99), 0.010))
+    }
+    for i in 0..m { k.tri(c, ring[i], ring[(i + 1) % m], n, n, n, o, o, o) }
+}
+
+fn Kit.savanna_limb(mut k: Kit, a: V3, b: V3, c: V3, r0: f32, r1: f32, r2: f32, sides: u64) {
+    let from = k.tris.len()
+    k.tube([a, a.lerp(b, 0.5), b], [r0, mix(r0, r1, 0.6), r1], sides)
+    k.tube([b, b.lerp(c, 0.5), c], [r1, mix(r1, r2, 0.5), r2], sides)
+    k.ball(b, v3(r1 * 1.08, r1 * 1.08, r1 * 1.08), sides)
+    k.savanna_merge(from)
+}
+
+fn savanna_step(u: f32, stride: f32, lift: f32, duty: f32) -> V2 {
+    let q = fract(u)
+    if q < duty { return v2(stride * (0.5 - q / duty), 0.0) }
+    let s = (q - duty) / (1.0 - duty)
+    v2(stride * (gently(s) - 0.5), lift * sin(s * PI))
+}
+
+fn Kit.savanna_egg(mut k: Kit, c: V3, d: V3, r: V3, n: u64) {
+    let b = k.put(savanna_aim(c, d))
+    k.ball(V3 {}, r, n)
+    k.at = b
+}
+
+fn Kit.savanna_eye(mut k: Kit, p: V3, r: f32) {
+    k.use(SAVANNA_FUR, SAVANNA_BLACK)
+    k.ball(p, v3(r, r, r), 8)
+}
+
+struct SavannaWay { p: Vec<V3>, run: Vec<f32> }
+
+fn savanna_way(p: [V3]) -> SavannaWay {
+    let run: Vec<f32> = [0.0]
+    for i in 1..p.len() { run.push(run[i - 1] + p[i].sub(p[i - 1]).len()) }
+    SavannaWay { p: [q for q in p], run }
+}
+
+fn SavannaWay.long(w: SavannaWay) -> f32 { w.run[w.run.len() - 1] }
+fn SavannaWay.at(w: SavannaWay, u: f32) -> V3 { along(w.p, w.run, sat(u) * w.long()) }
+
+fn SavannaWay.dir(w: SavannaWay, u: f32) -> V3 {
+    let g = sat(u) * w.long()
+    along(w.p, w.run, min(g + 0.3, w.long())).sub(along(w.p, w.run, max(g - 0.3, 0.0))).norm()
+}
+
+fn SavannaWay.side(w: SavannaWay, u: f32) -> V3 { let d = w.dir(u); v3(d.z, 0.0, -d.x).norm() }
+
+fn savanna_oval(c: V2, a: f32, b: f32, turn: f32, y: f32, back_: bool) -> Vec<V3> {
+    let way: f32 = if back_ { -1.0 } else { 1.0 }
+    let cs = cos(turn)
+    let sn = sin(turn)
+    [vat(c.x + cos(f(i) / 16.0 * TAU) * a * cs - way * sin(f(i) / 16.0 * TAU) * b * sn, y, c.y + cos(f(i) / 16.0 * TAU) * a * sn + way * sin(f(i) / 16.0 * TAU) * b * cs) for i in 0..16]
+}
+
+fn Stage.savanna_roam(mut s: Stage, i: u32, path: [V3], beats: u64, loops: u64, cels: u64, ways: u64, airy: bool, ppm: f32, near: f32, afoot: bool) {
+    s.carry_part(i, path, beats, loops, cels, ways, airy, ppm)
+    if afoot { s.follow_ground({ x, z => savanna_high(x, z) }) }
+    s.nearer(near)
+}

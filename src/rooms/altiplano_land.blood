@@ -1,0 +1,192 @@
+namespace city
+
+const ALTIPLANO_SPOKES: u64 = 240
+const ALTIPLANO_BATTER: f32 = 0.22
+
+fn altiplano_spoke(j: u64) -> f32 { -PI + f(j) / f(ALTIPLANO_SPOKES) * TAU }
+
+fn altiplano_limit(a: f32) -> f32 {
+    let c = ground_at(ALTIPLANO_HEART.x, ALTIPLANO_HEART.y)
+    let d = altiplano_out(a)
+    let lx = if d.x > 0.0001 { (12.0 - c.x) / d.x } else if d.x < -0.0001 { (-12.0 - c.x) / d.x } else { 99.0 }
+    let lz = if d.z > 0.0001 { (12.0 - c.z) / d.z } else if d.z < -0.0001 { (-12.0 - c.z) / d.z } else { 99.0 }
+    min(lx, lz)
+}
+
+fn altiplano_at(r: f32, a: f32, y: f32) -> V3 {
+    let v = altiplano_polar(r, a)
+    altiplano_keep(vat(v.x, y, v.y))
+}
+
+fn Kit.altiplano_quad(mut k: Kit, a: V3, b: V3, c: V3, d: V3, n: V3, ga: V2, gb: V2, gc: V2, gd: V2) {
+    if b.sub(a).cross(c.sub(a)).len() > 0.00001 { k.tri(a, b, c, n, n, n, ga, gb, gc) }
+    if c.sub(a).cross(d.sub(a)).len() > 0.00001 { k.tri(a, c, d, n, n, n, ga, gc, gd) }
+}
+
+fn Kit.altiplano_land(mut k: Kit) {
+    k.slice(Slice { deep: 3.3, seed: 52, flowers: [ALTIPLANO_RASPBERRY, ALTIPLANO_CRIMSON, ALTIPLANO_CRIMSON], body: ALTIPLANO_EARTH, lip: SOD,
+        blades: hard(P_OCHRE), greens: [ALTIPLANO_ICHU, ALTIPLANO_OLIVE, ALTIPLANO_LEAF2], stones: 30 })
+    k.use(MEADOW, 0)
+    k.ground(-12.0, -12.0, 12.0, 12.0, 0.0)
+    for i in 0..ALTIPLANO_TIERS { k.altiplano_terrace(i) }
+    k.altiplano_cut_sides()
+}
+
+fn Kit.altiplano_terrace(mut k: Kit, i: u64) {
+    let top = altiplano_top(i)
+    let foot = altiplano_below(i)
+    let last = i + 1 == ALTIPLANO_TIERS
+    k.use(ALTIPLANO_WALL, 0)
+    let _ = k.fresh()
+    let run = f(i) * 40.0
+    for j in 0..ALTIPLANO_SPOKES {
+        let a0 = altiplano_spoke(j)
+        let a1 = altiplano_spoke(j + 1)
+        let r0 = altiplano_reach(i, a0)
+        let r1 = altiplano_reach(i, a1)
+        let l0 = altiplano_limit(a0)
+        let l1 = altiplano_limit(a1)
+        if r0 > l0 && r1 > l1 { continue }
+        let b0 = altiplano_at(min(r0 + ALTIPLANO_BATTER, l0), a0, foot - 0.1)
+        let b1 = altiplano_at(min(r1 + ALTIPLANO_BATTER, l1), a1, foot - 0.1)
+        let t0 = altiplano_at(min(r0, l0), a0, top)
+        let t1 = altiplano_at(min(r1, l1), a1, top)
+        let len = t1.sub(t0).len()
+        if len < 0.001 { continue }
+        let n0 = altiplano_normal(i, a0)
+        let n1 = altiplano_normal(i, a1)
+        k.tri(b0, b1, t1, n0, n1, n1, v2(run, b0.y), v2(run + len, b1.y), v2(run + len, top))
+        k.tri(b0, t1, t0, n0, n1, n0, v2(run, b0.y), v2(run + len, top), v2(run, top))
+        run += len
+    }
+    k.use(ALTIPLANO_STONE, 0)
+    let _ = k.fresh()
+    for j in 0..ALTIPLANO_SPOKES {
+        let a0 = altiplano_spoke(j)
+        let a1 = altiplano_spoke(j + 1)
+        let r0 = altiplano_reach(i, a0)
+        let r1 = altiplano_reach(i, a1)
+        let l0 = altiplano_limit(a0)
+        let l1 = altiplano_limit(a1)
+        if r0 > l0 && r1 > l1 { continue }
+        let o0 = altiplano_at(min(r0 + 0.06, l0), a0, top + 0.06)
+        let o1 = altiplano_at(min(r1 + 0.06, l1), a1, top + 0.06)
+        let i0 = altiplano_at(min(r0 - 0.28, l0), a0, top + 0.06)
+        let i1 = altiplano_at(min(r1 - 0.28, l1), a1, top + 0.06)
+        let dn = v3(0.0, -0.2, 0.0)
+        let g = v2(0.0, 0.0)
+        k.altiplano_quad(o0, o1, i1, i0, UPWARD, g, g, g, g)
+        k.altiplano_quad(o0.add(dn), o1.add(dn), o1, o0, altiplano_out(a0), g, g, g, g)
+    }
+    let _ = k.fresh()
+    for j in 0..ALTIPLANO_SPOKES {
+        let a0 = altiplano_spoke(j)
+        let a1 = altiplano_spoke(j + 1)
+        let l0 = altiplano_limit(a0)
+        let l1 = altiplano_limit(a1)
+        let r0 = min(altiplano_reach(i, a0), l0)
+        let r1 = min(altiplano_reach(i, a1), l1)
+        let s0 = if last { 0.0 } else { min(altiplano_reach(i + 1, a0), l0) }
+        let s1 = if last { 0.0 } else { min(altiplano_reach(i + 1, a1), l1) }
+        if r0 - s0 < 0.01 && r1 - s1 < 0.01 { continue }
+        k.use(altiplano_floor(i, (a0 + a1) * 0.5), 0)
+        let p0 = altiplano_at(r0, a0, top)
+        let p1 = altiplano_at(r1, a1, top)
+        let q1 = altiplano_at(s1, a1, top)
+        let q0 = altiplano_at(s0, a0, top)
+        k.altiplano_quad(p0, p1, q1, q0, UPWARD, v2(p0.x, p0.z), v2(p1.x, p1.z), v2(q1.x, q1.z), v2(q0.x, q0.z))
+    }
+}
+
+fn altiplano_normal(i: u64, a: f32) -> V3 {
+    let e: f32 = 0.02
+    let p = altiplano_polar(altiplano_reach(i, a - e), a - e)
+    let q = altiplano_polar(altiplano_reach(i, a + e), a + e)
+    let d = q.sub(p).norm()
+    RIGHT.mul(-d.y).go(TOWARD, d.x).add(v3(0.0, 0.12, 0.0)).norm()
+}
+
+fn altiplano_floor(i: u64, a: f32) -> u32 {
+    if i + 1 == ALTIPLANO_TIERS { return MEADOW }
+    if altiplano_crop(i, a) == 0 { MEADOW } else { ALTIPLANO_SOIL }
+}
+
+fn Kit.altiplano_cut_sides(mut k: Kit) {
+    for q in 0..2 {
+        let side = near_side(q)
+        let back = k.put(side)
+        k.use(ALTIPLANO_EARTH, 0)
+        let _ = k.fresh()
+        let n: u64 = 480
+        let nrm = v3(0.0, 0.0, 1.0)
+        for j in 0..n {
+            let x0 = -12.0 + 24.0 * f(j) / f(n)
+            let x1 = -12.0 + 24.0 * f(j + 1) / f(n)
+            let m = side.point(v3((x0 + x1) * 0.5, 0.0, -0.02))
+            let h = altiplano_height(m.x, m.z)
+            if h < 0.05 { continue }
+            let o = f(q) * 30.0
+            k.altiplano_quad(v3(x0, -0.08, 0.08), v3(x1, -0.08, 0.08), v3(x1, h, 0.08), v3(x0, h, 0.08), nrm, v2(x0 + o, -0.08), v2(x1 + o, -0.08), v2(x1 + o, h), v2(x0 + o, h))
+        }
+        k.at = back
+    }
+}
+
+fn Kit.altiplano_horn(mut k: Kit, c: V3, rx: f32, rz: f32, h: f32, lean: V3, snow: f32, seed: u32) {
+    let d = dice(seed)
+    let n: u64 = 12
+    let rings: u64 = 8
+    let spin = 0.3 + d.sway(0.3)
+    let rib = [if i % 2 == 0 { d.span(1.05, 1.25) } else { d.span(0.70, 0.85) } for i in 0..n]
+    let ang = [spin + (f(i) + d.sway(0.18)) / f(n) * TAU for i in 0..n]
+    let drift_ = [d.sway(0.12) for i in 0..n]
+    let pts: Vec<V3> = []
+    let prof: [f32; 8] = [1.25, 1.0, 0.86, 0.74, 0.60, 0.47, 0.33, 0.18]
+    for j in 0..rings {
+        let v = f(j) / f(rings)
+        let mid = c.add(lean.mul(v)).add(v3(0.0, h * v, 0.0))
+        let jog = d.span(0.94, 1.06)
+        for i in 0..n {
+            let a = ang[i] + drift_[i] * v
+            let s = prof[j] * jog * mix(rib[i], 1.0, v * 0.5) * d.span(0.95, 1.05)
+            let y = if j == 0 { -4.0 } else { d.sway(0.35) * h / f(rings) }
+            pts.push(altiplano_keep(mid.go(RIGHT, cos(a) * rx * s).go(TOWARD, sin(a) * rz * s).add(v3(0.0, y, 0.0))))
+        }
+    }
+    let apex = c.add(lean).add(v3(0.0, h, 0.0))
+    let lines = [1.0 - snow * (if i % 2 == 1 { d.span(1.3, 1.9) } else { d.span(0.6, 0.9) }) for i in 0..n]
+    for i in 0..n {
+        let i1 = (i + 1) % n
+        let roll = d.roll()
+        let tone = if roll < 0.3 { ALTIPLANO_ROCK3 } else if roll < 0.5 { ALTIPLANO_ROCK2 } else { 0u32 }
+        let _ = k.fresh()
+        let was = false
+        for j in 0..rings {
+            let a = pts[j * n + i]
+            let b = pts[j * n + i1]
+            let v = (f(j) + 0.5) / f(rings)
+            let white = snow > 0.0 && v > min(lines[i], lines[i1]) * 0.6 + max(lines[i], lines[i1]) * 0.4
+            if white != was || (j > 0 && d.roll() < 0.25) { let _ = k.fresh() }
+            was = white
+            if white { k.use(ALTIPLANO_SNOWY, 0) } else { k.use(ALTIPLANO_CRAG, tone) }
+            if j + 1 < rings {
+                let e = pts[(j + 1) * n + i1]
+                let g = pts[(j + 1) * n + i]
+                k.flat3(a, g, e)
+                k.flat3(a, e, b)
+            } else {
+                k.flat3(a, apex, b)
+            }
+        }
+    }
+}
+
+fn Kit.altiplano_crag(mut k: Kit) {
+    let y = ALTIPLANO_SUMMIT - 0.5
+    k.altiplano_horn(vat(-0.3, y, -13.4), 4.1, 3.0, 13.5, RIGHT.mul(-1.0), 0.18, 7)
+    k.altiplano_horn(vat(1.6, y, -13.8), 2.2, 1.9, 9.0, RIGHT.mul(0.2), 0.0, 11)
+    k.altiplano_horn(vat(-2.6, y, -11.4), 3.2, 2.6, 9.4, RIGHT.mul(-0.8), 0.0, 13)
+    k.altiplano_horn(vat(-1.2, y, -11.0), 2.4, 1.6, 5.2, RIGHT.mul(0.3), 0.0, 17)
+    k.altiplano_horn(vat(-4.6, y - 1.0, -10.6), 2.2, 2.0, 6.0, RIGHT.mul(-0.4), 0.0, 19)
+    k.altiplano_horn(vat(-0.2, y, -11.8), 1.5, 1.1, 3.4, V3 {}, 0.0, 23)
+}

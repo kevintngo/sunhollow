@@ -1,0 +1,38 @@
+namespace city
+
+fn hillside_h(x: f32, lv: u64, back: f32, w: f32, h: f32, wall: u32, accent: u32, roof: u64, front: u64, seed: u32) -> HillsideHouse {
+    let flower = if wall == HILLSIDE_SAND || wall == HILLSIDE_CREAM { HILLSIDE_BLOOM2 } else if seed % 3 == 0 { HILLSIDE_LEAF1 } else if wall == HILLSIDE_OCHRE { HILLSIDE_GOLD } else { HILLSIDE_BLOOM2 }
+    let turn = clamp(hillside_edge_turn(lv, x), -0.6, 0.6) - 0.12
+    let z = hillside_edge(lv, x) - back
+    let room_ = if lv < 3 { z - hillside_edge(lv + 1, x) } else { 3.0 }
+    HillsideHouse { x, y: hillside_level(lv), z, turn, w, h, wall, accent, roof, front, flower, seed, d: clamp(room_ + 0.3, 2.4, 3.4) }
+}
+
+fn hillside_houses() -> Vec<HillsideHouse> {
+    let mg = HILLSIDE_MARIGOLD
+    let oc = HILLSIDE_OCHRE
+    let su = HILLSIDE_SUN
+    let sa = HILLSIDE_SAND
+    let cr = HILLSIDE_CREAM
+    let tl = HILLSIDE_TEAL
+    let dp = HILLSIDE_DEEP
+    [
+        HillsideHouse { side: true, turn: 0.3, d: 3.0, ..hillside_h(-8.5, 1, 0.9, 2.6, 5.0, mg, tl, 0, 0, 1) },
+        hillside_h(-11.1, 1, 1.0, 2.7, 4.6, su, dp, 2, 3, 2),
+        HillsideHouse { d: 2.3, turn: -0.3, ..hillside_h(-13.4, 1, 0.7, 2.0, 4.6, oc, tl, 1, 2, 3) },
+        hillside_h(4.9, 1, 1.5, 2.6, 4.6, su, dp, 3, 2, 5),
+        hillside_h(7.6, 1, 1.3, 2.8, 5.4, mg, tl, 1, 0, 6),
+        hillside_h(10.3, 1, 1.4, 2.6, 4.7, cr, dp, 0, 1, 7),
+        HillsideHouse { side: true, d: 2.8, ..hillside_h(12.7, 1, 1.5, 2.3, 4.6, oc, tl, 5, 2, 8) },
+        HillsideHouse { side: true, turn: 0.3, d: 3.0, ..hillside_h(-6.6, 2, 0.8, 2.6, 5.2, sa, dp, 1, 0, 9) },
+        HillsideHouse { d: 2.6, ..hillside_h(-9.2, 2, 0.8, 2.6, 5.0, mg, tl, 4, 1, 10) },
+        hillside_h(5.9, 2, 1.3, 2.6, 4.8, sa, dp, 0, 0, 12),
+        hillside_h(8.5, 2, 1.1, 2.7, 5.6, mg, tl, 2, 1, 13),
+        HillsideHouse { side: true, d: 2.4, ..hillside_h(10.7, 2, 0.7, 2.0, 4.8, su, dp, 1, 2, 14) },
+        HillsideHouse { side: true, d: 2.3, turn: -0.3, ..hillside_h(-5.1, 3, 0.5, 2.3, 4.8, oc, tl, 0, 0, 15) },
+    ]
+}
+
+fn Kit.hillside_town(mut k: Kit) {
+    for q in hillside_houses() { k.hillside_house(q) }
+}

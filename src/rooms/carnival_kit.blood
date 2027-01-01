@@ -1,0 +1,145 @@
+namespace city
+
+fn carnival_local(m: Xf, p: V3) -> V3 {
+    let o = p.sub(m.o)
+    v3(o.dot(m.x) / m.x.dot(m.x), o.dot(m.y) / m.y.dot(m.y), o.dot(m.z) / m.z.dot(m.z))
+}
+
+fn carnival_polar(r: f32, a: f32, z: f32) -> V3 { v3(cos(a) * r, sin(a) * r, z) }
+fn carnival_round(r: f32, a: f32, y: f32) -> V3 { v3(sin(a) * r, y, cos(a) * r) }
+
+fn Kit.carnival_merge(mut k: Kit, from: u64) {
+    let part = k.fresh()
+    for i in from..k.tris.len() { k.tris[i] = Tri { part, ..k.tris[i] } }
+}
+
+fn Kit.carnival_ring(mut k: Kit, r: f32, w: f32, z: f32, d: f32, n: u64) {
+    k.sweep([carnival_polar(r, f(i) / f(n) * TAU, z) for i in 0..n], [v2(-w, -d), v2(w, -d), v2(w, d), v2(-w, d), v2(-w, -d)], v3(0.0, 0.0, 1.0), true)
+}
+
+fn Kit.carnival_hoop(mut k: Kit, r: f32, z: f32, thick: f32, n: u64) {
+    k.tube([carnival_polar(r, f(i) / f(n) * TAU, z) for i in 0..n + 1], [thick], 6)
+}
+
+fn Kit.carnival_band(mut k: Kit, c: V3, r: f32, thick: f32, n: u64) {
+    k.tube([c.add(carnival_round(r, f(i) / f(n) * TAU, 0.0)) for i in 0..n + 1], [thick], 6)
+}
+
+fn Kit.carnival_disc(mut k: Kit, c: V3, r: f32, d: f32, n: u64) {
+    let b = k.put(shift(c.x, c.y, c.z).then(turn_x(PI * 0.5)))
+    k.lathe([v2(0.0, -d * 0.5), v2(r, -d * 0.5), v2(r, d * 0.5), v2(0.0, d * 0.5)], n)
+    k.at = b
+}
+
+fn Kit.carnival_drum(mut k: Kit, c: V3, r: f32, h: f32, n: u64) {
+    k.turned(c.x, c.y, c.z, [v2(0.0, 0.0), v2(r, 0.0), v2(r, h), v2(0.0, h)], n)
+}
+
+fn Kit.carnival_tent(mut k: Kit, r: f32, y: f32, top: f32, h: f32, n: u64, sag: f32, one: u32, two: u32, spin: f32) {
+    k.cloth(n * 3, 8, 1.0, 0, { u, _ => (CARNIVAL_CLOTH, if (u * f(n)).to_u64() % 2 == 0 { one } else { two }) }, { u, v =>
+        let a = spin + u * TAU
+        let g = fract(u * f(n))
+        let q = mix(r, top, v) * (1.0 - 0.03 * sin(g * PI) * (1.0 - v))
+        let yy = y + h * (v - sag * 0.25 * sin(v * PI))
+        v3(cos(a) * q, yy, -sin(a) * q)
+    })
+}
+
+fn Kit.carnival_hem(mut k: Kit, r: f32, y: f32, drop: f32, n: u64, one: u32, two: u32, spin: f32) {
+    k.cloth(n * 4, 1, 1.0, 0, { u, _ => (CARNIVAL_CLOTH, if (u * f(n)).to_u64() % 2 == 0 { one } else { two }) }, { u, v =>
+        let a = spin + u * TAU
+        let g = fract(u * f(n))
+        let d = drop * (0.45 + 0.55 * sin(g * PI))
+        v3(cos(a) * r, y - d * (1.0 - v), -sin(a) * r)
+    })
+}
+
+fn Kit.carnival_valance(mut k: Kit, a: V3, b: V3, drop: f32, n: u64, one: u32, two: u32) {
+    k.cloth(n * 4, 1, 1.0, 0, { u, _ => (CARNIVAL_CLOTH, if (u * f(n)).to_u64() % 2 == 0 { one } else { two }) }, { u, v =>
+        a.lerp(b, u).add(v3(0.0, -v * drop * (0.5 + 0.5 * sin(fract(u * f(n)) * PI)), 0.0))
+    })
+}
+
+fn Kit.carnival_wall(mut k: Kit, r0: f32, r1: f32, y0: f32, y1: f32, a0: f32, a1: f32, n: u64, look_: u32, one: u32, two: u32) {
+    k.cloth(n * 2, 2, 1.0, 0, { u, _ => (look_, if (u * f(n)).to_u64() % 2 == 0 { one } else { two }) }, { u, v => carnival_round(mix(r0, r1, v), mix(a0, a1, u), mix(y0, y1, v)) })
+}
+
+fn Kit.carnival_stripes(mut k: Kit, x0: f32, x1: f32, y0: f32, y1: f32, z: f32, n: u64, look_: u32, one: u32, two: u32) {
+    k.cloth(n, 1, 1.0, 0, { u, _ => (look_, if (u * f(n)).to_u64() % 2 == 0 { one } else { two }) }, { u, v => v3(mix(x0, x1, u), mix(y0, y1, v), z) })
+}
+
+fn Kit.carnival_flag(mut k: Kit, p: V3, h: f32, long: f32, one: u32, two: u32) {
+    k.use(CARNIVAL_GILT, 0)
+    k.rod(p, p.add(v3(0.0, h, 0.0)), 0.035, 6)
+    k.orb(p.add(v3(0.0, h + 0.04, 0.0)), 0.09)
+    k.pennant(p.add(v3(0.0, h - 0.08, 0.0)), long, long * 0.34, one, two)
+}
+
+fn Kit.carnival_finial(mut k: Kit, p: V3, s: f32) {
+    k.use(CARNIVAL_GILT, 0)
+    k.turned(p.x, p.y, p.z, [v2(0.30 * s, 0.0), v2(0.16 * s, 0.2 * s), v2(0.24 * s, 0.38 * s), v2(0.10 * s, 0.58 * s), v2(0.14 * s, 0.72 * s), v2(0.03 * s, 1.2 * s), v2(0.0, 1.25 * s)], 14)
+}
+
+fn carnival_ray(a: f32, r0: f32, r1: f32, w: f32, wave: f32) -> Vec<V2> {
+    let o = v2(cos(a), sin(a))
+    let s = v2(-o.y, o.x)
+    let out: Vec<V2> = []
+    let n: u64 = 8
+    for i in 0..n + 1 {
+        let t = f(i) / f(n)
+        let half = w * (1.0 - t) * (0.8 + 0.5 * sin(t * PI)) + 0.005
+        out.push(o.mul(mix(r0, r1, t)).add(s.mul(wave * sin(t * TAU * 1.0) * t + half)))
+    }
+    for i in 1..n + 1 {
+        let t = 1.0 - f(i) / f(n)
+        let half = w * (1.0 - t) * (0.8 + 0.5 * sin(t * PI)) + 0.005
+        out.push(o.mul(mix(r0, r1, t)).add(s.mul(wave * sin(t * TAU * 1.0) * t - half)))
+    }
+    out
+}
+
+fn carnival_almond(a: f32, r0: f32, r1: f32, w: f32) -> Vec<V2> {
+    let o = v2(cos(a), sin(a))
+    let s = v2(-o.y, o.x)
+    let out: Vec<V2> = []
+    let n: u64 = 8
+    for i in 0..n * 2 {
+        let t = if i <= n { f(i) / f(n) } else { 2.0 - f(i) / f(n) }
+        let m: f32 = if i <= n { 1.0 } else { -1.0 }
+        out.push(o.mul(mix(r0, r1, t)).add(s.mul(m * w * power(sin(t * PI), 0.8))))
+    }
+    out
+}
+
+fn Kit.carnival_sun(mut k: Kit, c: V3, r: f32, rays: u64, spin: f32) {
+    let b = k.put(shift(c.x, c.y, c.z))
+    let d = r * 0.06
+    for i in 0..rays {
+        let a = spin + f(i) / f(rays) * TAU
+        if i % 2 == 0 { k.use(CARNIVAL_GILT, 0); k.prism(carnival_ray(a, r * 0.45, r, r * 0.13, 0.0), -d, d) }
+        else { k.use(CARNIVAL_PAINT, CARNIVAL_FLAME); k.prism(carnival_ray(a, r * 0.45, r * 0.86, r * 0.11, r * 0.08), -d * 0.8, d * 0.6) }
+    }
+    k.use(CARNIVAL_GILT, CARNIVAL_AMBER)
+    k.carnival_disc(V3 {}, r * 0.56, d * 3.0, 28)
+    k.use(CARNIVAL_GILT, CARNIVAL_SUN)
+    k.ball(v3(0.0, 0.0, d), v3(r * 0.50, r * 0.50, r * 0.14), 20)
+    k.use(CARNIVAL_PAINT, CARNIVAL_RED)
+    k.carnival_hoop(r * 0.30, d + r * 0.12, r * 0.045, 20)
+    k.ball(v3(0.0, 0.0, d + r * 0.13), v3(r * 0.13, r * 0.13, r * 0.05), 10)
+    k.at = b
+}
+
+@derive(Copy)
+struct CarnivalPetal { a: f32, r0: f32, r1: f32, y0: f32, y1: f32, w: f32, bulge: f32 }
+
+fn CarnivalPetal.at(p: CarnivalPetal, s: f32, v: f32) -> V3 {
+    let r = mix(p.r0, p.r1, v) + p.bulge * sin(v * PI) - abs(s) * p.w * 0.25 * sin(v * PI)
+    let w = p.w * max(power(sin(PI * (0.12 + 0.88 * v)), 0.75), 0.02)
+    let o = v3(sin(p.a), 0.0, cos(p.a))
+    let side = v3(cos(p.a), 0.0, -sin(p.a))
+    o.mul(r).go(side, s * w).add(v3(0.0, mix(p.y0, p.y1, v), 0.0))
+}
+
+fn Kit.carnival_petal(mut k: Kit, p: CarnivalPetal, look_: u32, one: u32, tip: u32) {
+    k.cloth(4, 8, 1.0, 0, { _, v => (look_, if v > 0.74 { tip } else { one }) }, { u, v => p.at(u * 2.0 - 1.0, v) })
+}

@@ -1,0 +1,123 @@
+namespace city
+
+const COURTS_BL: f32 = 1.0
+const COURTS_BF: f32 = 0.75
+const COURTS_BW: f32 = 1.25
+const COURTS_BFLOOR: f32 = 0.12
+const COURTS_BTURN: f32 = 2.2
+
+fn courts_bowl_at() -> Xf { spot(COURTS_BX, 0.0, COURTS_BZ, COURTS_BTURN) }
+
+fn courts_lip(d: V2) -> f32 {
+    let w = courts_bowl_at().dir(v3(d.x, 0.0, d.y))
+    let near = w.dot(TOWARD)
+    mix(1.6, 0.6, step(-0.6, 0.7, near))
+}
+
+fn courts_bowl_prof(t: f32) -> f32 { (1.0 - sqrt(1.0 - sat(t) * sat(t) * 0.96)) / 0.8 }
+
+fn courts_bowl_q(p: V3) -> (f32, V2) {
+    let cz = clamp(p.z, -COURTS_BL, COURTS_BL)
+    let d = v2(p.x, p.z - cz)
+    (d.len() - COURTS_BF, d.norm())
+}
+
+fn courts_bowl_y(p: V3) -> f32 {
+    let (q, d) = courts_bowl_q(p)
+    COURTS_BFLOOR + (courts_lip(d) - COURTS_BFLOOR) * courts_bowl_prof(q / COURTS_BW)
+}
+
+fn courts_bowl_out(x: f32, z: f32) -> f32 { courts_bowl_q(courts_local(courts_bowl_at(), v3(x, 0.0, z))).0 }
+
+fn courts_bowl_dir(i: u64, n: u64) -> (f32, V2) {
+    let h = n / 2
+    let a = PI * f(i % h) / f(h - 1) + (if i >= h { PI } else { 0.0 })
+    (if i < h { COURTS_BL } else { -COURTS_BL }, v2(cos(a), sin(a)))
+}
+
+fn courts_bowl_pt(i: u64, n: u64, q: f32) -> V3 {
+    let (cz, d) = courts_bowl_dir(i % n, n)
+    v3(d.x * (COURTS_BF + q), 0.0, cz + d.y * (COURTS_BF + q))
+}
+
+fn Kit.courts_bowl(mut k: Kit) {
+    let b = k.put(courts_bowl_at())
+    let n: u64 = 48
+    let deck: f32 = 0.55
+    k.cloth(n, 12, 1.0, 0, { u, v =>
+        let i = (u * f(n)).to_u64()
+        if v > 0.91 { (COURTS_PAINT, if i % 2 == 0 { COURTS_DEEP } else { COURTS_COURT }) }
+        else if v > 0.83 { (COURTS_PAINT, COURTS_TRACK) }
+        else if v > 0.5 { (COURTS_CAST, COURTS_STONE) }
+        else { (COURTS_CAST, COURTS_CREAM) }
+    }, { u, v =>
+        let i = (u * f(n) + 0.5).to_u64()
+        let d = courts_bowl_dir(i % n, n).1
+        let p = courts_bowl_pt(i, n, COURTS_BW * v)
+        v3(p.x, COURTS_BFLOOR + (courts_lip(d) - COURTS_BFLOOR) * courts_bowl_prof(v), p.z)
+    })
+    k.use(COURTS_CAST, COURTS_CREAM)
+    k.floor([v2(p.x, p.z) for p in [courts_bowl_pt(i, n, 0.0) for i in 0..n]], COURTS_BFLOOR)
+    k.use(COURTS_RUBBER, COURTS_STONE)
+    k.floor(star_plan(V2 {}, 0.75, 0.4, 10), COURTS_BFLOOR + 0.01)
+    k.use(COURTS_RUBBER, COURTS_CLAY)
+    k.floor(ring2(0.0, 0.0, 0.35, 20), COURTS_BFLOOR + 0.02)
+    k.use(COURTS_CAST, COURTS_CONCRETE)
+    k.sheet(n, 1, { u, v =>
+        let i = (u * f(n) + 0.5).to_u64()
+        let d = courts_bowl_dir(i % n, n).1
+        let p = courts_bowl_pt(i, n, COURTS_BW + deck * v)
+        v3(p.x, courts_lip(d), p.z)
+    })
+    k.cloth(n * 2, 1, 1.0, 0, { u, _ => (COURTS_PAINT, if (u * f(n * 2)).to_u64() % 2 == 0 { COURTS_DEEP } else { COURTS_COURT }) }, { u, v =>
+        let g = u * f(n)
+        let i = g.to_u64()
+        let fr = g - f(i)
+        let (_, d0) = courts_bowl_dir(i % n, n)
+        let (_, d1) = courts_bowl_dir((i + 1) % n, n)
+        let p = courts_bowl_pt(i, n, COURTS_BW + deck).lerp(courts_bowl_pt(i + 1, n, COURTS_BW + deck), fr)
+        v3(p.x, v * mix(courts_lip(d0), courts_lip(d1), fr), p.z)
+    })
+    k.use(METAL, ZINC)
+    let cop: Vec<V3> = []
+    let rail: Vec<V3> = []
+    for i in 0..n + 1 {
+        let d = courts_bowl_dir(i % n, n).1
+        let p = courts_bowl_pt(i, n, COURTS_BW)
+        cop.push(v3(p.x, courts_lip(d), p.z))
+    }
+    k.tube(cop, [0.05], 6)
+    for j in 0..n {
+        let i = (j + n / 2 + n / 4) % n
+        let d = courts_bowl_dir(i, n).1
+        if courts_lip(d) > 1.5 { let p = courts_bowl_pt(i, n, COURTS_BW + deck - 0.1); rail.push(v3(p.x, courts_lip(d), p.z)) }
+    }
+    if rail.len() > 1 { k.railing(rail, 0.8, 1.0, COURTS_PAINT, COURTS_PINE) }
+    k.at = b
+}
+
+fn courts_table(i: u64) -> Xf {
+    spot(-7.3 + 3.0 * f(i), 0.0, -0.3, 0.0)
+}
+
+const COURTS_TL: f32 = 1.3
+const COURTS_THW: f32 = 0.72
+const COURTS_TH: f32 = 0.76
+
+fn Kit.courts_table(mut k: Kit, i: u64) {
+    let b = k.put(courts_table(i))
+    k.use(COURTS_RUBBER, COURTS_TRACK2)
+    k.floor(rounded(-1.2, -2.6, 1.2, 2.6, 0.5), 0.025)
+    k.use(COURTS_CAST, COURTS_CONCRETE)
+    for s in [-1.0f32, 1.0] { k.box(-0.45, 0.0, s * 0.8 - 0.1, 0.45, COURTS_TH - 0.06, s * 0.8 + 0.1) }
+    k.use(COURTS_PAINT, COURTS_DEEP)
+    k.box(-COURTS_THW, COURTS_TH - 0.07, -COURTS_TL, COURTS_THW, COURTS_TH, COURTS_TL)
+    k.use(COURTS_LINE, COURTS_WHITE)
+    k.courts_line(courts_box2(-COURTS_THW + 0.03, -COURTS_TL + 0.03, COURTS_THW - 0.03, COURTS_TL - 0.03), 0.04, COURTS_TH + 0.005, true)
+    k.courts_seg(0.0, -COURTS_TL, 0.0, COURTS_TL, 0.025, COURTS_TH + 0.005)
+    k.use(COURTS_PAINT, COURTS_PINE)
+    k.box(-COURTS_THW - 0.1, COURTS_TH, -0.015, COURTS_THW + 0.1, COURTS_TH + 0.16, 0.015)
+    k.use(COURTS_PAINT, COURTS_WHITE)
+    k.box(-COURTS_THW - 0.1, COURTS_TH + 0.15, -0.02, COURTS_THW + 0.1, COURTS_TH + 0.18, 0.02)
+    k.at = b
+}

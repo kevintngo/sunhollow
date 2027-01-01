@@ -1,0 +1,226 @@
+namespace city
+
+fn Kit.altiplano_pollera(mut k: Kit, q: Bones, spin: f32, t: f32, c: u32, band: u32, under: u32) {
+    let o = q.hips.point(v3(0.0, 0.14, 0.0))
+    let stitch = if c == ALTIPLANO_MARIGOLD { ALTIPLANO_CREAM } else { ALTIPLANO_GOLD }
+    let fx = v3(q.hips.x.x, 0.0, q.hips.x.z).norm()
+    let fz = fx.cross(UPWARD)
+    let reach_ = mix(0.40, 0.66, spin)
+    let drop = mix(0.68, 0.52, spin)
+    k.use(ALTIPLANO_CLOTH, under)
+    k.sheet(48, 3, { u, v =>
+        let a = u * TAU
+        let r = mix(0.2, reach_ * 1.03, 0.6 + 0.4 * v) + 0.04 * sin(a * 12.0)
+        o.go(fx, cos(a) * r).go(fz, sin(a) * r).add(v3(0.0, -drop * (0.7 + 0.42 * v) + 0.07 * spin * sin(a * 2.0 + t * TAU) * v, 0.0))
+    })
+    k.cloth(72, 12, 1.0, 0, { u, v =>
+        let row = (v * 12.0).to_u64()
+        let zig = (u * 24.0).to_u64() % 2 == 0
+        (ALTIPLANO_CLOTH, if row == 8 || row == 11 { band } else if row == 9 { if zig { stitch } else { c } } else if row == 10 { if zig { c } else { stitch } } else { c })
+    }, { u, v =>
+        let a = u * TAU
+        let r = mix(0.13, reach_, power(v, 0.8)) + 0.05 * v * sin(a * 12.0)
+        let wave = 0.08 * spin * sin(a * 2.0 + t * TAU) * v
+        o.go(fx, cos(a) * r).go(fz, sin(a) * r).add(v3(0.0, -drop * power(v, 1.15) - 0.02 + wave + 0.05 * sin(v * PI) * spin, 0.0))
+    })
+}
+
+fn Kit.altiplano_dancer(mut k: Kit, who: Who, t: f32, c: u32, band: u32, under: u32) {
+    let big = who.body.tall / 1.75
+    let w = sin(t * TAU * 2.0)
+    let bob = abs(sin(t * TAU * 2.0))
+    let pose = Pose {
+        hips: v3(0.0, -0.06 + 0.05 * bob, 0.0), chest: v3(0.15 * w, -0.06, 0.06 * w), head: v3(0.2, -0.12, 0.0),
+        foot_l: v3(0.12, 0.085 + 0.12 * max(w, 0.0), 0.06), foot_r: v3(-0.12, 0.085 + 0.12 * max(-w, 0.0), -0.04), knees: v3(0.2, 0.0, 1.0), beat: t * TAU,
+        left: arm_so(0.48, 1.05 + 0.08 * w, 0.18, v3(0.6, -0.6, 0.3), v3(0.0, -1.0, 0.0), 1),
+        right: arm_so(-0.36 - 0.06 * w, 1.82, 0.12, v3(-0.2, 1.0, 0.1), v3(0.0, 0.0, 1.0), 1),
+    }
+    let b = k.put(turn_y(t * TAU))
+    let q = k.person(who, pose, Xf {})
+    let _ = k.put(sized(big))
+    k.altiplano_pollera(q, 0.8 + 0.2 * sin(t * TAU * 2.0), t, c, band, under)
+    let g = grip_at(q, 1)
+    k.use(ALTIPLANO_CLOTH, ALTIPLANO_CREAM)
+    k.sheet(6, 3, { u, v => g.add(v3(-0.1 * u + 0.25 * u * cos(t * TAU * 2.0), 0.05 - 0.25 * u * u + (v - 0.5) * 0.22 * sin(u * PI * 0.9 + 0.2), 0.3 * u * sin(t * TAU * 2.0) - 0.15 * u)) })
+    k.at = b
+}
+
+fn Kit.altiplano_poncho(mut k: Kit, q: Bones, kind: u64, swing: f32) {
+    let g = nth([ALTIPLANO_CRIMSON, ALTIPLANO_CHARCOAL, ALTIPLANO_COCHINEAL, ALTIPLANO_CREAM, ALTIPLANO_WINE, ALTIPLANO_CREAM], kind)
+    let c = nth([ALTIPLANO_CREAM, ALTIPLANO_CREAM, ALTIPLANO_CREAM, ALTIPLANO_CRIMSON, ALTIPLANO_CREAM, ALTIPLANO_COCHINEAL], kind)
+    let hem = nth([ALTIPLANO_GOLD, ALTIPLANO_GOLD, ALTIPLANO_CREAM, ALTIPLANO_CRIMSON, ALTIPLANO_GOLD, ALTIPLANO_MARIGOLD], kind)
+    k.cloth(40, 12, 1.0, 0, { u, v =>
+        let s = abs(fract(u * 2.0 + 0.25) - 0.5) * 2.0
+        let band = (s * 10.0).to_u64()
+        (ALTIPLANO_CLOTH, if v > 0.9 { hem } else if band == 3 || band == 7 { c } else if band == 5 { hem } else { g })
+    }, { u, v =>
+        let a = u * TAU
+        let point = abs(cos(a))
+        let y = 0.53 - v * (0.40 + 0.30 * point * point)
+        let rx = mix(0.08, 0.40, power(v, 0.55))
+        let rz = mix(0.07, 0.23, power(v, 0.7))
+        let fold = 0.015 * sin(a * 10.0) * v
+        torso(q, v3(sin(a) * (rx + fold) + swing * v * v, y, cos(a) * (rz + fold)))
+    })
+}
+
+fn Kit.altiplano_stamper(mut k: Kit, who: Who, t: f32, kind: u64) {
+    let big = who.body.tall / 1.75
+    let w = sin(t * TAU)
+    let bounce = abs(sin(t * TAU * 2.0))
+    let pose = Pose {
+        hips: v3(0.07 * w, -0.10 - 0.05 * bounce, 0.0), hip_turn: v3(0.3 * w, 0.08, 0.0), chest: v3(-0.2 * w, 0.12, -0.08 * w), head: v3(0.2 * w, -0.1, 0.0),
+        foot_l: v3(0.16, 0.085 + 0.2 * max(w, 0.0) * bounce, 0.1 * max(w, 0.0)), foot_r: v3(-0.16, 0.085 + 0.2 * max(-w, 0.0) * bounce, 0.1 * max(-w, 0.0)),
+        knees: v3(0.3, 0.0, 1.0), beat: t * TAU,
+        left: arm_so(0.42, 1.2 + 0.45 * max(w, 0.0), 0.25, v3(0.3, 1.0, 0.3), v3(0.0, 0.0, 1.0), 1),
+        right: arm_so(-0.42, 1.2 + 0.45 * max(-w, 0.0), 0.25, v3(-0.3, 1.0, 0.3), v3(0.0, 0.0, 1.0), 1),
+    }
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    k.altiplano_poncho(q, kind, -0.06 * w)
+    for i in 0..2 {
+        let g = grip_at(q, i)
+        k.use(ALTIPLANO_CLOTH, ALTIPLANO_CREAM)
+        k.sheet(5, 2, { u, v => g.add(v3(0.2 * u * sin(t * TAU * 2.0 + f(i)), -0.3 * u, (v - 0.5) * 0.16 + 0.1 * u)) })
+    }
+    k.at = b
+}
+
+fn Kit.altiplano_piper(mut k: Kit, who: Who, t: f32, kind: u64) {
+    let big = who.body.tall / 1.75
+    let w = sin(t * TAU)
+    let base_ = Pose { hips: v3(0.05 * w, -0.03 - 0.03 * abs(sin(t * TAU * 2.0)), 0.0), hip_turn: v3(0.0, 0.0, 0.05 * w), chest: v3(0.12 * w, 0.04, -0.08 * w), head: v3(0.0, 0.12, 0.0),
+        foot_l: v3(0.14, 0.085, 0.0), foot_r: v3(-0.14, 0.085, 0.0), beat: t * TAU }
+    let mouth = stand_up(who.body, base_).head.point(v3(0.0, -0.07, 0.12))
+    let slide = 0.07 * sin(t * TAU * 2.0)
+    let c = mouth.add(v3(slide, -0.02, 0.04))
+    let pose = base_.arms(reach(c.add(v3(0.13, -0.16, 0.0)), v3(0.8, -0.8, 0.0), v3(-0.6, 0.6, 0.3), v3(0.0, 0.0, -1.0), 1),
+        reach(c.add(v3(-0.13, -0.16, 0.0)), v3(0.8, -0.8, 0.0), v3(0.6, 0.6, 0.3), v3(0.0, 0.0, -1.0), 1))
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    k.altiplano_poncho(q, kind, 0.0)
+    let p = k.put(shift(c.x, c.y, c.z).then(turn_x(-0.35)))
+    for i in 0..8 {
+        let x = -0.12 + 0.034 * f(i)
+        let l = 0.40 - 0.035 * f(i)
+        k.use(ALTIPLANO_TIMBER, if i % 2 == 0 { BAMBOO } else { ALTIPLANO_ICHU })
+        k.rod(v3(x, 0.0, 0.0), v3(x, -l, 0.0), 0.017, 6)
+        k.rod(v3(x, -0.02, 0.035), v3(x, -l * 0.6, 0.035), 0.016, 6)
+    }
+    k.use(ALTIPLANO_CLOTH, ALTIPLANO_CRIMSON)
+    k.box(-0.14, -0.10, -0.02, 0.14, -0.06, 0.056)
+    k.at = p
+    k.at = b
+}
+
+fn Kit.altiplano_drummer(mut k: Kit, who: Who, t: f32, kind: u64) {
+    let big = who.body.tall / 1.75
+    let hit = max(sin(t * TAU * 2.0), 0.0)
+    let hit2 = max(-sin(t * TAU * 2.0), 0.0)
+    let c = v3(0.0, 0.92, 0.42)
+    let pose = Pose { hips: v3(0.0, -0.04 - 0.03 * hit, 0.0), chest: v3(0.1 * sin(t * TAU * 2.0), 0.05, 0.0), head: v3(0.0, 0.1 + 0.12 * hit, 0.0),
+        foot_l: v3(0.16, 0.085, 0.0), foot_r: v3(-0.16, 0.085, 0.0), beat: t * TAU,
+        left: arm_to(0.36 + 0.12 * hit, 1.05 + 0.3 * hit, 0.36, 1), right: arm_to(-0.36 - 0.12 * hit2, 1.05 + 0.3 * hit2, 0.36, 1) }
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    k.altiplano_poncho(q, kind, 0.0)
+    let d = k.put(shift(c.x, c.y, c.z).then(turn_z(PI * 0.5)))
+    k.use(ALTIPLANO_PAINT, ALTIPLANO_CRIMSON)
+    k.lathe([v2(0.30, -0.2), v2(0.30, 0.2)], 24)
+    k.use(ALTIPLANO_FLEECE, ALTIPLANO_CREAM)
+    k.lathe([v2(0.0, -0.2), v2(0.30, -0.2)], 24)
+    k.lathe([v2(0.30, 0.2), v2(0.0, 0.2)], 24)
+    k.use(ALTIPLANO_PAINT, ALTIPLANO_GOLD)
+    k.hoop_level(v3(0.0, 0.2, 0.0), 0.305, 0.025)
+    k.hoop_level(v3(0.0, -0.2, 0.0), 0.305, 0.025)
+    for i in 0..10 {
+        let a = f(i) / 10.0 * TAU
+        k.wire([v3(cos(a) * 0.31, -0.2, sin(a) * 0.31), v3(cos(a + 0.31) * 0.31, 0.2, sin(a + 0.31) * 0.31), v3(cos(a + 0.63) * 0.31, -0.2, sin(a + 0.63) * 0.31)], 1.6, 11, 1.0)
+    }
+    k.at = d
+    for i in 0..2 {
+        let g = grip_at(q, i)
+        let m: f32 = if i == 0 { 1.0 } else { -1.0 }
+        let up = if i == 0 { hit } else { hit2 }
+        let tip = c.add(v3(m * (0.25 + 0.25 * up), 0.05 + 0.55 * up, 0.05))
+        k.use(ALTIPLANO_TIMBER, ALTIPLANO_WOOD)
+        k.rod(g, tip, 0.015, 5)
+        k.use(ALTIPLANO_FLEECE, ALTIPLANO_CREAM)
+        k.orb(tip, 0.06)
+    }
+    k.wire([v3(0.0, 1.2, 0.42), q.shoulder[0]], 3.0, hard(P_MARIGOLD), 1.0)
+    k.at = b
+}
+
+fn Kit.altiplano_digger(mut k: Kit, who: Who, t: f32, kind: u64) {
+    let big = who.body.tall / 1.75
+    let up = between_(t, 0.05, 0.55, 0.2)
+    let push = between_(t, 0.6, 0.95, 0.12)
+    let tip = v3(-0.05, 0.25 * up - 0.08 * push, 0.62)
+    let top = v3(-0.05, 1.35 + 0.25 * up - 0.15 * push, 0.40 - 0.15 * push)
+    let e = top.sub(tip).norm()
+    let hi = top.go(e, -0.08)
+    let lo = top.go(e, -0.45)
+    let pose = Pose { hips: v3(0.0, -0.08 - 0.08 * push, 0.0), chest: v3(0.0, 0.25 + 0.2 * push - 0.15 * up, 0.0), head: v3(0.0, 0.15, 0.0),
+        foot_l: v3(0.12, 0.085, -0.05), foot_r: v3(-0.08, 0.085 + 0.35 * up + 0.2 * push, 0.15 + 0.3 * max(up, push)), knees: v3(0.1, 0.2, 1.0), beat: t * TAU,
+        left: arm_to(lo.x, lo.y, lo.z, 1), right: arm_to(hi.x, hi.y, hi.z, 1) }
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    k.altiplano_poncho(q, kind, 0.0)
+    k.use(ALTIPLANO_TIMBER, HONEYWOOD)
+    k.rod(tip, top, 0.03, 6)
+    k.rod(top.add(v3(-0.12, 0.0, 0.0)), top.add(v3(0.12, 0.0, 0.0)), 0.03, 6)
+    let peg = tip.go(e, 0.4)
+    k.rod(peg, peg.add(v3(-0.16, 0.0, 0.0)), 0.025, 5)
+    k.use(METAL, ALTIPLANO_GREY)
+    k.box(tip.x - 0.06, tip.y - 0.12, tip.z - 0.02, tip.x + 0.06, tip.y + 0.1, tip.z + 0.03)
+    k.at = b
+}
+
+fn Kit.altiplano_winnower(mut k: Kit, who: Who, t: f32, grain: u32) {
+    let big = who.body.tall / 1.75
+    let toss = max(sin(t * TAU * 2.0), 0.0)
+    let y = 0.95 + 0.18 * toss
+    let pose = Pose { hips: v3(0.0, -0.05 + 0.03 * toss, 0.0), chest: v3(0.0, 0.15 - 0.1 * toss, 0.0), head: v3(0.0, 0.2, 0.0),
+        foot_l: v3(0.13, 0.085, 0.0), foot_r: v3(-0.13, 0.085, 0.0), beat: t * TAU,
+        left: arm_to(0.26, y, 0.38, 1), right: arm_to(-0.26, y, 0.38, 1) }
+    let _ = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    k.use(WICKER, 0)
+    k.turned(0.0, y - 0.08, 0.5, [v2(0.0, 0.0), v2(0.22, 0.0), v2(0.32, 0.1), v2(0.30, 0.1), v2(0.0, 0.03)], 18)
+    k.use(FRUIT, grain)
+    k.turned(0.0, y - 0.04, 0.5, [v2(0.24, 0.0), v2(0.0, 0.06)], 14)
+    let u = fract(t * 2.0)
+    for i in 0..16 {
+        let a = f(i) * 2.4
+        let r = 0.18 * sqrt(f(i) / 16.0)
+        let h = (0.35 + 0.25 * unit(hash(i.to_u32()))) * 4.0 * u * (1.0 - u)
+        if h < 0.03 { continue }
+        k.use(FRUIT, if i % 3 == 0 { altiplano_light(grain) } else { grain })
+        k.altiplano_bud(v3(cos(a) * r * (1.0 + u), y + h, 0.5 + sin(a) * r), 0.03, 0.03, a)
+    }
+    k.at = b
+}
+
+fn Kit.altiplano_walker(mut k: Kit, who: Who, t: f32, kind: u64, staff: bool) {
+    let big = who.body.tall / 1.75
+    let p = stroll(t, 1.0)
+    let pose = if staff { Pose { right: arm_to(-0.30, 1.15, 0.25 + 0.08 * sin(t * TAU), 1), ..p } } else { Pose { chest: v3(0.0, 0.15, 0.0), left: arm_to(0.06, 1.25, 0.2, 1), ..p } }
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    if staff {
+        k.altiplano_poncho(q, kind, 0.0)
+        let g = grip_at(q, 1)
+        k.use(ALTIPLANO_TIMBER, ALTIPLANO_WOOD)
+        k.rod(v3(g.x, 0.0, g.z + 0.1), g.add(v3(0.0, 0.4, -0.03)), 0.025, 6)
+    } else {
+        let c = k.put(q.chest.then(shift(0.0, 0.22, -0.24)))
+        k.cloth(24, 12, 1.0, 0, { u, v => (ALTIPLANO_CLOTH, altiplano_aguayo(kind, u * 4.0, v * 0.5)) }, { u, v =>
+            let a = u * TAU
+            let e = (v - 0.5) * PI
+            v3(cos(a) * cos(e) * 0.28, sin(e) * 0.24, -sin(a) * cos(e) * 0.17)
+        })
+        k.at = c
+    }
+    k.at = b
+}

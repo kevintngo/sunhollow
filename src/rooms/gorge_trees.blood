@@ -1,0 +1,283 @@
+namespace city
+
+fn Kit.gorge_clump(mut k: Kit, c: V3, r: f32, flat: f32, leaf_: f32, colors: [u32]) {
+    let e = v3(r, r * flat, r)
+    let gilt = colors[1] == GORGE_GOLD
+    k.use(if gilt { GORGE_GILT_LEAF } else { GORGE_HEART }, colors[colors.len() - 1])
+    k.ball(c.add(v3(0.0, -r * 0.05, 0.0)), e.mul(0.72), 10)
+    let count = (r * r * (0.55 + flat) * 22.0 / (leaf_ * leaf_)).to_u64()
+    k.use(if gilt { GORGE_GILT_LEAF } else { GORGE_LEAF }, 0)
+    for i in 0..count {
+        let o = k.dice.ball()
+        if o.y < -0.75 || o.dot(EYE) > 0.55 { continue }
+        let out = v3(o.x, o.y / flat, o.z).norm()
+        let p = c.add(o.per(e).mul(k.dice.span(0.80, 1.10)))
+        let t = k.dice.ball()
+        let d = square(t, out).go(out, 0.45).add(v3(0.0, -0.30, 0.0)).norm()
+        let n = square(out.go(t, 0.25).add(v3(0.0, 0.25, 0.0)).norm(), d)
+        let low = 0.48 - 0.45 * o.y - 0.32 * o.dot(v3(-0.52, 0.0, 0.64)) + k.dice.sway(0.24)
+        k.dye = colors[umin((sat(low) * f(colors.len())).to_u64(), colors.len() - 1)]
+        let s = leaf_ * k.dice.span(0.75, 1.3)
+        k.leaf(p.go(d, -s * 0.4), d, n, s, s * 0.72)
+    }
+}
+
+fn Kit.gorge_maple(mut k: Kit, foot: V3, tall: f32, wide: f32, kind: u64, lean: V3, seed: u32) {
+    let d = dice(seed)
+    let colors = gorge_crown(kind)
+    let thick = 0.06 + tall * 0.035
+    let fork = foot.add(v3(0.0, tall * 0.36, 0.0)).add(lean.mul(0.6))
+    let wob = v3(d.sway(0.3), 0.0, d.sway(0.3)).mul(tall * 0.12)
+    k.use(BARK, 0)
+    let base_ = foot.add(v3(0.0, -0.2, 0.0))
+    k.bough([base_, foot.add(v3(0.0, tall * 0.12, 0.0)).add(wob), foot.lerp(fork, 0.7).sub(wob.mul(0.5)), fork], thick * 1.25, thick * 0.8, 10)
+    if thick > 0.16 {
+        for i in 0..5 {
+            let o = heading(f(i) * 1.256 + d.sway(0.4))
+            k.bough([foot.add(v3(0.0, thick * 1.5, 0.0)), foot.go(o, thick * 1.3).add(v3(0.0, thick * 0.4, 0.0)), foot.go(o, thick * d.span(2.4, 3.4))], thick * 0.5, thick * 0.1, 6)
+        }
+    }
+    let crown_h = tall * 0.64
+    let mid = fork.add(v3(0.0, crown_h * 0.5, 0.0)).add(lean.mul(0.5))
+    let n: u64 = 7 + (wide * 2.0).to_u64()
+    let spin = d.roll() * TAU
+    let size = wide * 0.42
+    let pads: Vec<(V3, f32)> = [(mid.add(v3(0.0, crown_h * 0.5 - size * 0.6, 0.0)), size * 1.15)]
+    for i in 0..n {
+        let a = spin + f(i) * 2.4
+        let u = (f(i) + 0.5) / f(n)
+        let ring = sqrt(max(1.0 - sq(u * 1.6 - 0.6) * 0.75, 0.1))
+        let out = wide * d.span(0.55, 0.78) * ring
+        pads.push((mid.add(v3(cos(a) * out, mix(-0.36, 0.32, u) * crown_h + d.sway(0.15), sin(a) * out)), size * d.span(0.8, 1.15)))
+    }
+    for i in 0..pads.len() {
+        if i % 2 == 1 && i > 5 { continue }
+        let c = pads[i].0
+        let from = fork.add(v3(0.0, d.span(-0.3, 0.2), 0.0))
+        k.bough([from, from.lerp(c, 0.45).add(v3(0.0, -0.15, 0.0)).add(v3(d.sway(0.2), 0.0, d.sway(0.2))), c], thick * 0.55, thick * 0.15, 6)
+    }
+    let leaf_ = clamp(wide * 0.12, 0.17, 0.30)
+    for c in pads {
+        let rel = c.0.sub(mid)
+        let lit = rel.y / max(crown_h, 0.1) * 1.3 + rel.dot(v3(-0.52, 0.0, 0.64)) / wide * 0.55
+        let lo: u64 = if lit < -0.15 { 2 } else if lit < 0.12 { 1 } else { 0 }
+        let hi: u64 = if lit > 0.25 { 4 } else { 6 }
+        k.gorge_clump(c.0, c.1, 0.68, leaf_, [colors[i] for i in lo..hi])
+    }
+}
+
+fn Kit.gorge_birches(mut k: Kit, foot: V3, tall: f32, seed: u32) {
+    let d = dice(seed)
+    let colors = gorge_crown(2)
+    for s in 0..3 {
+        let way = [RIGHT.mul(-0.9).go(TOWARD, -0.2), RIGHT.mul(1.0).go(TOWARD, -0.5), TOWARD.mul(0.5).go(RIGHT, 0.2)][s]
+        let h = tall * [1.0f32, 0.86, 0.72][s]
+        let base_ = foot.go(way, 0.35).add(v3(0.0, -0.15, 0.0))
+        let line = curve([base_, base_.add(v3(0.0, h * 0.35, 0.0)).go(way, h * 0.08), base_.add(v3(0.0, h * 0.7, 0.0)).go(way, h * 0.17), base_.add(v3(0.0, h * 0.95, 0.0)).go(way, h * 0.2)], 6)
+        let thick = tall * 0.028
+        k.use(ENAMEL, BIRCH)
+        k.tube(line, [mix(thick, thick * 0.2, f(i) / 18.0) for i in 0..19], 10)
+        for i in 0..30 {
+            let u = d.span(0.03, 0.7)
+            let p = through3(line, u)
+            let r = mix(thick, thick * 0.2, u) + 0.012
+            let a = 0.785 + d.sway(0.9)
+            k.mark([p.go(heading(a + f(j) * 0.3 - 0.45), r) for j in 0..4], d.span(3.0, 6.0), 0)
+        }
+        let n: u64 = 8
+        for i in 0..n {
+            let u = f(i) / f(n - 1)
+            let p = through3(line, 0.55 + 0.42 * u)
+            let o = heading(f(i) * 2.4 + d.roll())
+            let out = tall * 0.13 * sin((0.3 + 0.65 * u) * PI) * d.span(0.8, 1.2)
+            let c = p.go(o, out).add(v3(0.0, h * 0.05, 0.0))
+            k.use(BARK, WALNUT)
+            k.bough([p, p.lerp(c, 0.5).add(v3(0.0, 0.2, 0.0)), c], thick * 0.3, 0.015, 5)
+            let lo: u64 = if u < 0.35 { 2 } else if u < 0.7 { 1 } else { 0 }
+            let r = tall * mix(0.105, 0.085, u)
+            k.gorge_clump(c, r, 1.2, 0.19, [colors[j] for j in lo..6])
+            k.use(GORGE_GILT_LEAF, 0)
+            for j in 0..5 {
+                let q = c.go(heading(d.roll() * TAU), r * d.span(0.6, 1.0)).add(v3(0.0, -r * 0.6, 0.0))
+                let long = r * d.span(0.6, 1.2)
+                for e in 0..5 {
+                    k.dye = colors[2 + d.among(4)]
+                    let at = q.add(v3(d.sway(0.08), -long * f(e) / 5.0, d.sway(0.08)))
+                    let dir = v3(d.sway(0.6), -1.0, d.sway(0.6)).norm()
+                    k.leaf(at, dir, square(TOWARD.add(v3(0.0, 0.5, 0.0)), dir), 0.2, 0.15)
+                }
+            }
+        }
+    }
+}
+
+fn Kit.gorge_orchard(mut k: Kit, foot: V3, tall: f32, seed: u32, fruit: [u32]) {
+    let d = dice(seed)
+    let fork = foot.add(v3(0.12, tall * 0.36, -0.08))
+    k.use(BARK, GORGE_BARK)
+    k.bough([foot.add(v3(0.0, -0.1, 0.0)), foot.lerp(fork, 0.5).add(v3(-0.1, 0.0, 0.08)), fork], tall * 0.05, tall * 0.035, 8)
+    let leaves: [u32; 6] = [GORGE_GOLD, GORGE_HONEY, GORGE_OLIVE, GORGE_ORCHARD, GORGE_ORCHARD, GORGE_MOSS_DEEP]
+    let pads: Vec<(V3, f32)> = [(fork.add(v3(0.0, tall * 0.46, 0.0)), tall * 0.2)]
+    for i in 0..8 {
+        let o = heading(f(i) * 2.4 + 0.4)
+        let u = f(i) / 8.0
+        let c = fork.go(o, tall * mix(0.27, 0.16, u)).add(v3(0.0, tall * mix(0.16, 0.40, u), 0.0))
+        k.bough([fork, fork.lerp(c, 0.5).add(v3(0.0, -0.1, 0.0)), c], tall * 0.025, tall * 0.01, 6)
+        pads.push((c, tall * d.span(0.15, 0.19)))
+    }
+    for i in 0..pads.len() {
+        let (c, r) = pads[i]
+        let lo: u64 = if i == 0 || i > 5 { 0 } else { 1 }
+        k.gorge_clump(c, r, 0.8, 0.2, [leaves[j] for j in lo..6])
+        k.fruiting(c, r, 0.8, 6, 0.12, fruit)
+    }
+}
+
+fn Kit.gorge_cedar(mut k: Kit, foot: V3, tall: f32, r: f32, seed: u32) { k.gorge_conifer(foot, tall, r, seed, false) }
+fn Kit.gorge_larch(mut k: Kit, foot: V3, tall: f32, r: f32, seed: u32) { k.gorge_conifer(foot, tall, r, seed, true) }
+
+fn Kit.gorge_conifer(mut k: Kit, foot: V3, tall: f32, r: f32, seed: u32, larch: bool) {
+    let d = dice(seed)
+    k.use(BARK, 0)
+    k.tube([foot.add(v3(0.0, -0.1, 0.0)), foot.add(v3(0.0, tall * 0.9, 0.0))], [r * 0.14, r * 0.03], 8)
+    let tiers = (tall * 1.3).to_u64() + 3
+    let from: f32 = if larch { 0.26 } else { 0.18 }
+    for i in 0..tiers {
+        let t = f(i) / f(tiers)
+        let h = foot.y + tall * (from + (0.96 - from) * t)
+        let w = r * power(1.0 - t, if larch { 0.7 } else { 0.85 }) * d.span(0.9, 1.1) + 0.08
+        let drop = tall / f(tiers) * (if larch { 1.6 } else { 1.9 })
+        k.use(if larch { GORGE_GILT_LEAF } else { GORGE_HEART }, if larch { GORGE_AMBER } else { GORGE_PINE_DEEP })
+        let core: f32 = if larch { 0.62 } else { 0.80 }
+        k.turned(foot.x, h - drop * 0.55, foot.z, [v2(w * core, 0.0), v2(w * 0.42, drop * 0.6), v2(0.02, drop * 1.25)], 12)
+        k.look = if larch { GORGE_GILT_LEAF } else { GORGE_LEAF }
+        for j in 0..(w * (if larch { 60.0 } else { 34.0 })).to_u64() + 8 {
+            let o = heading(d.roll() * TAU)
+            if o.dot(TOWARD) < -0.5 { continue }
+            let u = d.span(0.25, 1.0)
+            let p = v3(foot.x, h + drop * 0.55 - drop * 1.05 * u, foot.z).go(o, w * u * 0.92)
+            let dir = o.add(v3(d.sway(0.3), if larch { -0.9 } else { -0.55 }, d.sway(0.3))).norm()
+            let lit = o.dot(v3(-0.63, 0.0, 0.78)) + d.sway(0.6) + (0.6 - u) * 0.8
+            k.dye = if larch { if lit > 0.8 { SUNFLOWER } else if lit > 0.0 { GORGE_GOLD } else if lit > -0.7 { GORGE_HONEY } else { GORGE_AMBER } }
+                else if lit > 0.8 { GORGE_JADE } else if lit > -0.2 { GORGE_PINE } else { GORGE_PINE_DEEP }
+            let s = clamp(r * 0.32, 0.2, 0.42) * d.span(0.8, 1.2)
+            k.leaf(p, dir, square(o.add(v3(0.0, 0.5, 0.0)), dir), s, s * 0.5)
+        }
+    }
+}
+
+fn Kit.gorge_shrub(mut k: Kit, p: V3, r: f32, kind: u64) {
+    let colors = if kind == 9 { gorge_moss() } else { gorge_crown(kind) }
+    let c = p.add(v3(0.0, r * 0.5, 0.0))
+    let leaf_ = clamp(r * 0.34, 0.14, 0.24)
+    k.gorge_clump(c, r, 0.78, leaf_, colors)
+    for i in 0..2 { k.gorge_clump(c.go(heading(k.dice.roll() * TAU), r * 0.7).add(v3(0.0, -r * 0.2, 0.0)), r * 0.62, 0.78, leaf_, colors) }
+}
+
+fn gorge_moss() -> Vec<u32> { [GORGE_LICHEN, GORGE_MOSS, GORGE_MOSS, GORGE_MOSS_DEEP] }
+
+fn Kit.gorge_litter(mut k: Kit, c: V3, wide: f32, count: u64, colors: [u32]) {
+    k.look = if colors[0] == GORGE_GOLD { GORGE_GILT_LEAF } else { GORGE_LEAF }
+    for i in 0..count {
+        let o = heading(k.dice.roll() * TAU)
+        let r = power(k.dice.roll(), 0.7) * wide
+        let b = heading(k.dice.roll() * TAU)
+        let s = k.dice.span(0.14, 0.24)
+        k.dye = k.dice.pick(colors)
+        let n = v3(k.dice.sway(0.25), 1.0, k.dice.sway(0.25)).norm()
+        k.leaf(c.go(o, r).add(v3(0.0, 0.03, 0.0)), square(b, n), n, s, s * 0.75)
+    }
+}
+
+fn Kit.gorge_leaf_heap(mut k: Kit, c: V3, r: f32) {
+    k.use(GORGE_HEART, GORGE_SIENNA)
+    k.ball(c, v3(r * 0.9, r * 0.55, r * 0.9), 14)
+    k.look = GORGE_LEAF
+    for i in 0..(r * r * 260.0).to_u64() {
+        let o = k.dice.ball()
+        o = v3(o.x, abs(o.y), o.z)
+        let p = c.add(o.per(v3(r, r * 0.62, r)))
+        let n = o.add(k.dice.ball().mul(0.5)).add(v3(0.0, 0.4, 0.0)).norm()
+        k.dye = k.dice.pick([GORGE_EMBER, GORGE_VERMILION, GORGE_AMBER, GORGE_CRIMSON, GORGE_GOLD, GORGE_BURNT])
+        k.leaf(p, square(k.dice.ball(), n), n, 0.24, 0.18)
+    }
+    k.gorge_litter(c, r * 1.7, 40, [GORGE_EMBER, GORGE_AMBER, GORGE_VERMILION])
+}
+
+fn Kit.gorge_grass(mut k: Kit, p: V3, tall: f32) {
+    let ink = nth([P_OCHRE, P_STRAW, P_SIENNA, P_TERRACOTTA], k.dice.among(4))
+    for b in 0..5 {
+        let h = tall * k.dice.span(0.6, 1.2)
+        let s = f(b) - 2.0
+        let o = p.go(RIGHT, s * 0.04)
+        let lean = (s * 0.25 + 0.2) * h
+        k.mark([o, o.go(RIGHT, lean * 0.3).add(v3(0.0, h * 0.65, 0.0)), o.go(RIGHT, lean).add(v3(0.0, h, 0.0))], k.dice.span(1.8, 2.8), hard(ink))
+    }
+}
+
+fn Kit.gorge_pampas(mut k: Kit, p: V3, tall: f32) {
+    for i in 0..9 {
+        let o = heading(f(i) * 2.4)
+        let h = tall * k.dice.span(0.7, 1.1)
+        let top = p.go(o, h * 0.3).go(WIND, h * 0.25).add(v3(0.0, h, 0.0))
+        let mid = p.go(o, h * 0.1).add(v3(0.0, h * 0.6, 0.0))
+        k.wire([p, mid, top], 1.6, hard(P_OCHRE), 0.9)
+        k.use(GORGE_LEAF, if i % 3 == 0 { GORGE_CREAM } else { GORGE_STRAW })
+        let dir = top.sub(mid).norm().go(WIND, 0.8).norm()
+        k.leaf(top.go(dir, -0.05), dir, square(EYE.mul(-1.0), dir), h * 0.32, h * 0.09)
+    }
+    for i in 0..8 { k.blade(p, heading(f(i) * 0.8).add(v3(0.0, 1.2, 0.0)), tall * 0.5, 0.07, if i % 2 == 0 { GORGE_OLIVE } else { GORGE_OCHRE }) }
+}
+
+fn Kit.gorge_windfalls(mut k: Kit, p: V3, wide: f32, n: u64) {
+    k.look = FRUIT
+    for i in 0..n {
+        k.dye = k.dice.pick([GORGE_CRIMSON, GORGE_VERMILION, GORGE_PIPPIN, GORGE_CRIMSON])
+        let q = p.go(heading(k.dice.roll() * TAU), wide * sqrt(k.dice.roll()))
+        k.ball(q.add(v3(0.0, 0.08, 0.0)), v3(0.1, 0.09, 0.1), 8)
+    }
+}
+
+fn Kit.gorge_stook(mut k: Kit, p: V3, tall: f32) {
+    k.use(THATCH, GORGE_OCHRE)
+    k.turned(p.x, p.y, p.z, [v2(tall * 0.2, 0.0), v2(tall * 0.07, tall * 0.55), v2(tall * 0.12, tall * 0.8), v2(0.02, tall * 0.85)], 12)
+    k.use(CANVAS, GORGE_CRIMSON)
+    k.hoop_level(p.add(v3(0.0, tall * 0.55, 0.0)), tall * 0.1, 0.04)
+    for i in 0..26 {
+        let o = heading(f(i) / 26.0 * TAU + k.dice.sway(0.2))
+        let a = p.go(o, tall * k.dice.span(0.2, 0.3))
+        let b = p.go(o, tall * 0.1).add(v3(0.0, tall * 0.55, 0.0))
+        let c = p.go(o, tall * k.dice.span(0.12, 0.32)).add(v3(0.0, tall * k.dice.span(0.85, 1.1), 0.0))
+        k.mark([a, b, c], 3.0, hard(if i % 2 == 0 { P_OCHRE } else { P_SIENNA }))
+        if i % 2 == 0 { k.blade(b.lerp(c, k.dice.span(0.1, 0.8)), o.add(v3(0.0, k.dice.span(-0.6, 0.5), 0.0)), tall * 0.32, 0.12, nth([GORGE_OCHRE, GORGE_STRAW, GORGE_AMBER], i / 2)) }
+        if i % 3 == 0 { k.blade(b, o.add(v3(0.0, -1.2, 0.0)), tall * 0.35, 0.12, GORGE_STRAW) }
+    }
+}
+
+fn Kit.gorge_asters(mut k: Kit, p: V3, wide: f32, count: u64, color: u32) {
+    for i in 0..count {
+        let q = p.go(heading(k.dice.roll() * TAU), wide * sqrt(k.dice.roll()))
+        let h = k.dice.span(0.25, 0.5)
+        k.mark([q, q.add(v3(0.02, h, 0.0))], 1.8, hard(P_MOSS))
+        k.bloom(q.add(v3(0.02, h, 0.0)), v3(0.3, 1.0, 0.3).norm(), k.dice.span(0.16, 0.24), color, GORGE_GOLD, 7)
+    }
+}
+
+fn Kit.gorge_ivy(mut k: Kit, a: V3, b: V3, out: V3, long: f32, kind: u64) {
+    let colors = gorge_crown(kind)
+    let n = umax((b.sub(a).len() / 0.28).to_u64(), 1)
+    let turn = std.f32.atan2(out.x, out.z)
+    for i in 0..n {
+        if k.dice.roll() < 0.2 { continue }
+        let p = a.lerp(b, (f(i) + k.dice.roll()) / f(n))
+        let back = k.put(spot(p.x, p.y, p.z, turn))
+        k.trailer(long * k.dice.span(0.35, 1.0), [colors[1], colors[2], colors[3]], 0, 0.0)
+        k.at = back
+    }
+}
+
+fn Kit.gorge_boulder(mut k: Kit, p: V3, r: f32, mossy: bool) {
+    k.use(GORGE_ROCK, 0)
+    k.stone(p.x, p.y - r * 0.1, p.z, r * 1.15, k.dice.seed())
+    if mossy { k.gorge_clump(p.add(v3(0.0, r * 1.05, 0.0)), r * 0.5, 0.4, 0.13, gorge_moss()) }
+}

@@ -1,0 +1,111 @@
+namespace city
+
+fn vineyard_hand(n: u32) -> (Body, Wear) {
+    let tops: [u32; 6] = [VINEYARD_CREAM, VINEYARD_GILT, VINEYARD_CREAM, VINEYARD_STRAW, VINEYARD_BLUSH, VINEYARD_CREAM]
+    let legs: [u32; 5] = [VINEYARD_CHARCOAL, VINEYARD_MOSS, VINEYARD_SIENNA, VINEYARD_TAUPE, VINEYARD_DARKWOOD]
+    let h = hash(n * 31 + 5).to_u64()
+    let top = nth(tops, h)
+    let low = nth(legs, h / 8)
+    let trim_ = nth([VINEYARD_CRIMSON, VINEYARD_BURGUNDY, VINEYARD_CRIMSON, VINEYARD_BURGUNDY], h / 64)
+    let kind = (h / 512) % 4
+    let (b, w) = if kind == 0 { grower(n, top, low) } else if kind == 1 { sundress(n, if top == VINEYARD_CREAM { nth([VINEYARD_OLIVE, VINEYARD_OCHRE, VINEYARD_OLIVELEAF], h / 16) } else { top }, trim_) } else { casual(n, top, low) }
+    let hk = (h / 2048) % 5
+    let hat: Hat = match hk { 0 | 1 => .Straw, 2 => if b.woman { .Scarf } else { .Cap }, 3 => .Beret, _ => .No }
+    let wear = Wear { arms: if kind == 1 { w.arms } else { 1 }, shorts: false, shoes: VINEYARD_DARKWOOD, hat, hat_dye: if hk < 2 { 0 } else { trim_ },
+        band: trim_, vest: if kind == 2 && !b.woman { low } else { 0 }, collar: if kind == 3 { 1 } else { 0 }, apron: if kind == 1 { VINEYARD_CREAM } else { 0 }, ..w }
+    (b, wear)
+}
+
+fn vineyard_treader(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let (b, w) = casual(n, top, legs)
+    (Body { tall: 1.74, ..b }, Wear { shorts: true, arms: 1, shoes: VINEYARD_MUST, band: VINEYARD_CRIMSON, collar: 1, hat: if n % 2 == 0 { .Scarf } else { .No }, hat_dye: VINEYARD_BURGUNDY, ..w })
+}
+
+fn vineyard_folk() -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(1300)
+    let _ = s.dress(straw_hat(grower(3, VINEYARD_CREAM, VINEYARD_CHARCOAL), VINEYARD_CRIMSON))
+    let _ = s.dress(vineyard_treader(4, VINEYARD_CREAM, VINEYARD_CHARCOAL))
+    let _ = s.dress(vineyard_treader(5, VINEYARD_OCHRE, VINEYARD_CHARCOAL))
+    let _ = s.dress(vineyard_treader(6, VINEYARD_CREAM, VINEYARD_SIENNA))
+    let _ = s.dress(vineyard_treader(7, VINEYARD_OLIVELEAF, VINEYARD_CHARCOAL))
+    let _ = s.dress(vineyard_treader(8, VINEYARD_CREAM, VINEYARD_MOSS))
+    for i in 0..7 { let _ = s.dress(vineyard_hand(20 + i.to_u32())) }
+    let _ = s.dress(aproned(casual(40, VINEYARD_CREAM, VINEYARD_CHARCOAL), VINEYARD_BURGUNDY))
+    let _ = s.dress(aproned(casual(41, VINEYARD_OCHRE, VINEYARD_MOSS), VINEYARD_CREAM))
+    let _ = s.dress(vineyard_hand(42))
+    let _ = s.dress(hatted(casual(43, VINEYARD_CREAM, VINEYARD_IRON), .Beret, VINEYARD_BURGUNDY, VINEYARD_CRIMSON))
+    let _ = s.dress(aproned(casual(44, VINEYARD_CREAM, VINEYARD_OLIVE), VINEYARD_BURGUNDY))
+
+    let house = vineyard_house()
+    let yard = house.then(shift(0.0, -0.08, 0.0))
+
+    let turn = vineyard_rail_turn()
+    s.drift(VINEYARD_C_TRAIN, 240, 10, 8, turn, true, 90.0, { u => vineyard_rail(mix(VINEYARD_RUN0, VINEYARD_RUN1, gently(sat(to_and_fro(u) * 1.15 - 0.075)))) })
+
+    let lc = vineyard_in_house(VINEYARD_LAGAR.x, -0.1, VINEYARD_LAGAR.z)
+    s.part(VINEYARD_P_TREAD, lc, 32, 2, 100.0)
+    for i in 0..2 { s.part(VINEYARD_P_SORT + i.to_u32(), vineyard_sorter_at(i).o, 12, 3, 120.0) }
+    s.part(VINEYARD_P_TIP, vineyard_tipper_at().o, 16, 2, 110.0)
+    s.part(VINEYARD_P_ACCORDION, vineyard_accordion_at().o, 12, 2, 120.0)
+    s.part(VINEYARD_P_CRANK, vineyard_crank_at().o, 16, 2, 110.0)
+    s.vineyard_pace(VINEYARD_C_ROLLER, [house.point(VINEYARD_ROLL_A), house.point(VINEYARD_ROLL_B)], 1.0, 16, 8, 110.0)
+
+    s.here_in(aproned(vineyard_hand(50), VINEYARD_BURGUNDY), yard, VINEYARD_PRESS.x + 1.3, 1.4, -1.3, doing(.Point))
+    s.here_in(aproned(casual(52, VINEYARD_CREAM, VINEYARD_SIENNA), VINEYARD_DARKWOOD), yard, 8.75, 3.75, -2.4, Doing { act: .Hammer, far: 0.95 })
+    s.here_in(vineyard_hand(54), yard, -2.6, 2.0, 0.2, Doing { act: .Drum, dye: VINEYARD_OCHRE })
+    let roof = house.then(shift(0.0, VINEYARD_HALL_H + 0.04, 0.0))
+    s.here_in(vineyard_hand(56), roof, 1.6, -0.9, 0.5, Doing { act: .Pick, far: 2.1, dye: VINEYARD_GRAPE })
+
+    for i in 0..VINEYARD_PICKERS {
+        s.part(VINEYARD_P_PICK + i.to_u32(), vineyard_picker_at(i).o, 16, 3, 110.0)
+        s.late(i * 11)
+    }
+    for i in 0..3 {
+        let (tier, r0, r1) = vineyard_walk(i)
+        let line = [vineyard_along(tier, mix(r0, r1, f(j) / 8.0), 0.75) for j in 0..9]
+        s.vineyard_pace(VINEYARD_C_PORTER + i.to_u32(), line, 1.03, 14, 7, 110.0)
+        s.late(i * 30)
+    }
+
+    let arbor = vineyard_arbor()
+    let seats: [(f32, f32, Act); 6] = [(-1.5, -0.85, .Talk), (-0.5, -0.85, .Cheer), (0.5, -0.85, .Talk), (1.5, -0.85, .Cheer), (1.5, 0.85, .Cheer), (-1.6, 0.85, .Talk)]
+    for i in 0..6 {
+        let (x, z, act) = seats[i]
+        let who = if i == 2 { elder(60, VINEYARD_BURGUNDY, VINEYARD_CREAM, KHAKI) } else if i == 4 { kid(61, VINEYARD_GILT, VINEYARD_BURGUNDY) } else { vineyard_hand(62 + i.to_u32()) }
+        s.here_in(who, arbor, x, z, if z < 0.0 { 0.0 } else { PI }, Doing { act, high: 0.45, side: if i % 2 == 0 { 1.0 } else { -1.0 } })
+    }
+    s.here_in(vineyard_hand(70), arbor, 3.4, 0.5, -0.6, Doing { act: .Violin })
+
+    let legs: Vec<Leg> = []
+    for j in 0..7 { let q = vineyard_lane_at(mix(-7.5, 0.5, f(j) / 6.0)); legs.push(go_to(q.x, q.z)) }
+    for j in 1..6 { let q = vineyard_lane_at(mix(0.5, -7.5, f(j) / 6.0)); legs.push(go_to(q.x + 0.15, q.z + 0.15)) }
+    s.tour(s.dress(kid(80, VINEYARD_CRIMSON, VINEYARD_CHARCOAL)), 0.02, doing(.Dash), legs)
+    s.chase(0, 10, Doing { act: .Dog, dye: VINEYARD_TERRACOTTA, high: 1.35 })
+
+    let loops: [(f32, f32, f32); 3] = [(-7.0, 13.0, 4.0), (9.0, 15.0, 3.5), (-10.0, 9.0, 3.5)]
+    for i in 0..3 {
+        let (x, y, r) = loops[i]
+        let o = aloft(x, y, 4.0)
+        let way: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
+        let path = [o.go(RIGHT, cos(f(j) / 8.0 * TAU) * r).go(TOWARD, way * sin(f(j) / 8.0 * TAU) * r * 0.6).add(v3(0.0, 1.0 * sin(f(j) / 4.0 * TAU), 0.0)) for j in 0..8]
+        for j in 0..2 {
+            s.carry_part(VINEYARD_C_SWALLOW, [p.add(v3(0.0, 0.6 * f(j), 0.0)) for p in path], 120 + i * 24, 15, 6, 12, true, 90.0)
+            s.late(j * 14 + i * 40)
+        }
+    }
+
+    let d = dice(17)
+    for i in 0..22 {
+        let r = d.span(-13.0, 6.0)
+        let t = d.span(-6.0, 10.0)
+        if vineyard_room(r, t) < 1.0 { continue }
+        let from = vineyard_on(r, t).add(v3(0.0, d.span(1.2, 2.5), 0.0))
+        let len = d.span(5.0, 9.0)
+        let ph = d.roll() * TAU
+        let beats: u64 = 72 + (i % 4) * 12
+        s.drift(VINEYARD_C_LEAF + (i % 4).to_u32(), beats, beats / 12, 6, 0.0, true, 100.0, { u => from.go(RIGHT, len * u).add(v3(0.0, 1.8 * sin(u * PI) + 0.3 * sin(u * TAU * 3.0 + ph), 0.0)).go(TOWARD, 1.5 * u) })
+        s.tiny()
+        s.late((d.roll() * f(beats)).to_u64())
+    }
+    s
+}

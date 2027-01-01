@@ -1,0 +1,376 @@
+namespace city
+
+pub struct Wash { pub w: u64, pub h: u64, pub d: Vec<V3> }
+
+fn soak(c: V3) -> V3 { v3(-std.f32.ln(max(c.x, 0.02)), -std.f32.ln(max(c.y, 0.02)), -std.f32.ln(max(c.z, 0.02))) }
+
+@derive(Copy)
+pub struct Tint {
+    pub shade: V3 = V3 { x: 0.36, y: 0.30, z: 0.12 }
+    pub deep: V3 = V3 { x: 0.44, y: 0.40, z: 0.20 }
+    pub sun: V3 = V3 { x: 0.0, y: 0.025, z: 0.10 }
+    pub own: f32 = 1.08
+    pub lamp: f32 = 0.75
+    pub rich: f32 = 0.96
+    pub deepen: f32 = 1.0
+    pub dusk: V3 = V3 {}
+    pub lift: f32 = 1.0
+    pub halo: f32 = 0.0
+    pub shallow: V3 = V3 { x: 0.62, y: 0.93, z: 0.80 }
+    pub shelve: f32 = 1.9
+    pub hearth: V3 = V3 {}
+    pub hearth_r: V3 = V3 {}
+    pub hearth_k: f32 = 1.0
+    pub hearth_air: V3 = V3 {}
+    pub hearth_pale: f32 = 0.0
+    pub kindle: f32 = 0.0
+    pub candle: V3 = V3 {}
+    pub wick: f32 = 0.0
+    pub walkers: f32 = 0.8
+    pub stayers: f32 = 1.0
+    pub anyhue: bool = false
+    pub snug: bool = false
+}
+
+fn is_night(tint: Tint) -> bool { tint.dusk.x + tint.dusk.y + tint.dusk.z > 0.0 }
+
+pub fn in_hearth(p: V3, tint: Tint) -> f32 {
+    if tint.hearth_r.x <= 0.0 { return 0.0 }
+    let q = p.sub(tint.hearth)
+    let far = v3(q.x / tint.hearth_r.x, q.y / tint.hearth_r.y, q.z / tint.hearth_r.z).len()
+    step(1.0, 0.88, far) * tint.hearth_k
+}
+
+pub fn by_night(own: V3, half: f32, deep: f32, lk: Look, tint: Tint, warm: f32, share: f32) -> V3 {
+    let w = sat(warm * 1.15)
+    let share_ = share * (1.0 - sat(-lk.glow))
+    let keep = 1.0 - tint.kindle * w
+    let night = (1.0 - w) * (1.0 - w * 0.6)
+    shaded(own, half * keep, deep * keep, lk, tint).add(tint.dusk.mul(night * share_)).add(tint.candle.mul(w * w * (1.6 - 0.9 * w)))
+}
+
+pub fn in_warmth(own: V3, half: f32, deep: f32, lk: Look, tint: Tint) -> V3 {
+    shaded(own.mul(1.0 - tint.hearth_pale), half * 0.45, deep * 0.35, lk, tint).add(tint.hearth_air)
+}
+
+pub fn lamplit(g: V3, key: V3, tint: Tint) -> f32 {
+    let l = g.per(key)
+    let extra = max((if tint.anyhue { max(l.x, max(l.y, l.z)) - min(l.x, min(l.y, l.z)) } else { l.x - l.z }) - tint.wick, 0.0) * tint.lift
+    1.0 - std.f32.exp(-extra * 2.2)
+}
+
+fn graded(lk: Look) -> bool { lk.lay == Lay.Meadow && lk.span < 0.0 }
+
+fn ramp(lk: Look, paints: [V3], t: f32) -> V3 {
+    let u = sat(t) * 3.0
+    let a = paints[lk.pair.to_u64()]
+    let b = paints[lk.net.to_u64()]
+    if u < 1.0 { return lk.wash.lerp(a, u) }
+    if u < 2.0 { return a.lerp(b, u - 1.0) }
+    b.lerp(paints[lk.spot.to_u64()], u - 2.0)
+}
+
+fn graded_color(lk: Look, paints: [V3], g: V2, x: f32, y: f32) -> V3 {
+    if lk.span > -1.5 {
+        return ramp(lk, paints, g.x + (cloud2(x * 0.9, y * 0.9, 631, 3) * 0.22 + noise2(x * 3.0, y * 3.0, 632) * 0.03) * lk.w)
+    }
+    let wob = cloud2(x * 0.5, y * 1.2, 641, 3)
+    if lk.span < -2.5 {
+        let c = lk.wash.lerp(paints[lk.pair.to_u64()], step(0.0, 0.4, g.x + wob * 0.3))
+        let slant = y * 3.0 + x * 0.5
+        let drift = cloud2(x * 0.25 + 3.0, slant * 0.8, 642, 3) * 2.6
+        let drift2 = cloud2(x * 0.3 + 11.0, slant * 1.1 + 5.0, 643, 3) * 2.6
+        let open = step(0.1, 0.45, g.x)
+        c = c.lerp(paints[lk.net.to_u64()], step(0.15, 0.40, drift) * 0.85 * open)
+        c = c.lerp(paints[lk.spot.to_u64()], step(0.20, 0.45, drift2) * 0.8 * open)
+        let gleam = noise2(x * 0.7, y * 9.0, 644) * 0.6 + noise2(x * 2.0, y * 20.0, 645) * 0.4
+        c = c.lerp(v3(1.0, 1.0, 1.0), step(0.38, 0.6, gleam) * 0.4)
+        return c.lerp(v3(1.0, 0.76, 0.40), ice_gleam(g.y, x, y) * 0.85)
+    }
+    let c = lk.wash.lerp(paints[lk.pair.to_u64()], step(0.0, 0.7, g.x + wob * 0.5))
+    let slant = y * 1.6 + x * 0.35
+    let drift = cloud2(x * 0.22 + 3.0, slant * 0.9, 642, 3) * 2.4
+    let drift2 = cloud2(x * 0.3 + 11.0, slant * 1.3 + 5.0, 643, 3) * 2.4
+    let open = step(0.1, 0.5, g.x)
+    c = c.lerp(paints[lk.net.to_u64()], step(0.05, 0.6, drift) * 0.75 * open)
+    c = c.lerp(paints[lk.spot.to_u64()], step(0.15, 0.7, drift2) * 0.7 * open)
+    let gleam = noise2(x * 0.7, y * 9.0, 644) * 0.6 + noise2(x * 2.0, y * 20.0, 645) * 0.4
+    c.lerp(v3(1.0, 1.0, 1.0), step(0.35, 0.6, gleam) * 0.35)
+}
+
+fn ice_gleam(k: f32, x: f32, y: f32) -> f32 {
+    if k <= 0.01 { return 0.0 }
+    let dash = noise2(x * 1.6, y * 13.0, 646) * 0.6 + noise2(x * 4.0, y * 26.0, 647) * 0.4
+    step(0.50, 0.70, k * 0.72 + dash * 0.9)
+}
+
+pub fn shaded(own: V3, half: f32, deep: f32, lk: Look, tint: Tint) -> V3 {
+    let base = own.mul(tint.own * (0.74 + (0.24 * sat(half) + 0.26 * sat(deep)) * tint.deepen))
+    let dusk = tint.shade.mul(half).add(tint.deep.mul(deep))
+    if lk.cool.x + lk.cool.y + lk.cool.z > 0.0 { dusk = lk.cool.mul(half * 0.95 + 1.25 * deep) }
+    if lk.ember.y > 0.0 { dusk = dusk.lerp(lk.ember.mul(half + 1.35 * deep), step(0.25, 0.9, own.y - own.x)) }
+    base.add(dusk).add(tint.sun.mul((1.0 - sat(half)) * lk.sunny))
+}
+
+@inline
+fn calm(d: V3, rich: f32) -> V3 {
+    let grey = d.x * 0.36 + d.y * 0.42 + d.z * 0.22
+    v3(mix(grey, d.x, rich), mix(grey, d.y, rich), mix(grey, d.z, rich))
+}
+
+pub const FULLER: f32 = 0.7
+
+pub fn fuller(d: V3) -> V3 {
+    let g = v3(max(d.x, 0.0), max(d.y, 0.0), max(d.z, 0.0))
+    let lo = min(g.x, min(g.y, g.z))
+    let c = max(g.x, max(g.y, g.z)) - lo
+    if c <= 0.04 { return d }
+    let on = step(0.04, 0.18, c)
+    let gain = 1.0 + FULLER * (0.2 + 0.8 * (1.0 - step(0.3, 1.8, c))) * on
+    let grey = lo * (1.0 - 0.3 * FULLER * on * (1.0 - step(0.1, 0.6, lo)))
+    v3(grey + (g.x - lo) * gain, grey + (g.y - lo) * gain, grey + (g.z - lo) * gain)
+}
+
+@derive(Copy)
+struct Bed { light: f32, hue: V3, own: V3, key: u32, look: u32, warm: f32 = 0.0, home: f32 = 0.0 }
+
+fn soften(a: Vec<Bed>, w: u64, h: u64, r: u64) -> Vec<Bed> needs { std.tasks.Tasks } {
+    let none = Bed { light: 0.0, hue: V3 {}, own: V3 {}, key: 0, look: 0 }
+    let cur = a.clone()
+    for pass in 0..2 {
+        let next = Vec.filled<Bed>(w * h, none)
+        std.tasks.par_for_chunks_mut(mut next, w * 4, { b, mut run =>
+            for i in 0..run.len() {
+                let x = i % w
+                let y = b * 4 + i / w
+                let own = cur[y * w + x]
+                if own.key == 0 { continue }
+                let light: f32 = 0.0
+                let hue = V3 {}
+                let warm: f32 = 0.0
+                let n: f32 = 0.0
+                for q in 0..2 * r + 1 {
+                    let ax = if pass == 0 { x + q } else { x + r }
+                    let ay = if pass == 0 { y + r } else { y + q }
+                    if ax < r || ay < r || ax - r >= w || ay - r >= h { continue }
+                    let c = cur[(ay - r) * w + ax - r]
+                    if c.key != own.key { continue }
+                    let dl = c.light - own.light
+                    let dh = c.hue.sub(own.hue)
+                    let k = (1.0 - abs(f(q) - f(r)) / f(r + 1)) / (1.0 + 60.0 * dl * dl + 9.0 * dh.dot(dh))
+                    light += c.light * k
+                    hue = hue.go(c.hue, k)
+                    warm += c.warm * k
+                    n += k
+                }
+                run[i] = Bed { light: light / n, hue: hue.mul(1.0 / n), own: own.own, key: own.key, look: own.look, warm: warm / n, home: own.home }
+            }
+        })
+        cur = next
+    }
+    cur
+}
+
+@inline
+fn glaze(v: f32, at: f32, slope: f32, rim: f32) -> f32 {
+    let d = (at - v) / max(slope, 0.02)
+    if d <= -1.2 { return 0.0 }
+    let body = step(-1.2, 1.2, d)
+    body * (1.0 + rim * std.f32.exp(-max(d, 0.0) * 0.28))
+}
+
+fn water_color(own: V3, g: Glow, x: f32, y: f32, tint: Tint) -> V3 {
+    let far = step(0.0, tint.shelve, g.shore + noise2(x * 0.9, y * 1.8, 621) * 0.35)
+    let shallow = soak(tint.shallow)
+    let c = shallow.lerp(own.mul(1.06), far)
+    let streak = noise2(x * 0.8, y * 7.5, 622) * 0.60 + noise2(x * 2.2, y * 18.0, 623) * 0.40
+    let m = g.mirror
+    let vivid = (max(m.x, max(m.y, m.z)) - min(m.x, min(m.y, m.z))) / max(max(m.x, max(m.y, m.z)), 0.01)
+    if streak < g.hit * mix(0.42, 0.98, step(0.15, 0.7, vivid)) - 0.86 {
+        let fair = step(0.56, 0.74, max(m.x, max(m.y, m.z)))
+        return own.mul(1.45).lerp(soak(m).mul(0.46).add(c.mul(0.34)), fair)
+    }
+    if streak > 0.46 { return c.mul(mix(1.0, 0.42, step(0.46, 0.62, streak))) }
+    c
+}
+
+pub fn meadow_color(lk: Look, paints: [V3], g: V2) -> V3 {
+    let n = cloud2(g.x / lk.w, g.y / lk.w, 71, 3) * 2.6 + noise2(g.x * 1.3, g.y * 1.3, 72) * 0.12
+    let m = cloud2(g.x / lk.w * 1.7 + 9.0, g.y / lk.w * 1.7, 75, 2) * 2.4
+    let c = paints[lk.pair.to_u64()].lerp(lk.wash, step(-0.45, -0.10, n)).lerp(paints[lk.net.to_u64()], step(0.05, 0.40, n))
+    c.lerp(paints[lk.spot.to_u64()], step(0.30, 0.75, m) * 0.55)
+}
+
+pub fn lay_wash(spots: [Spot], glows: [Glow], looks: [Look], paints: [V3], day: Daylight, fr: Frame, tint: Tint, hand: Hand) -> Wash needs { std.tasks.Tasks } {
+    let w = fr.w / 2 * 2
+    let h = fr.h / 2 * 2
+    let key = v3(1.0 / day.sunlight.x, 1.0 / day.sunlight.y, 1.0 / day.sunlight.z)
+    let raw = Vec.filled<Bed>(w * h, Bed { light: 1.0, hue: V3 {}, own: V3 {}, key: 0, look: 0 })
+    let night = is_night(tint)
+    std.tasks.par_for_chunks_mut(mut raw, w * 4, { b, mut run =>
+        for i in 0..run.len() {
+            let x = i % w
+            let y = b * 4 + i / w
+            let gx = noise2(f(x) * 0.0085, f(y) * 0.0085, 71) * 2.8 + noise2(f(x) * 0.045, f(y) * 0.045, 73) * 1.1
+            let gy = noise2(f(x) * 0.0085, f(y) * 0.0085, 72) * 2.8 + noise2(f(x) * 0.045, f(y) * 0.045, 74) * 1.1
+            let here = spots[y * fr.w + x]
+            let loose = if here.deep < 0.0 { 0.45 } else { mix(0.3, 1.0, (here.fine - 0.56) * 2.27) }
+            let sx = umin(max(f(x) + gx * loose, 0.0).to_u64(), fr.w - 1)
+            let sy = umin(max(f(y) + gy * loose, 0.0).to_u64(), fr.h - 1)
+            let s = spots[sy * fr.w + sx]
+            if s.deep < 0.0 { continue }
+            let lk = looks[s.look.to_u64()]
+            let by_hand = night && s.dye == 0 && graded(lk)
+            let mx = (f(x) - fr.cx) / fr.ppm
+            let my = (fr.cy - f(y)) / fr.ppm
+            let own = soak(if by_hand { graded_color(lk, paints, s.grain, mx, my) } else if lk.lay == Lay.Meadow && s.dye == 0 { meadow_color(lk, paints, s.grain) } else { color_of(lk, paints, s.dye, s.piece) })
+            let mark = (if lk.lay == Lay.Meadow { hash2(s.look, 5) } else { hash3(s.part, s.piece, s.look) }) | 1
+            if by_hand && lk.glow > 0.0 { run[i] = Bed { light: 9.0, hue: V3 {}, own, key: mark, look: s.look }; continue }
+            if lk.glow > 0.0 { run[i] = Bed { light: 9.0, hue: V3 {}, own: own.mul(1.0 + sway(hash(s.piece + 9)) * 0.45), key: mark, look: s.look }; continue }
+            if lk.motley > 0.0 {
+                let which = if s.piece == 0 { s.part } else { s.piece }
+                let a = sway(hash(which + 41)) * lk.motley
+                let c = sway(hash(which + 43)) * lk.motley
+                let m = own.mul(1.0 + sway(hash(which)) * 0.25 * lk.motley).add(v3(-0.05, 0.03, 0.17).mul(a)).add(v3(0.06, 0.12, 0.02).mul(c))
+                own = v3(max(m.x, 0.0), max(m.y, 0.0), max(m.z, 0.0))
+            }
+            let g = glows[sy * fr.w + sx].plain
+            let light = 1.0 - std.f32.exp(-brightness(g) * lk.pale * hand.gain)
+            if lk.lay == Lay.Water {
+                own = water_color(own, glows[sy * fr.w + sx], (f(x) - fr.cx) / fr.ppm, (f(y) - fr.cy) / fr.ppm, tint)
+                own = own.mul(1.0 + 0.45 * (1.0 - light))
+                light = 1.0
+            }
+            let l = g.per(key)
+            let top = max(l.x, max(l.y, l.z))
+            let hue = soak(l.mul(1.0 / max(top, 0.0001))).mul(step(0.0, 0.3, light))
+            if !night { run[i] = Bed { light, hue, own, key: mark, look: s.look }; continue }
+            let warm = lamplit(g, key, tint)
+            if by_hand && lk.span < -2.5 { warm = ice_gleam(s.grain.y, mx, my) * 0.85 } else if by_hand && lk.span < -1.5 {
+                let dash = noise2(mx * 1.1, my * 7.0, 646) * 0.7 + noise2(mx * 3.0, my * 15.0, 647) * 0.3
+                warm = max(warm, sat(s.grain.y * 1.3 + dash * 0.9 - 0.25) * step(0.0, 0.15, s.grain.y))
+            }
+            let home = in_hearth(fr.world(f(sx) + 0.5, f(sy) + 0.5).go(EYE, s.deep), tint)
+            run[i] = Bed { light, hue: hue.mul(warm * (1.0 - home)), own, key: mark, look: s.look, warm, home }
+        }
+    })
+    let bed = soften(raw, w, h, 5)
+    let out = Vec.filled<V3>(w * h, V3 {})
+    std.tasks.par_for_chunks_mut(mut out, w * 4, { b, mut run =>
+        for i in 0..run.len() {
+            let ix = i % w
+            let iy = b * 4 + i / w
+            let at = iy * w + ix
+            let q = bed[at]
+            if q.key == 0 { continue }
+            let x = f(ix) * 0.5
+            let y = f(iy) * 0.5
+            let pool = cloud2(x * 0.010, y * 0.010, 81, 4)
+            let blot = 1.0 + pool * 0.34 + 0.20 * std.f32.exp(-abs(pool - 0.13) * 60.0) - 0.14 * step(0.13, 0.16, pool)
+            let drift = cloud2(x * 0.0065, y * 0.0065, 82, 3)
+            let own = v3(q.own.x * (1.0 - drift * 0.22), q.own.y * (1.0 + drift * 0.06), q.own.z * (1.0 + drift * 0.24))
+            if q.light > 8.0 { run[i] = calm(own, tint.rich).mul(0.86 + 0.14 * blot); continue }
+            let right = bed[if ix + 1 < w { at + 1 } else { at }]
+            let down = bed[if iy + 1 < h { at + w } else { at }]
+            let slope = (abs(q.light - min(right.light, 1.0)) + abs(q.light - min(down.light, 1.0))) * 2.0
+            let v = q.light + noise2(x * 0.06, y * 0.06, 84) * 0.012
+            let half = glaze(v, 0.52, slope, 0.35)
+            let deep = glaze(v, 0.27, slope, 0.22)
+            if !night { run[i] = calm(shaded(own, half, deep, looks[q.look.to_u64()], tint).add(q.hue.mul(tint.lamp)), tint.rich).mul(blot); continue }
+            let lk = looks[q.look.to_u64()]
+            let c = by_night(own, half, deep, lk, tint, q.warm, 1.0).add(q.hue.mul(tint.lamp))
+            if q.home > 0.0 { c = c.lerp(in_warmth(own, half, deep, lk, tint), q.home) }
+            run[i] = calm(c, tint.rich).mul(blot)
+        }
+    })
+    let wash = Wash { w: w / 2, h: h / 2, d: halve(out, w, h) }
+    if tint.halo > 0.0 { spill_glow(mut wash, bed, w, tint, fr.ppm) }
+    wash
+}
+
+fn blur_grid(mut a: Vec<V3>, gw: u64, gh: u64, r: u64) {
+    let b = Vec.filled<V3>(gw * gh, V3 {})
+    let inv = 1.0 / f(r * 2 + 1)
+    for pass in 0..3 {
+        for y in 0..gh { for x in 0..gw {
+            let sum = V3 {}
+            for o in 0..r * 2 + 1 { sum = sum.add(a[y * gw + umin(umax(x + o, r) - r, gw - 1)]) }
+            b[y * gw + x] = sum.mul(inv)
+        } }
+        for y in 0..gh { for x in 0..gw {
+            let sum = V3 {}
+            for o in 0..r * 2 + 1 { sum = sum.add(b[umin(umax(y + o, r) - r, gh - 1) * gw + x]) }
+            a[y * gw + x] = sum.mul(inv)
+        } }
+    }
+}
+
+fn grid_at(a: [V3], gw: u64, gh: u64, u: f32, v: f32) -> V3 {
+    let uu = max(u, 0.0)
+    let vv = max(v, 0.0)
+    let iu = umin(uu.to_u64(), gw - 2)
+    let iv = umin(vv.to_u64(), gh - 2)
+    a[iv * gw + iu].lerp(a[iv * gw + iu + 1], sat(uu - f(iu))).lerp(a[(iv + 1) * gw + iu].lerp(a[(iv + 1) * gw + iu + 1], sat(uu - f(iu))), sat(vv - f(iv)))
+}
+
+fn spill_glow(mut wash: Wash, bed: [Bed], w: u64, tint: Tint, ppm: f32) needs { std.tasks.Tasks } {
+    let hw = wash.w
+    let hh = wash.h
+    let c_ = umax((ppm / 12.0 + 0.5).to_u64(), 1)
+    let gw = hw / c_ + 2
+    let gh = hh / c_ + 2
+    let near = Vec.filled<V3>(gw * gh, V3 {})
+    let each = 1.0 / f(c_ * c_)
+    for y in 0..hh { for x in 0..hw {
+        let q = bed[y * 2 * w + x * 2]
+        if q.key == 0 || q.look == FOAM { continue }
+        let at = y / c_ * gw + x / c_
+        if q.light > 8.0 { near[at] = near[at].go(v3(std.f32.exp(-q.own.x), std.f32.exp(-q.own.y), std.f32.exp(-q.own.z)), each) }
+        else if q.home > 0.0 { near[at] = near[at].go(v3(1.0, 0.72, 0.36), each * 0.5 * q.home) }
+    } }
+    let wide = near.clone()
+    blur_grid(mut near, gw, gh, 2)
+    blur_grid(mut wide, gw, gh, 6)
+    std.tasks.par_for_chunks_mut(mut wash.d, hw * 8, { r, mut run =>
+        for i in 0..run.len() {
+            let x = i % hw
+            let y = r * 8 + i / hw
+            let q = bed[y * 2 * w + x * 2]
+            if q.key == 0 || q.light > 8.0 { continue }
+            let u = (f(x) + 0.5) / f(c_) - 0.5
+            let v = (f(y) + 0.5) / f(c_) - 0.5
+            let c = grid_at(near, gw, gh, u, v).mul(if tint.snug { 1.8 } else { 1.6 }).add(grid_at(wide, gw, gh, u, v).mul(if tint.snug { 1.8 } else { 2.6 }))
+            let top = max(c.x, max(c.y, c.z))
+            if top < 0.004 { continue }
+            let all_ = 1.0 - std.f32.exp(-top * 1.6 * tint.halo)
+            let k = all_ * (1.0 - sat(q.warm)) * (1.0 - q.home)
+            let glow = soak(c.mul(1.0 / top)).mul(0.55)
+            let lifted = run[i].sub(tint.dusk.mul(k)).mul((1.0 - 0.3 * k) * (1.0 - (if tint.snug { 0.15 } else { 0.3 }) * all_ * q.home)).add(glow.mul(k))
+            run[i] = v3(max(lifted.x, 0.0), max(lifted.y, 0.0), max(lifted.z, 0.0))
+        }
+    })
+}
+
+fn halve(a: Vec<V3>, w: u64, h: u64) -> Vec<V3> needs { std.tasks.Tasks } {
+    let hw = w / 2
+    let out = Vec.filled<V3>(hw * (h / 2), V3 {})
+    std.tasks.par_for_chunks_mut(mut out, hw * 8, { b, mut run =>
+        for i in 0..run.len() {
+            let at = (b * 8 + i / hw) * 2 * w + (i % hw) * 2
+            run[i] = a[at].add(a[at + 1]).add(a[at + w]).add(a[at + w + 1]).mul(0.25)
+        }
+    })
+    out
+}
+
+@inline
+pub fn Wash.at(q: Wash, x: f32, y: f32) -> V3 {
+    let u = min(max(x * 0.5 - 0.5, 0.0), f(q.w) - 1.001)
+    let v = min(max(y * 0.5 - 0.5, 0.0), f(q.h) - 1.001)
+    let ix = u.to_u64()
+    let iy = v.to_u64()
+    let i = iy * q.w + ix
+    let top = q.d[i].lerp(q.d[i + 1], u - f(ix))
+    let low = q.d[i + q.w].lerp(q.d[i + q.w + 1], u - f(ix))
+    top.lerp(low, v - f(iy))
+}

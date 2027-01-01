@@ -1,0 +1,87 @@
+namespace city
+
+const FARM_HOUSE: V3 = V3 { x: -4.6, y: 0.0, z: -6.2 }
+const FARM_BARN: V3 = V3 { x: 6.4, y: 0.0, z: -4.6 }
+const FARM_OAK: V3 = V3 { x: -10.0, y: 0.0, z: -2.6 }
+const FARM_TABLE: V3 = V3 { x: -6.4, y: 0.0, z: 1.4 }
+const FARM_TABLE_TURN: f32 = 0.35
+const PLOT: [f32; 4] = [1.6, 0.6, 7.4, 6.4]
+
+fn farm_lane() -> Vec<V2> { path2([v2(-4.0, -3.6), v2(-3.4, -1.6), v2(-1.2, 0.6), v2(-0.4, 4.0), v2(0.6, 7.6), v2(0.2, 10.0), v2(0.8, 12.0)], 8) }
+fn farm_lane2() -> Vec<V2> { path2([v2(-1.6, 0.2), v2(1.5, -1.6), v2(5.0, -2.4), v2(7.2, -3.6)], 8) }
+fn farm_lane3() -> Vec<V2> { path2([v2(0.4, 7.6), v2(3.5, 8.1), v2(7.0, 8.2), v2(12.0, 7.9)], 8) }
+fn farm_pond() -> Vec<V2> { loop2([v2(8.7, -0.6), v2(9.8, -2.0), v2(11.5, -1.9), v2(14.0, -1.8), v2(14.5, 2.0), v2(14.0, 5.2), v2(11.5, 5.3), v2(9.8, 5.2), v2(8.9, 4.0), v2(9.2, 2.0)], 6) }
+
+fn on_farm_lane(x: f32, z: f32, pad: f32) -> bool {
+    off_path(farm_lane(), x, z) < 0.85 + pad || off_path(farm_lane2(), x, z) < 0.7 + pad || off_path(farm_lane3(), x, z) < 1.05 + pad
+}
+
+fn farm_open(x: f32, z: f32) -> bool {
+    if x > FARM_HOUSE.x - 4.4 && x < FARM_HOUSE.x + 4.4 && z < FARM_HOUSE.z + 0.4 { return false }
+    if abs(x - (FARM_HOUSE.x + 0.6)) < 1.8 && z < FARM_HOUSE.z + 2.8 { return false }
+    if x > FARM_BARN.x - 3.6 && x < FARM_BARN.x + 3.6 && z < FARM_BARN.z + 0.8 { return false }
+    if x > PLOT[0] - 0.3 && x < PLOT[2] + 0.3 && z > PLOT[1] - 0.3 && z < PLOT[3] + 0.3 { return false }
+    if x > 8.3 && z > -2.6 && z < 6.0 { return false }
+    if x > 3.4 && x < 11.4 && z > 9.6 && z < 11.8 { return false }
+    if v2(x - FARM_COOP.x, z - FARM_COOP.z).len() < 1.4 { return false }
+    if v2(x - FARM_TABLE.x, z - FARM_TABLE.z).len() < 2.8 { return false }
+    !on_farm_lane(x, z, 0.15)
+}
+
+pub fn farm() -> Room {
+    let k = Kit.new(21)
+    k.slice(Slice { deep: 3.2, seed: 12, gaps: [v3(1.0, -5.25, 1.85)], wet: 1.5, flowers: [FARM_GOLD, WHITE, FARM_AMBER, WHITE], sea: [FARM_POOL, FARM_POOL + 1, FARM_POOL + 2, FARM_POOL + 3] })
+
+    let pond = farm_pond()
+    let shore = shore_of(96, { x, z => depth_in_plan(pond, x, z) })
+    k.waterside(shore, 0.3, MEADOW, { _, _ => 0.0 })
+    k.shore_growth(shore, 0.3, 26, 9, FARM_GOLD, { x, z => !(x < 9.8 && z > 1.0 && z < 3.0) })
+    k.use(DIRT, 0)
+    k.ribbon(farm_lane(), 0.85, 0.012, 0.18)
+    k.ribbon(farm_lane2(), 0.7, 0.016, 0.18)
+    k.ribbon(farm_lane3(), 1.05, 0.02, 0.12)
+    k.floor(blob(FARM_BARN.x + 0.3, FARM_BARN.z + 1.2, 3.0, 1.6, 0.2, 5), 0.024)
+
+    let h = k.put(shift(FARM_HOUSE.x, 0.0, FARM_HOUSE.z))
+    let h0 = k.tris.len()
+    k.farmhouse()
+    let hs: [(u32, u32); 4] = [(TEAL, FARM_PINE), (LILAC, FARM_GOLD), (CORAL, FARM_AMBER), (ROSE, WHITE)]
+    k.farm_recolor(h0, hs)
+    k.at = h
+    let bn = k.put(shift(FARM_BARN.x, 0.0, FARM_BARN.z))
+    let b0 = k.tris.len()
+    k.barn(6.6, 6.6)
+    let bs: [(u32, u32); 2] = [(CERULEAN, FARM_PINE), (VERDIGRIS, FARM_SLATE)]
+    k.farm_recolor(b0, bs)
+    k.at = bn
+    let s0 = k.tris.len()
+    k.silo(1.3, -9.6, 1.25, 7.5)
+    let ss: [(u32, u32); 1] = [(CERULEAN, FARM_SLATE)]
+    k.farm_recolor(s0, ss)
+
+    k.spruce(-10.6, 0.0, -10.4, 10.5, 2.0, 1)
+    k.spruce(-10.9, 0.0, -7.4, 8.0, 1.6, 2)
+    k.spruce(-1.0, 0.0, -11.2, 9.0, 1.6, 3)
+    k.spruce(11.0, 0.0, -10.8, 9.5, 1.7, 4)
+    let _ = k.broadleaf(FARM_OAK.x, 0.0, FARM_OAK.z, Treeish { tall: 9.5, wide: 3.5, clear: 3.4, thick: 0.40, lean: v3(-0.2, 0.0, 0.3), seed: 7 })
+    let _ = k.broadleaf(11.2, 0.0, -6.8, Treeish { tall: 6.0, wide: 2.0, clear: 2.2, colors: [LIME, LIME, SPRING, GRASS, FERN], seed: 9 })
+    let _ = k.broadleaf(-11.2, 0.0, 4.2, Treeish { tall: 4.6, wide: 1.8, clear: 1.5, thick: 0.16, fruit: [FARM_RED, FARM_BRICK], fruits: 7, seed: 11 })
+    k.birch(1.2, 0.0, -5.6, 6.5, 5, [LIME, FARM_GOLD, SPRING, LIME])
+
+    k.farm_yard()
+    k.farm_plot()
+    k.farm_pasture()
+    k.farm_breeze()
+
+    let _ = k.winch(FARM_WINCH_A.x, FARM_WINCH_A.z, 0.6)
+    let _ = k.winch(FARM_WINCH_B.x, FARM_WINCH_B.z, 2.0)
+
+    k.tufts(-11.9, -11.9, 11.9, 11.9, 0.0, 5.0, 0.30, { x, z => farm_open(x, z) })
+    k.wildflowers(-11.8, -6.0, 11.8, 11.8, 0.0, 900, [WHITE, FARM_GOLD, FARM_AMBER, WHITE, FARM_STRAW, FARM_GOLD], { x, z => farm_open(x, z) && noise2(x * 0.4, z * 0.4, 77) > -0.05 })
+
+    let looks = farm_looks()
+    let paints = farm_paints()
+    let day = Daylight { sun: v3(-0.58, 0.60, 0.56).norm(), sunlight: v3(2.95, 2.7, 2.3), skylight: v3(0.54, 0.60, 0.80), lamps: k.lamps.clone() }
+    let tint = Tint { shade: v3(0.34, 0.32, 0.12), deep: v3(0.42, 0.41, 0.20), sun: v3(0.0, 0.035, 0.12), rich: 1.08, shallow: v3(0.72, 0.90, 0.78) }
+    Room { kit: k, looks, paints, day, hand: Hand {}, tint, left: 19.0, right: 19.0, top: 24.5, bottom: 14.0 }
+}

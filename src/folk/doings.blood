@@ -1,0 +1,144 @@
+namespace city
+
+fn new_pose(d: Doing, t: f32, high: f32, far: f32) -> Pose {
+    let w = sin(t * TAU)
+    let c = cos(t * TAU)
+    match d.act {
+        .Pick => {
+            let up = between_(t, 0.08, 0.62, 0.18)
+            let top = if far > 0.5 { far } else { 1.95 }
+            Pose { hips: v3(0.0, 0.02 * up, 0.0), head: v3(-0.1, mix(0.25, -0.40, up), 0.0), chest: v3(-0.1 * up, -0.08 * up, 0.05 * up), ..stand(t, 1.0).arms(
+                arm_so(0.20, 1.02, 0.24, v3(-0.45, 0.10, 0.75), v3(-0.4, 0.8, 0.0), 1),
+                arm_so(mix(0.08, -0.22, up), mix(1.08, top, up), mix(0.30, 0.36, up), v3(0.0, mix(-0.3, 1.0, up), 0.4), v3(0.3, 0.0, mix(-1.0, 0.6, up)), 1)) }
+        }
+        .Stretch => {
+            let y = 1.18 + 0.14 * c
+            Pose {
+                hips: v3(0.07 * w, -0.08, 0.0), hip_turn: v3(0.25 * w, 0.0, 0.0), chest: v3(0.2 * w, 0.04, 0.0), head: v3(0.2 * w, 0.05, 0.0),
+                foot_l: v3(0.22, 0.085, 0.05), foot_r: v3(-0.22, 0.085, -0.05), knees: v3(0.5, 0.0, 1.0), out_: v2(0.4, 0.4), beat: t * TAU,
+                left: arm_so(0.22 + 0.16 * w, y, 0.36 + 0.06 * c, v3(-0.3, 0.8, 0.4), v3(0.0, 0.0, 1.0), 2),
+                right: arm_so(-0.16 + 0.16 * w, 2.30 - y - 0.05, 0.34 - 0.06 * c, v3(0.3, 0.6, 0.6), v3(0.0, -0.6, 0.8), 2),
+            }
+        }
+        .Tinker => {
+            let p = if d.gait < 0.5 { seated(t, high) } else { stand(t, 1.0) }
+            let turn = sin(t * TAU * 3.0)
+            Pose { chest: v3(0.05 * w, 0.26, 0.0), head: v3(0.08 * w, 0.32, 0.06 * c), ..p.arms(
+                arm_so(0.10, far + 0.07, 0.40, v3(-0.5, -0.2, 0.8), v3(-0.3, -1.0, 0.0), 1),
+                arm_so(-0.10 + 0.02 * turn, far + 0.16 + 0.02 * c, 0.36, v3(0.4, -0.6, 0.6), v3(0.8, -0.3 * turn, -0.3), 1)) }
+        }
+        _ => {
+            let p = seated(t, high)
+            let o = p.hips.y
+            let m = d.side
+            let pull = 0.5 + 0.5 * c
+            let lift_ = max(-w, 0.0) * 0.18
+            let low = v3(0.36 * m, 0.98 + o + lift_, mix(0.05, 0.50, pull))
+            let top = v3(0.02 * m, 1.42 + o + lift_ * 0.5, mix(0.30, 0.42, pull))
+            let a = arm_so(low.x, low.y, low.z, V3 {}, V3 {}, 1)
+            let b = arm_so(top.x, top.y, top.z, V3 {}, V3 {}, 1)
+            Pose { chest: v3(0.25 * m * (0.5 - pull) + 0.2 * m, 0.12 + 0.1 * pull, 0.0), head: v3(-0.2 * m, 0.0, 0.0), foot_l: v3(0.12, 0.085, 0.62), foot_r: v3(-0.12, 0.085, 0.62),
+                left: if m > 0.0 { a } else { b }, right: if m > 0.0 { b } else { a }, ..p }
+        }
+    }
+}
+
+fn Kit.new_prop(mut k: Kit, d: Doing, t: f32, q: Bones) {
+    let r = grip_at(q, 1)
+    let l = grip_at(q, 0)
+    match d.act {
+        .Pick => {
+            k.basket(l, 0, d.dye)
+            if t > 0.40 && t < 0.85 { k.use(FRUIT, d.dye); k.orb(r.add(v3(0.0, 0.03, 0.03)), 0.055) }
+        }
+        .Tinker => {
+            let e = v3(0.3, -0.8, 0.5).norm()
+            k.use(ENAMEL, d.dye)
+            k.rod(r.go(e, -0.05), r.go(e, 0.05), 0.018, 8)
+            k.use(METAL, 0)
+            k.rod(r.go(e, 0.05), r.go(e, 0.16), 0.006, 4)
+        }
+        .Wade => {
+            let top = if d.side > 0.0 { r } else { l }
+            let low = if d.side > 0.0 { l } else { r }
+            let e = low.sub(top).norm()
+            k.use(TIMBER, HONEYWOOD)
+            k.rod(top.go(e, -0.05), low.go(e, 0.55), 0.018, 6)
+            let s = square(v3(0.0, 0.0, 1.0).cross(e), e)
+            k.use(ENAMEL, d.dye)
+            k.sheet(2, 5, { u, v => low.go(e, 0.45 + 0.5 * v).go(s, (u - 0.5) * 0.2 * sin(PI * (0.15 + 0.8 * v))) })
+        }
+        _ => {}
+    }
+}
+
+pub fn Stage.travel(mut s: Stage, who: u32, doing_: Doing, path: [V3], beats: u64, loops: u64, cels: u64, ways: u64, airy: bool) {
+    let n: u64 = 256
+    let run: Vec<f32> = [0.0]
+    for i in 0..n { run.push(run[i] + on_ring(path, f(i + 1) / f(n)).sub(on_ring(path, f(i) / f(n))).len()) }
+    let shots: Vec<Shot> = []
+    let track: Vec<Beat> = []
+    let j: u64 = 0
+    for i in 0..beats {
+        let goal = run[n] * f(i) / f(beats)
+        while j + 1 < n && run[j + 1] < goal { j += 1 }
+        let u = (f(j) + (goal - run[j]) / max(run[j + 1] - run[j], 0.00001)) / f(n)
+        let at = on_ring(path, u)
+        let way = on_ring(path, u + 0.004).sub(on_ring(path, u - 0.004))
+        let turn = std.f32.floor(std.f32.atan2(way.x, way.z) / TAU * f(ways) + 0.5) * TAU / f(ways)
+        let ph = std.f32.floor(fract(f(i) / f(beats) * f(loops)) * f(cels) + 0.001) / f(cels)
+        track.push(Beat { cel: plan(mut shots, Shot { who, doing: doing_, t: ph, turn }), at })
+    }
+    s.actors.push(Actor { shots, track, fixed: false, ppm: if airy { 150.0 } else { 120.0 }, airy })
+}
+
+pub fn Stage.carry_part(mut s: Stage, i: u32, path: [V3], beats: u64, loops: u64, cels: u64, ways: u64, airy: bool, ppm: f32) {
+    s.travel(i, Doing {}, path, beats, loops, cels, ways, airy)
+    let a = s.actors.len() - 1
+    s.actors[a].shots = [Shot { part: 3, ..q } for q in s.actors[a].shots]
+    s.actors[a].ppm = ppm
+}
+
+pub fn along_line(line: [V3], u: f32) -> V3 {
+    let long: f32 = 0.0
+    for i in 1..line.len() { long += line[i].sub(line[i - 1]).len() }
+    let goal = sat(u) * long
+    for i in 1..line.len() {
+        let l = line[i].sub(line[i - 1]).len()
+        if goal <= l || i + 1 == line.len() { return line[i - 1].lerp(line[i], sat(goal / max(l, 0.00001))) }
+        goal -= l
+    }
+    line[0]
+}
+
+pub fn Stage.shuttle(mut s: Stage, i: u32, line: [V3], beats: u64, wait: u64, loops: u64, cels: u64, ways: u64, airy: bool, ppm: f32) {
+    let marks: Vec<f32> = [0.0]
+    for j in 1..line.len() { marks.push(marks[j - 1] + line[j].sub(line[j - 1]).len()) }
+    let long = marks[marks.len() - 1]
+    let shots: Vec<Shot> = []
+    let track: Vec<Beat> = []
+    let all = (beats + wait) * 2
+    for b in 0..all {
+        let half = b % (beats + wait)
+        let go = if half < wait { 0.0 } else { f(half - wait) / f(beats) }
+        let e = go * go * (3.0 - 2.0 * go)
+        let u = if b < beats + wait { e } else { 1.0 - e }
+        let at = along(line, marks, u * long)
+        let way = along(line, marks, min(u * long + 0.6, long)).sub(along(line, marks, max(u * long - 0.6, 0.0)))
+        let turn = std.f32.floor(std.f32.atan2(way.x, way.z) / TAU * f(ways) + 0.5) * TAU / f(ways)
+        let ph = std.f32.floor(fract(f(b) / f(all) * f(loops)) * f(cels) + 0.001) / f(cels)
+        track.push(Beat { cel: plan(mut shots, Shot { who: i, part: 3, t: ph, turn }), at })
+    }
+    s.actors.push(Actor { shots, track, fixed: false, ppm, airy })
+}
+
+pub fn Stage.follow_ground(mut s: Stage, height: (f32, f32) -> f32) {
+    let i = s.actors.len() - 1
+    s.actors[i].track = [Beat { cel: b.cel, at: v3(b.at.x, height(b.at.x, b.at.z), b.at.z) } for b in s.actors[i].track]
+}
+
+pub fn Stage.nearer(mut s: Stage, by: f32) { let i = s.actors.len() - 1; s.actors[i].near = by }
+pub fn Stage.finely(mut s: Stage, ppm: f32) { let i = s.actors.len() - 1; s.actors[i].ppm = ppm }
+pub fn vgo(r: f32, t: f32) -> Leg { Leg { to: ground_at(r, t) } }
+pub fn vstop(r: f32, t: f32, turn: f32, d: Doing, times: u64) -> Leg { let g = ground_at(r, t); stop_for(g.x, g.z, turn, d, 12, 3, times) }
+pub fn toward(a: V3, b: V3) -> f32 { std.f32.atan2(b.x - a.x, b.z - a.z) }

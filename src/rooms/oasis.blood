@@ -1,0 +1,88 @@
+namespace city
+
+const OASIS_DROP: f32 = 0.4
+const OASIS_SUN: V3 = V3 { x: -0.30, y: 0.60, z: 0.74 }
+const OASIS_SUMMIT: f32 = 9.4
+const OASIS_UPPER: f32 = 5.9
+const OASIS_LOWER: f32 = 2.6
+const OASIS_SPRING: f32 = 4.1
+const OASIS_BASIN: f32 = 1.9
+const OASIS_TOWER_R: f32 = 1.0
+const OASIS_TOWER_T: f32 = -11.2
+const OASIS_TOWER_H: f32 = 6.6
+
+fn oasis_rocks() -> Vec<OasisRock> {
+    [
+        OasisRock { r: 1.2, t: -11.0, a: 4.3, b: 3.3, top: OASIS_SUMMIT, taper: 0.10, seed: 3 },
+        OasisRock { r: 6.0, t: -8.0, a: 3.9, b: 2.6, top: OASIS_UPPER, turn: 0.70, taper: 0.05, rough: 0.6, seed: 5 },
+        OasisRock { r: 9.8, t: -2.4, a: 4.6, b: 3.0, top: OASIS_LOWER, turn: 0.70, taper: 0.04, rough: 0.6, flare: 0.5, seed: 9 },
+        OasisRock { r: 0.2, t: -7.0, a: 2.9, b: 2.0, top: OASIS_SPRING, taper: 0.04, rough: 0.5, seed: 7 },
+        OasisRock { r: -0.6, t: -4.4, a: 2.8, b: 1.8, top: OASIS_BASIN, taper: 0.03, rough: 0.5, flare: 0.3, seed: 8 },
+        OasisRock { r: 4.4, t: -11.0, a: 1.8, b: 1.6, top: 7.6, seed: 12 },
+        OasisRock { r: 10.4, t: -5.4, a: 1.8, b: 1.2, top: 4.7, turn: 0.75, taper: 0.2, seed: 11 },
+        OasisRock { r: -14.2, t: 0.2, a: 0.8, b: 0.75, top: 4.4, taper: 0.5, flare: 0.6, seed: 14 },
+        OasisRock { r: -13.0, t: -1.4, a: 0.6, b: 0.55, top: 2.6, taper: 0.4, flare: 0.4, seed: 15 },
+        OasisRock { r: -6.5, t: -6.8, a: 2.8, b: 1.6, top: 2.6, turn: -0.62, taper: 0.06, rough: 0.6, flare: 0.5, seed: 21 },
+    ]
+}
+
+fn oasis_pool() -> Vec<V2> {
+    vloop([(-3.4, -3.2), (0.0, -3.6), (2.6, -2.8), (4.4, -1.0), (5.5, 0.8), (5.5, 2.7), (4.1, 4.1), (1.6, 4.6), (-1.4, 4.4), (-3.2, 3.1), (-3.8, 1.0), (-3.8, -1.2)], 6)
+}
+
+fn oasis_trail() -> Vec<V2> { vpath([(-4.4, 5.2), (-2.0, 5.7), (1.5, 5.9), (4.6, 5.4), (7.2, 4.6), (9.6, 3.2)], 6) }
+fn oasis_on(r: f32, t: f32) -> V3 { let g = ground_at(r, t); v3(g.x, oasis_ground(g.x, g.z), g.z) }
+
+pub fn oasis() -> Room {
+    let k = Kit.new(61)
+    let pool = oasis_pool()
+    let shore = shore_of(96, { x, z => depth_in_plan(pool, x, z) })
+    k.slice(Slice { deep: OASIS_DEEP, seed: OASIS_CUT_SEED, body: OASIS_CUT, soil: OASIS_BED1, lip: OASIS_CAPROCK, lip_dye: OASIS_SAND0, hang_: 0.5, blades: 99, roots: false, stone_dye: OASIS_BED2, stones: 0 })
+    k.oasis_strata()
+    k.oasis_buried()
+    k.terrain(120, { x, z => -(OASIS_DROP + 0.35) * step(-0.45, 0.35, shore.at(x, z)) }, { x, z =>
+        let s = shore.at(x, z)
+        if s > -0.8 - 0.6 * noise2(x * 0.6, z * 0.6, 5) && s < -0.25 { (OASIS_LAWN, 0) } else { (OASIS_DUNE, 0) }
+    })
+    for d in oasis_dunes() { k.oasis_dune(d) }
+    k.use(WATER, 0)
+    k.floor(outset(pool, 0.7), -OASIS_DROP)
+    k.oasis_ripples(shore)
+
+    for q in oasis_rocks() { k.oasis_rock(q) }
+    k.oasis_arch(vat(-1.6, 0.0, -11.6), vat(-11.2, 0.0, -4.0), 12.2, 1.2, 4)
+
+    let heart = k.oasis_tower(vat(OASIS_TOWER_R, OASIS_SUMMIT, OASIS_TOWER_T), OASIS_TOWER_H)
+    k.moving(OASIS_M_HALO, shift(heart.x, heart.y, heart.z), 2.1, 0.0, 0, 0, 16, 1, 70.0)
+    k.stands_on(OASIS_SUMMIT)
+
+    k.oasis_waters(shore)
+    k.oasis_village()
+    k.oasis_bazaar(heart)
+    k.oasis_wilds(shore)
+
+    let paints = oasis_paints()
+    let looks = oasis_looks(mut paints)
+    let day = Daylight { sun: OASIS_SUN.norm(), sunlight: v3(2.9, 2.6, 2.25), skylight: v3(0.605, 0.53, 0.595), lamps: k.lamps.clone() }
+    let tint = Tint { shade: v3(0.26, 0.34, 0.24), deep: v3(0.34, 0.44, 0.32), sun: v3(0.0, 0.03, 0.10), rich: 1.18, shallow: v3(0.50, 0.94, 0.82), halo: 0.3 }
+    Room { kit: k, looks, paints, day, hand: Hand { cross: hard(P_UMBER) }, tint, left: 19.0, right: 19.0, top: 28.0, bottom: 14.0 }
+}
+
+fn Kit.oasis_ripples(mut k: Kit, shore: Shore) {
+    for i in 0..150 {
+        let x = k.dice.span(-11.5, 11.5)
+        let z = k.dice.span(-11.5, 11.5)
+        if shore.at(x, z) > -1.8 || noise2(x * 0.35, z * 0.35, 31) < -0.1 { continue }
+        let c = v3(x, 0.0, z)
+        let way = RIGHT.go(TOWARD, 0.25).norm()
+        let across = v3(-way.z, 0.0, way.x)
+        for j in 0..3 {
+            let o = c.go(across, f(j) * 0.28)
+            let l = k.dice.span(0.6, 1.3)
+            let line = [oasis_lift(o.go(way, (f(m) / 4.0 - 0.5) * l).go(across, 0.08 * sin(f(m) * 1.4 + f(i))), 0.03) for m in 0..5]
+            k.faint_mark(line, 2.2, if j == 1 { hard(P_CREAM) } else { P_OCHRE }, 0.7)
+        }
+    }
+}
+
+fn oasis_lift(p: V3, by: f32) -> V3 { v3(p.x, oasis_ground(p.x, p.z) + by, p.z) }

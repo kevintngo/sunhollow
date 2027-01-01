@@ -1,0 +1,225 @@
+namespace city
+
+fn gorge_coat(n: u32, coat: u32, scarf: u32) -> (Body, Wear) {
+    let (b, w) = jacketed(n, coat, GORGE_CREAM, nth([CHARCOAL, GORGE_BARK, DENIM, KHAKI], n.to_u64()))
+    let h = hash(n * 31)
+    let hat: Hat = match h % 5 { 0 => .Beret, 1 => .Cap, 2 => .Wide, _ => .No }
+    (b, Wear { collar: 4, band: scarf, arms: 0, boots: h % 2 == 0, shoes: WALNUT, hat, hat_dye: if h % 3 == 0 { scarf } else { nth([GORGE_AUBERGINE, GORGE_BARK, GORGE_INDIGO], n.to_u64()) }, ..w })
+}
+
+fn gorge_knit(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let (b, w) = casual(n, top, legs)
+    (b, Wear { arms: if n % 2 == 0 { 0 } else { 1 }, shorts: false, boots: true, shoes: WALNUT, vest: if n % 3 == 0 { GORGE_RUSSET } else { 0 }, ..w })
+}
+
+fn gorge_child(n: u32, top: u32, scarf: u32) -> (Body, Wear) {
+    let (b, w) = kid(n, top, nth([DENIM, GORGE_BARK, GORGE_INDIGO], n.to_u64()))
+    (b, Wear { garb: .Shirt, main: top, under: top, legs: nth([DENIM, GORGE_BARK, GORGE_INDIGO], n.to_u64()), hose: 0, arms: 0, shorts: false, collar: 4, band: scarf, boots: true, shoes: if n % 2 == 0 { GORGE_GOLD } else { GORGE_VERMILION },
+        hat: if n % 3 == 0 { .Beret } else { .No }, hat_dye: scarf, ..w })
+}
+
+fn gorge_hand(n: u32, top: u32, bib: u32) -> (Body, Wear) {
+    let (b, w) = grower(n, top, bib)
+    (b, Wear { arms: 1, boots: true, shoes: WALNUT, hat: if n % 2 == 0 { .Cap } else { .No }, hat_dye: nth([GORGE_RUSSET, GORGE_GOLD, GORGE_CRIMSON], n.to_u64()), ..w })
+}
+
+const GORGE_P_RAKE: u32 = 0
+const GORGE_P_TOSS: u32 = 1
+const GORGE_P_PRESS: u32 = 2
+const GORGE_P_BOB: u32 = 3
+const GORGE_P_SORT: u32 = 4
+const GORGE_P_SORT2: u32 = 5
+const GORGE_P_KITE: u32 = 6
+const GORGE_P_STAG: u32 = 7
+const GORGE_P_DOE: u32 = 8
+const GORGE_P_FAWN: u32 = 9
+const GORGE_P_GOOSE: u32 = 10
+const GORGE_C_FLYER: u32 = 0
+const GORGE_C_RACER: u32 = 4
+const GORGE_C_GOOSE: u32 = 6
+
+fn gorge_facing(p: V3, to: V3) -> Xf { spot(p.x, p.y, p.z, toward(p, to)) }
+
+fn gorge_part_at(i: u32) -> Xf {
+    let heap_ = gorge_heap_at()
+    let belt = GORGE_BELT
+    match i {
+        GORGE_P_RAKE => gorge_facing(heap_.add(ground_at(-1.7, 0.8)), heap_)
+        GORGE_P_TOSS => { let p = heap_.add(ground_at(1.2, 1.1)); spot(p.x, 0.0, p.z, TO_US - 0.3) }
+        GORGE_P_PRESS => gorge_mill_at().then(spot(GORGE_PRESS.x - 0.25, GORGE_MILL_FLOOR, GORGE_PRESS.z + 1.0, PI - 0.245))
+        GORGE_P_BOB => gorge_facing(gorge_tub_at().add(ground_at(0.95, -0.5)), gorge_tub_at())
+        GORGE_P_SORT => gorge_shed_at().then(shift(belt.x - 0.5, GORGE_SHED_FLOOR, belt.z - 0.75))
+        GORGE_P_SORT2 => gorge_shed_at().then(shift(belt.x + 0.55, GORGE_SHED_FLOOR, belt.z - 0.75))
+        GORGE_P_KITE => gorge_facing(gorge_kiter_at(), gorge_kite_at())
+        GORGE_P_STAG => vspot(-7.6, 0.0, 2.8, 1.2)
+        GORGE_P_DOE => vspot(0.9, GORGE_HIGH, -10.0, -1.2)
+        GORGE_P_FAWN => vspot(-6.6, GORGE_HIGH, -6.6, 0.6)
+        _ => vspot(-5.3, 0.0, 10.4, 0.9)
+    }
+}
+
+fn gorge_folk() -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(400)
+    let _ = s.dress(gorge_knit(3, GORGE_JADE, GORGE_BARK))
+    let _ = s.dress(gorge_child(6, CERULEAN, GORGE_GOLD))
+    let _ = s.dress(aproned(gorge_knit(8, GORGE_CREAM, DENIM), GORGE_INDIGO))
+    let _ = s.dress(gorge_child(39, GORGE_COBALT, GORGE_CREAM))
+    let _ = s.dress(aproned(gorge_knit(44, GORGE_PLUM, DENIM), GORGE_CREAM))
+    let _ = s.dress(gorge_hand(46, GORGE_CREAM, GORGE_COBALT))
+    let _ = s.dress(gorge_child(50, GORGE_COBALT, GORGE_CREAM))
+    let _ = s.dress(gorge_child(52, GORGE_JADE, GORGE_GOLD))
+    let _ = s.dress(gorge_child(53, GORGE_ASTER, GORGE_CREAM))
+    s.part(GORGE_P_RAKE, gorge_part_at(GORGE_P_RAKE).o, 12, 2, 140.0)
+    s.part(GORGE_P_TOSS, gorge_part_at(GORGE_P_TOSS).o, 16, 2, 120.0)
+    s.part(GORGE_P_PRESS, gorge_part_at(GORGE_P_PRESS).o, 12, 2, 140.0)
+    s.part(GORGE_P_BOB, gorge_part_at(GORGE_P_BOB).o, 16, 3, 140.0)
+    s.part(GORGE_P_SORT, gorge_part_at(GORGE_P_SORT).o, 12, 2, 130.0)
+    s.part(GORGE_P_SORT2, gorge_part_at(GORGE_P_SORT2).o, 12, 2, 130.0)
+    s.late(11)
+    s.part(GORGE_P_KITE, gorge_part_at(GORGE_P_KITE).o, 8, 3, 130.0)
+    for i in [GORGE_P_STAG, GORGE_P_DOE, GORGE_P_FAWN] { s.part(i, gorge_part_at(i).o, 16, 4, 120.0); s.late((i * 23).to_u64()) }
+    s.part(GORGE_P_GOOSE, gorge_part_at(GORGE_P_GOOSE).o, 12, 3, 130.0)
+
+    gorge_mill_folk(mut s)
+    gorge_valley_folk(mut s)
+    gorge_game_folk(mut s)
+    gorge_height_folk(mut s)
+    s
+}
+
+fn gorge_mill_folk(mut s: Stage) needs { std.tasks.Tasks } {
+    let m = gorge_mill_at()
+    let turn = m.turn()
+    let fl = GORGE_MILL_FLOOR
+    let bd = GORGE_BOARD
+    s.here(aproned(gorge_knit(11, GORGE_PLUM, KHAKI), GORGE_CREAM), m.point(v3(bd.x - 0.6, fl, bd.z - 0.8)), turn, Doing { act: .Knead, far: 0.76 })
+    s.here(gorge_hand(14, GORGE_JADE, GORGE_INDIGO), m.point(v3(5.7, GORGE_LOFT, -3.3)), turn + 0.3, holding(.Sell, .Fruit, GORGE_CRIMSON))
+    s.here(gorge_hand(15, GORGE_CREAM, GORGE_RUSSET), m.point(v3(7.2, fl, 0.9)), turn + PI * 0.5, Doing { act: .Hammer, far: 0.85 })
+    let tree = gorge_orchard_at()
+    let pk = ground_at(5.1, 9.5)
+    s.here(hatted(gorge_knit(18, DENIM, KHAKI), .Cap, GORGE_RUSSET, 0), pk, toward(pk, tree), Doing { act: .Pick, far: 1.9, dye: GORGE_CRIMSON })
+    s.here(gorge_child(19, GORGE_PLUM, GORGE_AMBER), ground_at(7.9, 5.3), TO_US - 0.8, Doing { act: .Plant, dye: GORGE_AMBER })
+    let ld = ground_at(3.5, 6.9)
+    s.here(gorge_hand(20, GORGE_GOLD, DENIM), ld, toward(ld, ground_at(4.3, 5.6)) - 0.9, holding(.Chat, .Crate, GORGE_CRIMSON))
+}
+
+fn gorge_valley_folk(mut s: Stage) needs { std.tasks.Tasks } {
+    let a = gorge_bridge_a()
+    let b = gorge_bridge_b()
+    let carrier = s.dress(gorge_coat(21, GORGE_JADE, GORGE_CREAM))
+    let along_ = b.sub(a).norm()
+    let side = v3(-along_.z, 0.0, along_.x)
+    let a1 = a.go(side, 0.25)
+    let mid = a.lerp(b, 0.5).go(side, 0.3)
+    let b1 = b.go(side, 0.25)
+    s.tour(carrier, 0.0, holding(.Stroll, .Crate, GORGE_CRIMSON), [
+        go_to(a1.x, a1.z), go_to(mid.x, mid.z), go_to(b1.x, b1.z), vgo(3.6, 8.2), vstop(5.0, 7.0, TO_US + 2.4, holding(.Stand, .Crate, GORGE_CRIMSON), 1),
+        vgo(3.6, 8.2), go_to(b1.x, b1.z), go_to(mid.x, mid.z), go_to(a1.x, a1.z), vgo(-5.4, 7.0), vstop(-5.9, 5.6, TO_US, holding(.Stand, .Crate, GORGE_CRIMSON), 1), vgo(-5.4, 7.0)])
+    s.follow_ground({ x, z => gorge_on_bridge(a, b, GORGE_RISE, x, z) })
+    let st = a.lerp(b, 0.62).go(side, -0.45)
+    s.here(gorge_coat(22, GORGE_INDIGO, GORGE_GOLD), v3(st.x, gorge_on_bridge(a, b, GORGE_RISE, st.x, st.z), st.z), TO_US - 0.6, doing(.Wave))
+
+    let old = s.dress(scarfed(elder(24, GORGE_PLUM, GORGE_CREAM, CHARCOAL), GORGE_GOLD))
+    s.tour(old, 0.0, Doing { act: .Stroll, gait: 0.8, hold: .Cane }, [vgo(-5.6, 3.4), vgo(-4.4, 1.4), vstop(-3.2, -0.6, TO_US + PI + 0.3, doing(.Point), 1), vgo(-4.4, 1.4), vstop(-5.9, 4.4, TO_US, doing(.Chat), 1)])
+    let young = s.dress(gorge_child(25, GORGE_CREAM, CERULEAN))
+    s.beside(young, -0.6, holding(.Stroll, .Pinwheel, GORGE_VERMILION), holding(.Wave, .Pinwheel, GORGE_VERMILION))
+
+    let pc = gorge_picnic_at()
+    let pt = pc.turn()
+    s.here(gorge_knit(27, GORGE_INDIGO, KHAKI), pc.point(v3(0.2, 0.05, -0.9)), pt - 0.2, sitting(.Talk, 0.05))
+    s.here(gorge_child(29, GORGE_JADE, GORGE_VERMILION), pc.point(v3(-1.25, 0.05, 0.2)), pt + 1.4, sitting(.Cheer, 0.05))
+    s.here(gorge_knit(30, GORGE_ASTER, CHARCOAL), pc.point(v3(1.35, 0.05, 0.1)), pt - 1.3, Doing { act: .Lute, high: 0.25, far: 1.0 })
+    s.animal(.Dog, GORGE_CREAM, pc.point(v3(0.6, 0.0, 1.6)), pt + 2.0)
+
+    let sl = gorge_stall_at()
+    s.here_in(aproned(gorge_knit(32, GORGE_CREAM, DENIM), GORGE_CRIMSON), sl, 0.1, 0.25, 0.0, holding(.Sell, .Fruit, GORGE_CRIMSON))
+    s.here_in(gorge_coat(33, GORGE_COBALT, GORGE_GOLD), sl, -1.5, 1.9, PI - 1.0, holding(.Chat, .Basket, GORGE_PIPPIN))
+
+    let dancer = s.dress(gorge_child(34, GORGE_GOLD, GORGE_INDIGO))
+    s.pirouette(dancer, gorge_heap_at().add(ground_at(-0.5, 1.8)), TO_US, 1)
+
+    s.here(hatted(gorge_knit(36, GORGE_CREAM, GORGE_INDIGO), .Beret, GORGE_CRIMSON, 0), ground_at(0.5, 1.2), TO_US + PI + 0.2, holding(.Paint, .Easel, GORGE_VERMILION))
+
+    s.here(hatted(gorge_knit(42, GORGE_OLIVE, DENIM), .Wide, GORGE_BARK, GORGE_VERMILION), ground_at(-4.2, 9.6), TO_US + 1.5, Doing { act: .Fish, far: 0.5 })
+    let walk = ring_path(ground_at(-11.3, 3.9), 0.6, 0.6, false)
+    for i in 0..2 { s.carry_part(GORGE_C_GOOSE, walk, 240, 20, 6, 8, true, 110.0); s.late(i * 40) }
+
+    let pond = vat(0.4, -GORGE_DROP, -2.4)
+    for i in 0..3 { s.glide(Doing { act: .Duck, dye: if i == 0 { WHITE } else { OCHRE }, side: if i == 0 { -1.0 } else { 1.0 } }, ring_path(pond.add(v3(0.25 * f(i), 0.0, 0.1 * f(i))), 0.7, 0.7, false), 240, 12, 4); s.late(i * 70) }
+    for i in 0..3 { s.glide(Doing { act: .Koi, dye: nth([ORANGE, GORGE_VERMILION, GORGE_GOLD], i) }, ring_path(vat(-1.9, -GORGE_DROP + 0.01, 10.6), 0.6, 0.8, i == 1), 200, 10, 4); s.late(i * 60) }
+}
+
+fn gorge_race_at(lane: f32, hops: f32, u: f32) -> V3 {
+    let a = gorge_race_a().go(gorge_race_side(), lane)
+    let b = gorge_race_b().go(gorge_race_side(), lane)
+    let w = if u < 0.5 { u * 2.0 } else { 2.0 - u * 2.0 }
+    let q = sat((w - 0.04) / 0.92) * hops
+    let n = min(std.f32.floor(q), hops - 1.0)
+    let h = q - n
+    a.lerp(b, (n + gently(h)) / hops).add(v3(0.0, 0.28 * sin(h * PI), 0.0))
+}
+
+fn gorge_game_folk(mut s: Stage) needs { std.tasks.Tasks } {
+    let a = gorge_race_a()
+    let b = gorge_race_b()
+    let side = gorge_race_side()
+    for i in 0..2 {
+        let lane: f32 = if i == 0 { -0.5 } else { 0.5 }
+        let hops: f32 = if i == 0 { 8.0 } else { 9.0 }
+        let beats = 192 + i * 24
+        s.drift_by(GORGE_C_RACER + i.to_u32(), beats, 12, toward(a, b), false, 120.0, { u => gorge_race_at(lane, hops, u) }, { u =>
+            let w = if u < 0.5 { u * 2.0 } else { 2.0 - u * 2.0 }
+            let ph = fract(sat((w - 0.04) / 0.92) * hops) * 0.5
+            if u < 0.5 { ph } else { 0.5 + ph }
+        })
+    }
+    let c = a.lerp(b, 0.85).go(side, 1.6)
+    s.here(gorge_coat(38, GORGE_JADE, GORGE_AMBER), c, toward(c, a.lerp(b, 0.6)) - 0.3, doing(.Clap))
+}
+
+fn gorge_height_folk(mut s: Stage) needs { std.tasks.Tasks } {
+    let sh = gorge_shed_at()
+    s.here_in(gorge_hand(47, GORGE_JADE, GORGE_RUSSET), sh.then(shift(0.0, GORGE_SHED_FLOOR, 0.0)), 1.5, -0.2, 0.6, holding(.Chat, .Crate, GORGE_GOLD))
+
+    let lk = gorge_lookout_at()
+    s.here(with_pack(gorge_coat(49, GORGE_GOLD, GORGE_INDIGO), GORGE_JADE), lk.point(v3(-0.5, 0.12, 0.8)), lk.turn() - 0.3, doing(.Wave))
+
+    for i in 0..4 {
+        let o = aloft(13.6 - 1.3 * f(i), 15.6 + 1.0 * f(i % 2) + 0.6 * f(i), -8.0).go(EYE, -14.0)
+        let path = [o.go(RIGHT, cos(f(j) * 1.2566) * 2.8).go(UP, sin(f(j) * 1.2566) * 1.2).go(EYE, sin(f(j) * 1.2566) * 3.0) for j in 0..5]
+        s.carry_part(GORGE_C_FLYER, path, 192, 16, 8, 12, true, 80.0)
+        s.late(i * 5)
+    }
+    s.blown(1, 3, -9.0, 12.0, 6.0, 6.0, 14.0, 10.0, 36, 71)
+    s.blown(1, 3, -12.0, 4.0, 4.0, 3.0, 12.0, 6.0, 16, 72)
+}
+
+fn gorge_move(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    let _ = k.put(gorge_part_at(id))
+    match id {
+        GORGE_P_RAKE => k.gorge_rake(stage.folk[0], t)
+        GORGE_P_TOSS => k.gorge_toss(stage.folk[1], t)
+        GORGE_P_PRESS => k.gorge_pressing(stage.folk[2], t, 1.03, 1.45)
+        GORGE_P_BOB => k.gorge_bobbing(stage.folk[3], t)
+        GORGE_P_SORT => k.gorge_sorting(stage.folk[4], t, GORGE_BELT.y - GORGE_SHED_FLOOR, GORGE_PIPPIN)
+        GORGE_P_SORT2 => k.gorge_sorting(stage.folk[5], t, GORGE_BELT.y - GORGE_SHED_FLOOR, GORGE_CRIMSON)
+        GORGE_P_KITE => k.gorge_kiter(stage.folk[6], t, gorge_kite_tie())
+        GORGE_P_STAG => k.gorge_deer(t, true, 1.15)
+        GORGE_P_DOE => k.gorge_deer(t, false, 1.0)
+        GORGE_P_FAWN => k.gorge_deer(t, false, 0.7)
+        _ => k.gorge_goose(t, false)
+    }
+}
+
+fn gorge_carried(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    if id == GORGE_C_FLYER { k.gorge_flyer(t) }
+    else if id == GORGE_C_GOOSE { k.gorge_goose(t, true) }
+    else if id >= GORGE_C_RACER {
+        let n = id - GORGE_C_RACER
+        if t >= 0.5 { let _ = k.put(turn_y(PI)) }
+        k.gorge_sack_racer(stage.folk[7 + n.to_u64()], fract(t * 2.0), if n == 0 { GORGE_VERMILION } else { GORGE_COBALT })
+    }
+    else { k.blown_leaf(t, nth([GORGE_VERMILION, GORGE_GOLD, GORGE_EMBER], i), 0.30) }
+}

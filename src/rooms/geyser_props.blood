@@ -1,0 +1,106 @@
+namespace city
+
+fn geyser_needles() -> Vec<u32> { [GEYSER_MOSS, GEYSER_MOSS2, GEYSER_FERN, GEYSER_FERN, GEYSER_PINE] }
+fn geyser_fire_leaves() -> Vec<u32> { [GEYSER_AMBER, GEYSER_COPPER, GEYSER_RUST, GEYSER_RUST, GEYSER_BRONZE, GEYSER_UMBER] }
+
+fn Kit.geyser_fern(mut k: Kit, p: V3, s: f32) {
+    let cols = geyser_needles()
+    k.use(GEYSER_LEAFY, 0)
+    for i in 0..8 {
+        let o = heading(f(i) * 0.785 + k.dice.sway(0.3))
+        let side = v3(-o.z, 0.0, o.x)
+        let l = s * k.dice.span(0.7, 1.1)
+        for j in 1..8 {
+            let u = f(j) / 8.0
+            let c = p.go(o, l * u).add(v3(0.0, l * (1.3 * u - 1.1 * u * u), 0.0))
+            for m in [1.0f32, -1.0] {
+                k.dye = cols[umin(((1.0 - u) * 3.0 + k.dice.roll() * 2.0).to_u64(), 4)]
+                let d = side.mul(m).go(o, 0.6).go(UPWARD, -0.1).norm()
+                k.leaf(c, d, UPWARD, l * 0.32 * sin(u * PI * 0.9 + 0.2), l * 0.12)
+            }
+        }
+    }
+}
+
+fn Kit.geyser_moss(mut k: Kit, p: V3, r: f32, kind: u64) {
+    let cols: Vec<u32> = match kind {
+        0 => [GEYSER_LICHEN, GEYSER_MOSS, GEYSER_MOSS, GEYSER_MOSS2, GEYSER_FERN]
+        1 => [GEYSER_LICHEN, GEYSER_MOSS2, GEYSER_FERN, GEYSER_FERN, GEYSER_PINE]
+        _ => [GEYSER_APRICOT, GEYSER_AMBER, GEYSER_COPPER, GEYSER_RUST, GEYSER_BRONZE]
+    }
+    k.clump(p.add(v3(0.0, r * 0.15, 0.0)), r, 0.55, clamp(r * 0.35, 0.1, 0.2), cols)
+}
+
+fn Kit.geyser_crystals(mut k: Kit, p: V3, s: f32, dye: u32) {
+    k.use(GEYSER_CRYSTAL, dye)
+    for i in 0..7 {
+        let o = heading(f(i) * 2.4)
+        let h = s * (if i == 0 { 1.0 } else { k.dice.span(0.35, 0.75) })
+        let r = h * 0.2
+        let foot = p.go(o, if i == 0 { 0.0 } else { s * 0.22 })
+        let tip = foot.add(v3(0.0, h, 0.0)).go(o, if i == 0 { 0.05 } else { h * 0.5 })
+        let b = k.put(along_y(foot.add(v3(0.0, -0.1, 0.0)), tip))
+        k.lathe([v2(r, 0.0), v2(r, h * 0.75), v2(0.0, h + 0.1)], 6)
+        k.at = b
+    }
+}
+
+fn Kit.geyser_boulder(mut k: Kit, p: V3, r: f32) {
+    k.use(GEYSER_ROCK, if k.dice.roll() < 0.4 { GEYSER_BASALT2 } else { 0 })
+    k.lump(p.add(v3(0.0, r * 0.3, 0.0)), v3(r * 1.2, r * 0.8, r), 0.25, k.dice.seed(), 10)
+}
+
+fn Kit.geyser_mudpot(mut k: Kit, c: V3, r: f32, one: u32, two: u32, seed: u32) {
+    k.use(GEYSER_MUDS, one)
+    k.floor(blob(c.x, c.z, r, r, 0.12, seed), c.y + 0.12)
+    k.use(GEYSER_MUDS, GEYSER_CLAY)
+    let ring = blob(c.x, c.z, r, r, 0.12, seed)
+    k.sheet(60, 6, { u, v =>
+        let i = umin((u * 40.0).to_u64(), 39)
+        let q = ring[i].lerp(ring[(i + 1) % 40], u * 40.0 - f(i)).sub(v2(c.x, c.z))
+        let g = u * TAU
+        let lump = noise2(cos(g) * 2.2, sin(g) * 2.2, seed + 3)
+        let s = 1.0 + mix(-0.08, (0.42 + 0.25 * lump) / r + 0.05, v)
+        let y = 0.08 + 0.24 * sin(v * PI) * (0.85 + 0.6 * lump) - 0.1 * v
+        v3(c.x + q.x * s, c.y + y, c.z + q.y * s)
+    })
+    let d = dice(seed + 40)
+    for i in 0..9 {
+        let o = heading(f(i) * 0.7 + d.sway(0.3))
+        let q = d.span(0.07, 0.15)
+        k.use(GEYSER_MUDS, if i % 3 == 0 { GEYSER_MUD2 } else { GEYSER_MUD })
+        let out = d.span(0.1, 0.4)
+        k.ball(c.go(o, r + out).add(v3(0.0, max(0.26 - out * 0.6, 0.03), 0.0)), v3(q * 1.3, q * 0.7, q), 8)
+    }
+    for i in 0..3 {
+        let o = c.go(heading(f(i) * 2.1 + 1.0), r * 0.45).add(v3(0.0, 0.13, 0.0))
+        k.faint_mark([o.add(heading(f(j) * 0.5).mul(0.3 + 0.1 * f(i))) for j in 0..10], 2.0, 12, 0.5)
+    }
+    k.moving(GEYSER_M_MUD, shift(c.x, c.y + 0.12, c.z), r, 0.0, two, GEYSER_MUD2, 16, 2, 80.0)
+}
+
+fn Kit.geyser_fumarole(mut k: Kit, c: V3, s: f32) {
+    k.use(GEYSER_CRYSTAL, GEYSER_OCHRE)
+    k.turned(c.x, c.y - 0.05, c.z, [v2(0.9 * s, 0.0), v2(0.5 * s, 0.25 * s), v2(0.25 * s, 0.5 * s), v2(0.15 * s, 0.4 * s)], 16)
+    k.use(GEYSER_FLAT, GEYSER_CRUST)
+    k.floor(ring2(c.x, c.z, 0.2 * s, 12), c.y + 0.38 * s)
+    for i in 0..3 { k.geyser_crystals(c.go(heading(f(i) * 2.1 + 0.5), 0.6 * s), 0.45 * s, GEYSER_SULFUR) }
+    k.moving(GEYSER_M_SPURT, shift(c.x, c.y + 0.4 * s, c.z), 0.45 * s, 2.6 * s, 0, 0, 16, 2, 60.0)
+}
+
+fn Kit.geyser_crack(mut k: Kit, a: V2, b: V2, w: f32, seed: u32) {
+    let line = [plan_at(q.x, q.y) for q in geyser_wander(a, b, 0.5, seed)]
+    let back = k.put(Xf { x: v3(1.0, 0.0, 0.0), y: v3(0.0, 0.0, 1.0), z: v3(0.0, 1.0, 0.0) })
+    k.geyser_vein(line, w * 3.0, w * 1.0, 0.045, GEYSER_SCORCHED, 0.15, 1.0, seed)
+    k.geyser_vein(line, w, w * 0.2, 0.06, GEYSER_MAGMA, 0.1, 0.85, seed)
+    k.at = back
+}
+
+fn Kit.geyser_bench(mut k: Kit, m: Xf, long: f32) {
+    let b = k.put(m)
+    k.use(GEYSER_DECK, 0)
+    k.box(-long * 0.5, 0.38, -0.22, long * 0.5, 0.45, 0.22)
+    k.use(GEYSER_TIMBER, 0)
+    for s in [-1.0f32, 1.0] { k.block(s * (long * 0.5 - 0.15), 0.0, 0.0, 0.1, 0.38, 0.38) }
+    k.at = b
+}

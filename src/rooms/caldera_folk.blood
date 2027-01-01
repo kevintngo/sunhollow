@@ -1,0 +1,157 @@
+namespace city
+
+fn caldera_shirt(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let (b, w) = casual(n, top, legs)
+    (b, Wear { arms: if n % 2 == 0 { 1 } else { 4 }, shorts: n % 3 == 0, shoes: CALDERA_WOOD, band: 0, ..w })
+}
+
+fn caldera_dress(n: u32, c: u32, band: u32) -> (Body, Wear) {
+    let (b, w) = sundress(n, c, band)
+    (b, Wear { arms: if n % 2 == 0 { 5 } else { 4 }, shoes: CALDERA_WOOD, ..w })
+}
+
+fn caldera_vested(n: u32, vest: u32, sash: u32) -> (Body, Wear) {
+    let b = grown_body(n, false)
+    (b, Wear { under: CALDERA_WHITE, main: CALDERA_WHITE, legs: CALDERA_NAVY, vest, band: sash, arms: 0, shoes: CHARCOAL, ..base_wear(n, false) })
+}
+
+fn caldera_skirt(n: u32, c: u32, band: u32) -> (Body, Wear) {
+    let (b, w) = sundress(n, c, band)
+    (b, Wear { long: 4.2, flare: 0.3, arms: 3, under: CALDERA_WHITE, vest: CALDERA_NAVY, shoes: CALDERA_RED, ..w })
+}
+
+fn caldera_old(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let (b, w) = elder(n, top, top, legs)
+    (b, Wear { garb: .Shirt, main: top, under: top, arms: 1, band: 0, vest: if n % 2 == 0 { CALDERA_NAVY } else { 0 }, ..w })
+}
+
+fn caldera_bather(n: u32, c: u32) -> (Body, Wear) {
+    let (b, w) = casual(n, c, c)
+    if b.woman { return (b, Wear { arms: 5, shorts: true, shoes: w.skin, band: 0, style: .Bun, ..w }) }
+    (b, Wear { arms: 5, shorts: true, shoes: w.skin, band: 0, under: w.skin, main: w.skin, ..w })
+}
+
+fn caldera_child(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let (b, w) = kid(n, top, legs)
+    (b, Wear { arms: 4, shorts: true, ..w })
+}
+
+const CALDERA_F_BOULES: u32 = 0
+const CALDERA_F_DIVE: u32 = 1
+const CALDERA_F_BATS: u32 = 2
+const CALDERA_F_FLOAT: u32 = 3
+const CALDERA_F_BOUZOUKI: u32 = 4
+const CALDERA_F_KITE: u32 = 5
+const CALDERA_F_SUN: u32 = 6
+
+fn caldera_part_at(i: u32) -> Xf {
+    match i {
+        CALDERA_F_BOULES => caldera_court_at()
+        CALDERA_F_DIVE => caldera_dive_at()
+        CALDERA_F_BATS => vspot(0.0, CALDERA_DECK, 7.75, 0.0)
+        CALDERA_F_BOUZOUKI => { let m = caldera_band()[0]; spot(m.x, m.y, m.z, toward(m, caldera_dance_at())) }
+        CALDERA_F_KITE => { let m = caldera_kiter_at(); spot(m.x, m.y, m.z, toward(m, caldera_kite_at())) }
+        CALDERA_F_SUN => caldera_loungers()[0]
+        _ => vspot(5.45, 0.0, 8.1, -0.4)
+    }
+}
+
+fn caldera_move(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    let _ = k.put(caldera_part_at(id))
+    match id {
+        CALDERA_F_BOULES => k.caldera_boules(stage.folk[CALDERA_P_BOULES.to_u64()], t)
+        CALDERA_F_DIVE => k.caldera_diver(stage.folk[CALDERA_P_DIVE.to_u64()], t)
+        CALDERA_F_BATS => k.caldera_bats(stage.folk[CALDERA_P_BALL.to_u64()], stage.folk[(CALDERA_P_BALL + 1).to_u64()], 3.4, t)
+        CALDERA_F_BOUZOUKI => k.caldera_bouzouki(stage.folk[CALDERA_P_BOUZOUKI.to_u64()], t)
+        CALDERA_F_KITE => k.caldera_kiter(stage.folk[CALDERA_P_KITE.to_u64()], t)
+        CALDERA_F_SUN => k.caldera_sunbathe(stage.folk[CALDERA_P_SUN.to_u64()], t, true)
+        _ => k.caldera_floater(stage.folk[CALDERA_P_FLOAT.to_u64()], t)
+    }
+}
+
+fn caldera_folk() -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(700)
+    let _ = s.dress(straw_hat(caldera_dress(5, CALDERA_AZURE, CALDERA_WHITE), CALDERA_COBALT))
+    let _ = s.dress(caldera_vested(7, CALDERA_NAVY, CALDERA_RED))
+    let _ = s.dress(caldera_skirt(8, CALDERA_RED, CALDERA_GOLD))
+    let _ = s.dress(caldera_skirt(9, CALDERA_COBALT, CALDERA_WHITE))
+    let _ = s.dress(caldera_bather(11, CALDERA_RED))
+    let _ = s.dress(caldera_bather(12, CALDERA_LEMON))
+    let _ = s.dress(caldera_bather(16, CALDERA_RED))
+    let _ = s.dress(caldera_bather(13, CALDERA_ORANGE))
+    let _ = s.dress(straw_hat(caldera_old(15, CALDERA_AZURE, CALDERA_DONKEY2), CALDERA_RED))
+    let _ = s.dress(caldera_vested(20, CALDERA_RED, CALDERA_NAVY))
+    let _ = s.dress(caldera_child(25, CALDERA_RED, CALDERA_WHITE))
+    let _ = s.dress(hatted(caldera_old(60, CALDERA_WHITE, CALDERA_NAVY), .Cap, CALDERA_COBALT, 0))
+    let _ = s.dress(straw_hat(caldera_bather(61, CALDERA_TEAL), CALDERA_RED))
+    let _ = s.dress(caldera_bather(63, CALDERA_COBALT))
+    let _ = s.dress(caldera_bather(64, CALDERA_ORANGE))
+    let _ = s.dress(aproned(caldera_shirt(65, CALDERA_WHITE, CALDERA_NAVY), CALDERA_LEAF3))
+    let _ = s.dress(caldera_bather(66, CALDERA_NAVY))
+
+    caldera_traffic(mut s)
+    s.part(CALDERA_F_BOULES, caldera_part_at(CALDERA_F_BOULES).o, 24, 2, 100.0)
+    s.part(CALDERA_F_DIVE, caldera_part_at(CALDERA_F_DIVE).o.add(v3(0.0, -CALDERA_DIVE_HIGH, 0.0)), 36, 2, 80.0)
+    s.late(64)
+    s.part(CALDERA_F_BATS, caldera_part_at(CALDERA_F_BATS).o, 16, 2, 100.0)
+    s.part(CALDERA_F_FLOAT, caldera_part_at(CALDERA_F_FLOAT).o, 12, 3, 110.0)
+    s.part(CALDERA_F_BOUZOUKI, caldera_part_at(CALDERA_F_BOUZOUKI).o, 12, 2, 120.0)
+    s.part(CALDERA_F_KITE, caldera_part_at(CALDERA_F_KITE).o, 8, 3, 110.0)
+    s.part(CALDERA_F_SUN, caldera_part_at(CALDERA_F_SUN).o, 8, 4, 110.0)
+
+    caldera_on_terraces(mut s)
+    caldera_on_quay(mut s)
+    s
+}
+
+fn caldera_on_terraces(mut s: Stage) needs { std.tasks.Tasks } {
+    let c = caldera_dance_at()
+    let band = caldera_band()
+    s.here(caldera_vested(21, CALDERA_COBALT, CALDERA_GOLD), band[1], toward(band[1], c), doing(.Violin))
+    s.here(caldera_skirt(22, CALDERA_GOLD, CALDERA_RED), band[2], toward(band[2], c), doing(.Drum))
+
+    let tree = vat(-2.6, CALDERA_T2, -3.8)
+    let picker = seen_from(tree, 1.45, 0.0, 0.6)
+    s.here(straw_hat(caldera_dress(26, CALDERA_COBALT, CALDERA_LEMON), CALDERA_LEMON), picker, toward(picker, tree), Doing { act: .Pick, dye: CALDERA_LEMON, far: 1.8 })
+    let (a, b) = caldera_flights()[2]
+    let up = a.lerp(b, 0.15).add(v3(0.0, 0.1, 0.0))
+    let dn = a.lerp(b, 0.85).add(v3(0.0, 0.1, 0.0))
+    s.tour(s.dress(caldera_shirt(27, CALDERA_CORAL, CALDERA_CREAM)), 0.0, holding(.Stroll, .Basket, CALDERA_LEMON), [stop_for(dn.x, dn.z, caldera_turn(0.3), holding(.Wave, .Basket, CALDERA_LEMON), 12, 2, 1), stop_for(up.x, up.z, caldera_turn(0.0), holding(.Stand, .Basket, CALDERA_LEMON), 12, 3, 1)])
+    s.follow_ground({ x, z => caldera_on_flight(a, b, x, z) })
+}
+
+fn caldera_on_flight(a: V3, b: V3, x: f32, z: f32) -> f32 {
+    let d = v2(b.x - a.x, b.z - a.z)
+    let u = sat(v2(x - a.x, z - a.z).dot(d) / d.dot(d))
+    mix(a.y, b.y, u) + 0.12
+}
+
+fn caldera_on_quay(mut s: Stage) needs { std.tasks.Tasks } {
+    let y = CALDERA_QUAY
+    let tables = caldera_tables()
+    let t0 = spot(tables[0].x, y, tables[0].z, 0.985)
+    let t1 = spot(tables[1].x, y, tables[1].z, 0.985)
+    s.here_in(caldera_old(40, CALDERA_WHITE, CALDERA_NAVY), t0, 0.72, 0.0, -PI * 0.5, Doing { act: .Ponder, high: 0.45, far: 0.75 })
+    s.here_in(hatted(caldera_old(41, CALDERA_AZURE, CHARCOAL), .Cap, CHARCOAL, 0), t0, -0.72, 0.0, PI * 0.5, Doing { act: .Ponder, high: 0.45, far: 0.75, side: -1.0 })
+    s.here_in(caldera_dress(42, CALDERA_RED, CALDERA_WHITE), t1, 0.72, 0.0, -PI * 0.5, sitting(.Talk, 0.45))
+    s.here_in(caldera_shirt(43, CALDERA_WHITE, CALDERA_OCHRE), t1, -0.72, 0.0, PI * 0.5, sitting(.Cheer, 0.45))
+
+    let st = caldera_stall_at()
+    s.here_in(aproned(caldera_shirt(45, CALDERA_WHITE, CALDERA_NAVY), CALDERA_COBALT), st, 0.2, -0.45, 0.0, holding(.Sell, .Fruit, CALDERA_ORANGE))
+    s.here_in(caldera_dress(46, CALDERA_LEMON, CALDERA_COBALT), st, -0.5, 1.4, PI - 0.3, holding(.Chat, .Basket, CALDERA_RED))
+
+    let court = caldera_court_at()
+    s.here_in(caldera_old(47, CALDERA_CORAL, CALDERA_NAVY), court, 0.3, 4.6, PI + 0.9, doing(.Clap))
+    s.animal(.Dog, CALDERA_OCHRE, vat(-7.0, y, 4.75), caldera_turn(0.6))
+
+    let mole = caldera_mole()
+    let legs: Vec<Leg> = []
+    for i in [3u64, 6] { legs.push(vgo(mole[i].x, mole[i].y)) }
+    legs.push(vstop(mole[9].x, mole[9].y, caldera_turn(0.6), holding(.Stand, .Basket, CALDERA_LEMON), 1))
+    legs.push(vgo(mole[6].x, mole[6].y))
+    legs.push(vstop(12.3, 0.2, caldera_turn(-0.5), holding(.Chat, .Basket, CALDERA_LEMON), 1))
+    s.tour(s.dress(straw_hat(caldera_dress(49, CALDERA_COBALT, CALDERA_WHITE), CALDERA_RED)), y, holding(.Stroll, .Basket, CALDERA_LEMON), legs)
+
+    s.here(caldera_child(50, CALDERA_LEMON, CALDERA_COBALT), vat(-10.0, y, 4.6), caldera_turn(0.4), doing(.Juggle))
+}

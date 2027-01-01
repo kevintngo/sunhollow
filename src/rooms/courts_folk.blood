@@ -1,0 +1,175 @@
+namespace city
+
+const COURTS_F_FOOT: u32 = 0
+const COURTS_F_HOOP: u32 = 6
+const COURTS_F_RUN: u32 = 11
+const COURTS_F_CLIMB: u32 = 14
+const COURTS_F_SKATE: u32 = 16
+const COURTS_F_PONG: u32 = 18
+const COURTS_F_ACT: u32 = 20
+const COURTS_F_FAN: u32 = 28
+const COURTS_FANS: u32 = 5
+const COURTS_C_FOOTBALL: u32 = 100
+const COURTS_C_BASKETBALL: u32 = 101
+const COURTS_C_PONGBALL: u32 = 102
+const COURTS_C_FAN: u32 = 110
+const COURTS_P_PONG: u32 = 0
+const COURTS_P_ACT: u32 = 4
+
+fn courts_athlete(n: u32, top: u32, legs: u32, shoes: u32, bare: bool) -> (Body, Wear) {
+    let w = is_woman(n)
+    let d = dice(n * 7 + 3)
+    let b = Body { woman: w, tall: if w { d.span(1.66, 1.78) } else { d.span(1.74, 1.88) }, girth: d.span(0.92, 1.05) }
+    let hers: [Hair; 4] = [.Tail, .Bun, .Braid, .Curls]
+    let his: [Hair; 5] = [.Short, .Curls, .Swept, .Short, .Bald]
+    let style: Hair = if w { hers[(n % 4).to_u64()] } else { his[(n % 5).to_u64()] }
+    (b, Wear { under: top, main: top, legs, arms: if bare { 5 } else { 4 }, shorts: true, shoes, style, beard: if !w && n % 4 == 1 { .Chin } else { .No }, ..base_wear(n, w) })
+}
+
+fn courts_kid(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let (b, w) = kid(n, top, legs)
+    (Body { tall: 1.35, ..b }, Wear { garb: .Shirt, under: top, main: top, legs, arms: 4, shorts: true, bib: false, hose: 0, band: 0, shoes: COURTS_WHITE, ..w })
+}
+
+fn courts_fan(n: u32) -> (Body, Wear) {
+    let h = hash(n * 31 + 5).to_u64()
+    let a = nth([COURTS_TRACK, COURTS_CREAM, COURTS_DEEP, COURTS_SAGE, COURTS_CLAY, COURTS_STONE], h)
+    let b = nth([COURTS_PINE, COURTS_INK, KHAKI, COURTS_STEEL], h / 8)
+    let (bd, w) = casual(n, a, b)
+    let p = (bd, Wear { arms: if h % 3 == 0 { 1 } else { 4 }, band: 0, shoes: COURTS_WHITE, ..w })
+    if (h / 64) % 4 == 0 { hatted(p, .Cap, nth([COURTS_TRACK, COURTS_PINE, COURTS_WHITE], h / 300), 0) } else { p }
+}
+
+fn courts_pitch_o() -> V3 { v3(COURTS_TX, COURTS_GROUND + 0.01, COURTS_TZ) }
+fn courts_court_o() -> V3 { v3(COURTS_CX, COURTS_ROOF + 0.02, COURTS_CZ) }
+fn courts_on(p: V3, y: f32, turn: f32) -> Xf { spot(p.x, y, p.z, turn) }
+
+fn courts_act_at(i: u32) -> Xf {
+    match i {
+        0 => courts_on(courts_corner(0), 0.05, TO_US - 0.3)
+        1 => courts_on(courts_corner(1), 0.05, TO_US + 0.5)
+        2 => courts_on(courts_corner(2), 0.05, TO_US + 0.9)
+        3 => courts_on(courts_corner(3), 0.05, TO_US)
+        4 => courts_rig_at().then(shift(COURTS_RIG_A, 0.03, 0.0))
+        5 => courts_rig_at().then(shift(COURTS_RIG_B, 0.03, 0.0))
+        6 => spot(COURTS_TX + 3.6, COURTS_GROUND, COURTS_TZ + 1.6, TO_US + 0.6)
+        _ => spot(COURTS_HX1 - 0.8, COURTS_ROOF, -8.2, 0.6)
+    }
+}
+
+fn courts_folk() -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(1010)
+    for i in 0..3 { let _ = s.dress(courts_athlete(10 + i.to_u32(), COURTS_TRACK, COURTS_WHITE, COURTS_INK, false)) }
+    for i in 0..2 { let _ = s.dress(courts_athlete(20 + i.to_u32(), COURTS_WHITE, COURTS_PINE, COURTS_INK, false)) }
+    let (kb, kw) = courts_athlete(25, COURTS_INK, COURTS_INK, COURTS_WHITE, false)
+    let _ = s.dress((kb, Wear { arms: 0, ..kw }))
+    for i in 0..3 { let _ = s.dress(courts_athlete(30 + i.to_u32(), COURTS_TRACK, COURTS_TRACK, COURTS_WHITE, true)) }
+    for i in 0..2 { let _ = s.dress(courts_athlete(40 + i.to_u32(), COURTS_WHITE, COURTS_INK, COURTS_WHITE, true)) }
+    let _ = s.dress(courts_athlete(51, COURTS_DEEP, COURTS_PINE, COURTS_WHITE, true))
+    let _ = s.dress(courts_athlete(52, COURTS_WHITE, COURTS_INK, COURTS_WHITE, true))
+    let _ = s.dress(courts_athlete(54, COURTS_PINE, COURTS_WHITE, COURTS_WHITE, true))
+    let _ = s.dress(courts_athlete(61, COURTS_TRACK, COURTS_INK, COURTS_INK, true))
+    let _ = s.dress(courts_athlete(62, COURTS_WHITE, COURTS_TRACK, COURTS_INK, true))
+    let (sb, sw) = courts_athlete(71, COURTS_DEEP, COURTS_INK, COURTS_WHITE, false)
+    let _ = s.dress((sb, Wear { shorts: false, hat: .Cap, hat_dye: COURTS_TRACK, ..sw }))
+    let (tb, tw) = courts_athlete(72, COURTS_TRACK, COURTS_PINE, COURTS_INK, false)
+    let _ = s.dress((tb, Wear { shorts: false, ..tw }))
+    let _ = s.dress(courts_athlete(81, COURTS_TRACK, COURTS_INK, COURTS_WHITE, false))
+    let (ob, ow) = courts_athlete(82, COURTS_CREAM, COURTS_PINE, COURTS_WHITE, false)
+    let _ = s.dress((ob, Wear { hair: SILVER, ..ow }))
+    let _ = s.dress(courts_athlete(91, COURTS_TRACK, COURTS_PINE, COURTS_WHITE, true))
+    let _ = s.dress(courts_kid(92, COURTS_DEEP, COURTS_WHITE))
+    let _ = s.dress(courts_athlete(93, COURTS_WHITE, COURTS_TRACK, COURTS_INK, true))
+    let _ = s.dress(courts_kid(94, COURTS_DEEP, COURTS_PINE))
+    let _ = s.dress(courts_athlete(95, COURTS_TRACK, COURTS_INK, COURTS_WHITE, true))
+    let _ = s.dress(courts_athlete(96, COURTS_WHITE, COURTS_DEEP, COURTS_WHITE, true))
+    let _ = s.dress(courts_kid(97, COURTS_TRACK, COURTS_WHITE))
+    let _ = s.dress(courts_fan(98))
+    let tops: [u32; 5] = [COURTS_CREAM, COURTS_DEEP, COURTS_WHITE, COURTS_SAGE, COURTS_TRACK]
+    for i in 0..5 { let _ = s.dress(courts_athlete(110 + i.to_u32() * 3, tops[i], COURTS_PINE, COURTS_WHITE, false)) }
+
+    for i in 0..6 { s.courts_player(COURTS_F_FOOT + i.to_u32(), courts_foot_keys(i), COURTS_GAME, courts_pitch_o()) }
+    s.courts_ballplay(COURTS_C_FOOTBALL, courts_foot_ball(), COURTS_GAME, courts_pitch_o())
+    for i in 0..5 { s.courts_player(COURTS_F_HOOP + i.to_u32(), courts_hoop_keys(i), COURTS_GAME, courts_court_o()) }
+    s.courts_ballplay(COURTS_C_BASKETBALL, courts_hoop_ball(), COURTS_GAME, courts_court_o())
+
+    s.courts_runner(COURTS_F_RUN, 0, COURTS_LAP, true)
+    s.late(100)
+    s.courts_runner(COURTS_F_RUN + 1, 1, COURTS_LAP, false)
+    s.late(8)
+    s.courts_runner(COURTS_F_RUN + 2, 2, COURTS_LAP, false)
+    s.late(14)
+
+    for i in 0..2 { s.courts_climb(COURTS_F_CLIMB + i.to_u32(), i); s.late(i * 110 + 40) }
+    s.courts_skate(COURTS_F_SKATE, 0.45, COURTS_SKATE)
+    s.courts_skate(COURTS_F_SKATE + 1, -0.45, COURTS_SKATE)
+    s.late(COURTS_SKATE / 2)
+
+    for i in 0..1 {
+        let len = COURTS_RALLY + i * 6
+        for j in 0..2 {
+            let id = (i * 2 + j).to_u32()
+            s.part(COURTS_P_PONG + id, courts_pong_at(id).o, 12, 1, 120.0)
+            let a = s.actors.len() - 1
+            let at = courts_pong_at(id).o
+            s.actors[a].track = [Beat { cel: (((b + j * len / 2) % len) * 12 / len).to_u32(), at } for b in 0..len]
+        }
+        let m = courts_table(i)
+        s.drift(COURTS_C_PONGBALL, len, 1, 1, 0.0, true, 160.0, { u => m.point(courts_rally(u)) })
+        s.nearer(0.5)
+    }
+
+    let cels: [u64; 8] = [10, 10, 12, 12, 12, 16, 20, 16]
+    let hold: [u64; 8] = [1, 1, 1, 1, 2, 2, 1, 1]
+    for i in 0..8 { s.part(COURTS_P_ACT + i.to_u32(), courts_act_at(i.to_u32()).o, cels[i], hold[i], 110.0); s.late(i * 3) }
+
+    courts_crowd(mut s)
+    s
+}
+
+fn courts_pong_at(i: u32) -> Xf {
+    let m = courts_table((i / 2).to_u64())
+    if i % 2 == 0 { m.then(spot(0.0, 0.02, COURTS_REACH, PI)) } else { m.then(spot(0.0, 0.02, -COURTS_REACH, 0.0)) }
+}
+
+fn courts_move(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    if id < COURTS_P_ACT {
+        let _ = k.put(courts_pong_at(id))
+        k.courts_paddler(stage.folk[(COURTS_F_PONG + id).to_u64()], t, if id % 2 == 0 { COURTS_TRACK } else { COURTS_INK })
+        return
+    }
+    let a = id - COURTS_P_ACT
+    let who = stage.folk[(COURTS_F_ACT + a).to_u64()]
+    let _ = k.put(courts_act_at(a))
+    match a {
+        0 => k.courts_skipper(who, t, COURTS_TRACK)
+        1 => k.courts_keepy(who, t)
+        2 => k.courts_boxer(who, t, COURTS_TRACK)
+        3 => k.courts_jacks(who, t)
+        4 => k.courts_pullup(who, t, COURTS_BAR - 0.03)
+        5 => k.courts_rings(who, t, COURTS_RIG_TOP - 0.03)
+        6 => k.courts_keepy(who, t)
+        _ => k.courts_waver(who, t, COURTS_TRACK, COURTS_CREAM)
+    }
+}
+
+fn courts_carried(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    if id == COURTS_C_FOOTBALL { k.courts_football(V3 {}, 0.19, t * TAU); return }
+    if id == COURTS_C_BASKETBALL { k.courts_basketball(V3 {}, 0.19, t * PI); return }
+    if id == COURTS_C_PONGBALL { k.use(COURTS_LINE, COURTS_WHITE); k.ball(V3 {}, v3(0.07, 0.07, 0.07), 8); return }
+    if id >= COURTS_C_FAN { let _ = k.courts_body(stage.folk[(COURTS_F_FAN + id - COURTS_C_FAN).to_u64()], COURTS_WAVE, t, Xf {}); return }
+    let who = stage.folk[i]
+    if id >= COURTS_F_SKATE && id < COURTS_F_PONG {
+        let code = (t * 16.0 + 0.5).to_u64()
+        let c = if id == COURTS_F_SKATE { COURTS_TRACK } else { COURTS_COURT }
+        if code >= 9 { k.courts_skater(who, 0.3, 1.2, c, 0.3 + 0.3 * f(code - 9)); return }
+        let tilt = f(code) / 8.0 * 2.2 - 1.1
+        k.courts_skater(who, tilt, 1.0 - abs(tilt) / 1.1 * 0.8, c, 0.0)
+        return
+    }
+    if id >= COURTS_F_CLIMB && id < COURTS_F_SKATE { k.courts_climber(who, t, nth([COURTS_CREAM, COURTS_TRACK, COURTS_CLAY], i)); return }
+    let (m, ph) = courts_uncode(t)
+    let _ = k.courts_body(who, m, ph, Xf {})
+}

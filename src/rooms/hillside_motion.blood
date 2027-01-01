@@ -1,0 +1,132 @@
+namespace city
+
+const HILLSIDE_M_AWNING: u32 = 900
+const HILLSIDE_M_BELL: u32 = 901
+const HILLSIDE_M_PAPEL: u32 = 902
+const HILLSIDE_M_FOUNTAIN: u32 = 903
+const HILLSIDE_M_SPINNER: u32 = 904
+const HILLSIDE_M_WHEEL: u32 = 905
+const HILLSIDE_M_RUG: u32 = 906
+const HILLSIDE_M_KITE: u32 = 907
+
+fn Kit.hillside_papel(mut k: Kit, a: V3, b: V3, floor: f32, shift_: u32) {
+    let d = b.sub(a)
+    let len = v2(d.x, d.z).len()
+    let mid = a.lerp(b, 0.5)
+    k.moving(HILLSIDE_M_PAPEL, spot(mid.x, mid.y, mid.z, std.f32.atan2(-d.z, d.x)), len, d.y, shift_, 0, 8, 2, 70.0)
+    k.stands_on(floor)
+}
+
+fn Kit.hillside_tissue(mut k: Kit, p: V3, q: V3, h: f32, color: u32, swing: f32, kind: u64) {
+    let along = q.sub(p)
+    let out = v3(-along.z, 0.0, along.x).norm()
+    let down = v3(0.0, -cos(swing), 0.0).go(out, sin(swing)).mul(h)
+    let g = HillsideTissue { p, along, down, out }
+    k.use(HILLSIDE_PAPER, color)
+    let _ = k.fresh()
+    let n = along.cross(down).norm()
+    let cells: [(f32, f32, f32, f32); 9] = if kind % 2 == 0 {
+        [(0.0, 0.0, 1.0, 0.16), (0.0, 0.16, 0.14, 0.78), (0.86, 0.16, 1.0, 0.78), (0.0, 0.78, 1.0, 0.9), (0.14, 0.42, 0.86, 0.52), (0.45, 0.16, 0.55, 0.78), (0.26, 0.28, 0.36, 0.42), (0.64, 0.28, 0.74, 0.42), (0.3, 0.6, 0.7, 0.68)]
+    } else {
+        [(0.0, 0.0, 1.0, 0.2), (0.0, 0.2, 0.2, 0.74), (0.8, 0.2, 1.0, 0.74), (0.0, 0.74, 1.0, 0.9), (0.2, 0.2, 0.36, 0.36), (0.64, 0.2, 0.8, 0.36), (0.2, 0.58, 0.36, 0.74), (0.64, 0.58, 0.8, 0.74), (0.4, 0.38, 0.6, 0.56)]
+    }
+    for c in cells { k.hillside_quad(g.at(c.0, c.1), g.at(c.2, c.1), g.at(c.2, c.3), g.at(c.0, c.3), n) }
+    let o = v2(0.0, 0.0)
+    for i in 0..4 { let u = f(i) * 0.25; k.tri(g.at(u, 0.9), g.at(u + 0.25, 0.9), g.at(u + 0.125, 1.05), n, n, n, o, o, o) }
+}
+
+@derive(Copy)
+struct HillsideTissue { p: V3, along: V3, down: V3, out: V3 }
+
+fn HillsideTissue.at(g: HillsideTissue, u: f32, v: f32) -> V3 { g.p.go(g.along, u).go(g.down, v).go(g.out, 0.05 * sin(u * PI) * v) }
+
+fn Kit.hillside_spun(mut k: Kit, m: Mover, t: f32) {
+    let w = sin(t * TAU)
+    let one = m.one
+    let two = m.two
+    match m.what {
+        HILLSIDE_M_AWNING => {
+            let a = v3(-m.s * 0.5, 0.0, 0.0)
+            let b = v3(m.s * 0.5, 0.0, 0.0)
+            let out = v3(0.0, -0.45, m.more)
+            let n = umax((m.s / 0.32).to_u64(), 3)
+            k.cloth(n * 2, 5, 1.0, 0, { u, _ => (HILLSIDE_CLOTH, if (u * f(n)).to_u64() % 2 == 0 { one } else { two }) }, { u, v =>
+                a.lerp(b, u).go(out, v).add(v3(0.0, 0.08 * sin(v * PI) * sin(t * TAU + u * 4.0) + 0.05 * v * w, 0.0)) })
+            k.cloth(n * 4, 2, 1.0, 0, { u, _ => (HILLSIDE_CLOTH, if (u * f(n)).to_u64() % 2 == 0 { one } else { two }) }, { u, v =>
+                a.lerp(b, u).add(out).add(v3(0.0, 0.05 * w - v * (0.16 + 0.1 * sin(fract(u * f(n)) * PI)), v * 0.1 * sin(t * TAU * 2.0 + u * 9.0))) })
+        }
+        HILLSIDE_M_BELL => {
+            let _ = k.put(turn_z(0.38 * sin(t * TAU + m.more * 2.0)))
+            k.hillside_bell(m.s)
+        }
+        HILLSIDE_M_PAPEL => {
+            let a = v3(-m.s * 0.5, -m.more * 0.5, 0.0)
+            let b = v3(m.s * 0.5, m.more * 0.5, 0.0)
+            let sag = 0.08 * m.s + 0.15
+            k.wire([slung(a, b, sag, f(i) / 16.0) for i in 0..17], 1.6, 11, 0.9)
+            let n = umax((m.s / 0.72).to_u64(), 2)
+            let colors = hillside_festive(one)
+            for i in 0..n {
+                let u0 = (f(i) + 0.1) / f(n)
+                let u1 = (f(i) + 0.9) / f(n)
+                let sw = 0.35 + 0.32 * sin(t * TAU - f(i) * 0.9)
+                k.hillside_tissue(slung(a, b, sag, u0), slung(a, b, sag, u1), 0.62, nth(colors, i), sw, i)
+            }
+        }
+        HILLSIDE_M_FOUNTAIN => k.hillside_jets(t)
+        HILLSIDE_M_SPINNER => {
+            let r = m.s
+            for ring in 0..2 {
+                let way: f32 = if ring == 0 { 1.0 } else { -1.0 }
+                let rr = if ring == 0 { r } else { r * 0.62 }
+                let b = k.put(shift(0.0, 0.0, 0.12 * f(ring)).then(turn_z(way * t * TAU / 4.0)))
+                for i in 0..8 {
+                    let c = k.put(turn_z(f(i) / 8.0 * TAU))
+                    k.use(HILLSIDE_PAINT, if (i + ring) % 2 == 0 { one } else { two })
+                    k.sheet(3, 5, { u, v => v3((u - 0.5) * rr * 0.42 * sin(PI * (0.08 + 0.84 * v)) + 0.18 * rr * v * v * way, rr * (0.15 + 0.85 * v), (u - 0.5) * rr * 0.25) })
+                    k.at = c
+                }
+                k.at = b
+            }
+            k.use(HILLSIDE_GILT, 0)
+            k.orb(v3(0.0, 0.0, 0.2), r * 0.16)
+        }
+        HILLSIDE_M_WHEEL => {
+            let r = m.s
+            let _ = k.put(turn_z(t * TAU / 4.0))
+            k.use(HILLSIDE_PAINT, HILLSIDE_VERMILION)
+            k.prism_ring(r * 0.82, r, -0.1, 0.1, 32)
+            for i in 0..8 { let a = f(i) / 8.0 * TAU; k.rod(V3 {}, v3(cos(a) * r * 0.9, sin(a) * r * 0.9, 0.0), 0.06, 5) }
+            k.use(HILLSIDE_PAINT, HILLSIDE_CREAM)
+            k.prism(ring2(0.0, 0.0, 0.22, 14), -0.16, 0.16)
+        }
+        HILLSIDE_M_RUG => {
+            let wd = m.s
+            let h = m.more
+            k.cloth(8, 12, 1.0, 0, { u, v =>
+                let band = (v * 12.0).to_u64()
+                let dia = abs(u - 0.5) * 2.0 + abs(v - 0.5) * 3.0
+                (HILLSIDE_CLOTH, if band == 1 || band == 10 { two } else if dia < 0.3 { one } else if dia < 0.8 { two } else { one })
+            }, { u, v => v3((u - 0.5) * wd, -h * v, 0.04 + 0.16 * v * v * (0.6 + 0.6 * sin(t * TAU + u * 2.5)) + 0.03 * sin(u * 8.0 + t * TAU)) })
+        }
+        HILLSIDE_M_KITE => {
+            let c = v3(m.s + 0.5 * sin(t * TAU), m.more + 0.35 * sin(t * TAU * 2.0), 0.0)
+            k.wire([slung(V3 {}, c, 0.5, f(i) / 10.0) for i in 0..11], 1.3, 11, 0.8)
+            let b = k.put(shift(c.x, c.y, c.z).then(turn_z(-0.3 + 0.25 * sin(t * TAU + 0.8))))
+            let pts: [V3; 4] = [v3(0.0, 0.9, 0.0), v3(0.7, 0.15, 0.0), v3(0.0, -1.0, 0.0), v3(-0.7, 0.15, 0.0)]
+            for i in 0..4 {
+                k.use(HILLSIDE_PAPER, if i % 2 == 0 { one } else { two })
+                k.flat([v3(0.0, 0.15, 0.15), pts[i], pts[(i + 1) % 4]])
+            }
+            k.at = b
+            let tail = [c.add(v3(-0.3 + 0.25 * f(i) + 0.2 * sin(t * TAU * 2.0 - f(i)), -0.95 - 0.3 * f(i), 0.0)) for i in 0..8]
+            k.wire(tail, 1.4, 11, 0.9)
+            for i in 1..8 {
+                k.use(HILLSIDE_PAPER, one)
+                k.flat([tail[i], tail[i].add(v3(0.18, 0.1, 0.0)), tail[i].add(v3(0.18, -0.1, 0.0))])
+                k.flat([tail[i], tail[i].add(v3(-0.18, 0.1, 0.0)), tail[i].add(v3(-0.18, -0.1, 0.0))])
+            }
+        }
+        _ => {}
+    }
+}

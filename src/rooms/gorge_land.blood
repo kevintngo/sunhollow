@@ -1,0 +1,203 @@
+namespace city
+
+const GORGE_DROP: f32 = 0.5
+const GORGE_HIGH: f32 = 8.6
+const GORGE_CROWN: f32 = 11.6
+const GORGE_SHELF: f32 = 4.2
+const GORGE_STEP: f32 = 5.4
+const GORGE_LIP_R: f32 = -2.4
+const GORGE_LIP_T: f32 = -7.4
+const GORGE_LIP_HALF: f32 = 1.5
+
+struct GorgeTier { plan: Vec<V2>, top: f32, seed: u32, cap: u32 }
+
+fn gorge_back_plan(front: [(f32, f32)], fine: u64) -> Vec<V2> {
+    let edge = [kept_in(q, 0.0) for q in vpath(front, fine)]
+    let a = gorge_pin(edge[0])
+    let b = gorge_pin(edge[edge.len() - 1])
+    edge[0] = a
+    edge[edge.len() - 1] = b
+    let out: Vec<V2> = [q for q in edge]
+    if a.x < -11.9 && b.y < -11.9 && b.x > -11.9 { out.push(v2(-12.0, -12.0)) }
+    out
+}
+
+fn gorge_pin(p: V2) -> V2 { if p.x < p.y { v2(-12.0, p.y) } else { v2(p.x, -12.0) } }
+
+fn gorge_tiers() -> Vec<GorgeTier> {
+    let l = GORGE_LIP_R - GORGE_LIP_HALF - 0.3
+    let r = GORGE_LIP_R + GORGE_LIP_HALF + 0.3
+    let t = GORGE_LIP_T
+    [
+        GorgeTier { top: GORGE_SHELF, seed: 3, cap: GORGE_FLOOR, plan: gorge_back_plan([(-14.6, -2.6), (-13.8, -0.8), (-12.4, 0.4), (-10.6, 0.7), (-9.0, 0.0), (-7.8, -1.4), (-7.0, -3.2), (-6.9, -5.2), (-6.0, -7.5), (-4.0, -9.5), (-2.0, -15.5)], 5) },
+        GorgeTier { top: GORGE_STEP, seed: 5, cap: GORGE_FLOOR, plan: gorge_back_plan([(-1.0, -16.5), (1.0, -11.0), (2.4, -8.2), (3.8, -7.4), (5.6, -7.6), (7.2, -7.0), (8.8, -7.0), (10.4, -7.0)], 5) },
+        GorgeTier { top: GORGE_HIGH, seed: 7, cap: GORGE_FLOOR, plan: gorge_back_plan([(-10.6, -6.6), (-9.2, -5.8), (-7.6, -5.6), (-6.2, -6.2), (l - 0.6, t + 0.9), (l, t), (GORGE_LIP_R, t - 0.05), (r, t), (r + 0.6, t + 0.7), (1.6, -7.2), (3.2, -8.0), (4.8, -9.4), (6.8, -10.4)], 5) },
+        GorgeTier { top: GORGE_CROWN, seed: 9, cap: GORGE_FLOOR, plan: gorge_back_plan([(-7.4, -9.8), (-6.6, -8.6), (-5.4, -8.8), (-4.6, -10.0), (-3.9, -11.5), (-3.2, -12.0), (GORGE_UP_R - 1.1, GORGE_UP_T), (GORGE_UP_R, GORGE_UP_T - 0.05), (GORGE_UP_R + 1.1, GORGE_UP_T), (0.3, -12.6), (1.2, -13.9), (2.4, -14.8)], 5) },
+    ]
+}
+
+fn gorge_height(tiers: [GorgeTier], x: f32, z: f32) -> f32 {
+    let h: f32 = 0.0
+    for q in tiers { if q.top > h && inside(q.plan, x, z) { h = q.top } }
+    h
+}
+
+fn gorge_on_edge(p: V2) -> bool { abs(p.x) > 11.95 || abs(p.y) > 11.95 }
+
+fn Kit.gorge_crag(mut k: Kit, c: V3, r: f32, h: f32, point: f32, lean: V3, seed: u32) {
+    let d = dice(seed)
+    let n: u64 = 6
+    let spin = d.roll() * TAU
+    let rad = [r * d.span(0.75, 1.15) for i in 0..n]
+    let ang = [spin + (f(i) + d.sway(0.25)) / f(n) * TAU for i in 0..n]
+    let tilt_ = heading(d.roll() * TAU)
+    let rings: u64 = if h > 4.0 { 3 } else { 2 }
+    let pts: Vec<V3> = []
+    let taper = d.span(0.72, 0.92)
+    for j in 0..rings + 1 {
+        let v = f(j) / f(rings)
+        let sc = mix(1.12, taper, v) * (if j > 0 && j < rings { d.span(0.94, 1.08) } else { 1.0 })
+        let off = lean.mul(v * v).add(v3(d.sway(0.08), 0.0, d.sway(0.08)).mul(r))
+        for i in 0..n {
+            let o = heading(ang[i])
+            let y = h * v + (if j == rings { o.dot(tilt_) * r * 0.35 } else if j > 0 { d.sway(0.12) * h / f(rings) } else { 0.0 })
+            let q = c.add(off).go(o, rad[i] * sc * d.span(0.93, 1.07)).add(v3(0.0, y, 0.0))
+            pts.push(v3(clamp(q.x, -12.0, 12.0), q.y, clamp(q.z, -12.0, 12.0)))
+        }
+    }
+    for j in 0..rings { for i in 0..n {
+        let a = pts[j * n + i]
+        let b = pts[j * n + (i + 1) % n]
+        let e = pts[(j + 1) * n + (i + 1) % n]
+        let g = pts[(j + 1) * n + i]
+        let _ = k.fresh()
+        k.flat3(a, g, e)
+        k.flat3(a, e, b)
+    } }
+    let head = c.add(lean).add(v3(d.sway(0.2) * r, h + point + r * 0.12, d.sway(0.2) * r))
+    head = v3(clamp(head.x, -12.0, 12.0), head.y, clamp(head.z, -12.0, 12.0))
+    if point <= 0.0 { let _ = k.fresh() }
+    for i in 0..n {
+        if point > 0.0 { let _ = k.fresh() }
+        k.flat3(pts[rings * n + i], head, pts[rings * n + (i + 1) % n])
+    }
+}
+
+fn Kit.gorge_cliff(mut k: Kit, tier: GorgeTier) {
+    let plan = tier.plan
+    let d = dice(tier.seed)
+    let top = tier.top
+    k.use(GORGE_CLIFF, 0)
+    k.skirt(plan, -1.0, top - 0.2, true)
+    let spots = round_plan(plan, 1.35)
+    for i in 0..spots.len() {
+        let (a, o) = spots[i]
+        let out = v3(o.x, 0.0, o.y)
+        if gorge_on_edge(a) || out.dot(TOWARD) < -0.6 { continue }
+        let free = gorge_push(a, false, 1.0)
+        if free < 0.35 { continue }
+        let r = d.span(0.7, 1.45) * (0.5 + 0.5 * free)
+        let c = v3(a.x, -1.0, a.y).go(out, -r * d.span(0.35, 0.6))
+        let roll = d.roll()
+        let h = if roll < 0.62 { top + 1.0 - d.span(0.3, 0.5) } else { (top + 1.0) * d.span(0.45, 0.8) }
+        let tone_ = d.roll()
+        k.use(GORGE_CLIFF, if tone_ < 0.2 { GORGE_STONE } else if tone_ < 0.32 { GORGE_SLATE } else { 0 })
+        k.gorge_crag(c, r, h, 0.0, out.mul(-0.25), d.seed())
+        if roll >= 0.62 {
+            let p = v3(c.x, h - 1.0, c.z).go(out, r * 0.35)
+            if d.roll() < 0.4 { k.gorge_clump(p, r * 0.6, 0.4, 0.15, gorge_moss()) }
+            else { k.gorge_shrub(p.add(v3(0.0, -0.1, 0.0)), d.span(0.4, 0.65), d.among(4)) }
+            k.use(GORGE_CLIFF, 0)
+            k.gorge_crag(c.go(out, -0.5), r * 0.9, top + 0.6, 0.0, V3 {}, d.seed())
+        } else if d.roll() < 0.5 {
+            let h2 = (top + 1.0) * d.span(0.2, 0.42)
+            let c2 = c.go(out, r * 0.55).add(v3(-out.z, 0.0, out.x).mul(d.sway(0.5)))
+            k.gorge_crag(c2, r * 0.75, h2, 0.0, V3 {}, d.seed())
+            if d.roll() < 0.5 { k.gorge_clump(v3(c2.x, h2 - 0.95, c2.z).go(out, 0.1), r * 0.5, 0.4, 0.14, if d.roll() < 0.5 { gorge_moss() } else { gorge_crown(1) }) }
+        }
+    }
+    let ring = round_plan(plan, 0.5)
+    let count = ring.len()
+    let lip: Vec<V2> = []
+    for i in 0..count {
+        let (a, o) = ring[i]
+        let edge = gorge_on_edge(a)
+        lip.push(kept_in(a.add(o.mul(gorge_push(a, edge, 0.62 + 0.2 * noise2(a.x * 0.9, a.y * 0.9, tier.seed + 3)))), 0.0))
+    }
+    k.use(GORGE_LIP, 0)
+    let _ = k.fresh()
+    for q in 0..count {
+        let q2 = (q + 1) % count
+        let hang0 = -0.26 - 0.22 * abs(noise2(lip[q].x * 2.3, lip[q].y * 2.3, tier.seed)) - 0.12 * noise2(lip[q].x * 6.0, lip[q].y * 6.0, 3)
+        let hang1 = -0.26 - 0.22 * abs(noise2(lip[q2].x * 2.3, lip[q2].y * 2.3, tier.seed)) - 0.12 * noise2(lip[q2].x * 6.0, lip[q2].y * 6.0, 3)
+        let o = ring[q].1
+        let nrm = v3(o.x, 0.2, o.y).norm()
+        k.gorge_quad(v3(lip[q].x, top + hang0, lip[q].y), v3(lip[q2].x, top + hang1, lip[q2].y), v3(lip[q2].x, top, lip[q2].y), v3(lip[q].x, top, lip[q].y), nrm, f(q) * 0.5, 0.5)
+    }
+    k.use(tier.cap, 0)
+    k.floor(lip, top)
+    for i in 0..count {
+        let (a, o) = ring[i]
+        let out = v3(o.x, 0.0, o.y)
+        if i % 9 != 4 || gorge_on_edge(a) || out.dot(TOWARD) < 0.2 || gorge_push(a, false, 1.0) < 0.9 { continue }
+        if in_view(a.x, a.y).sub(v2(GORGE_UP_R, GORGE_UP_T)).len() < 2.6 { continue }
+        let p = v3(lip[i].x, top - 0.05, lip[i].y).go(out, 0.12)
+        let s = v3(-out.z, 0.0, out.x).mul(0.8)
+        k.gorge_ivy(p.sub(s), p.add(s), out, d.span(1.0, 2.2), d.among(3))
+    }
+}
+
+fn gorge_push(p: V2, edge: bool, by: f32) -> f32 {
+    if edge { return 0.0 }
+    let room_ = 12.0 - max(abs(p.x), abs(p.y))
+    let v = in_view(p.x, p.y)
+    let near_falls = step(GORGE_LIP_HALF + 1.0, GORGE_LIP_HALF + 0.1, abs(v.x - GORGE_LIP_R)) * step(1.6, 0.6, abs(v.y - GORGE_LIP_T))
+    let near_up = step(GORGE_UP_HALF + 0.9, GORGE_UP_HALF + 0.1, abs(v.x - GORGE_UP_R)) * step(1.2, 0.5, abs(v.y - GORGE_UP_T))
+    by * sat(room_ / 1.0) * (1.0 - max(near_falls, near_up))
+}
+
+fn Kit.gorge_quad(mut k: Kit, a: V3, b: V3, c: V3, d: V3, n: V3, u: f32, l: f32) {
+    k.tri(a, b, c, n, n, n, v2(u, a.y), v2(u + l, b.y), v2(u + l, c.y))
+    k.tri(a, c, d, n, n, n, v2(u, a.y), v2(u + l, c.y), v2(u, d.y))
+}
+
+fn Kit.gorge_pillar(mut k: Kit, c: V3, r: f32, h: f32, seed: u32) -> V3 {
+    let d = dice(seed)
+    let lean = v3(d.sway(0.3), 0.0, d.sway(0.3))
+    k.use(GORGE_CLIFF, 0)
+    k.gorge_crag(c, r, h, 0.0, lean, seed)
+    for i in 0..3 {
+        let o = heading(d.roll() * TAU)
+        if gorge_push(v2(c.x + o.x * r, c.z + o.z * r), false, 1.0) < 0.5 && c.y > GORGE_HIGH { o = o.mul(-1.0) }
+        k.gorge_crag(c.go(o, r * 0.75), r * d.span(0.5, 0.7), h * d.span(0.35, 0.75), 0.0, V3 {}, d.seed())
+    }
+    let top = c.add(lean).add(v3(0.0, h + 0.05, 0.0))
+    k.gorge_clump(top.add(v3(0.0, -0.05, 0.0)), r * 0.62, 0.4, 0.16, gorge_moss())
+    top
+}
+
+fn Kit.gorge_peaks(mut k: Kit) {
+    let peaks: [(f32, f32, f32, f32); 5] = [(-1.6, -15.2, 1.6, 4.2), (-3.8, -13.3, 1.3, 2.8), (0.5, -14.6, 1.2, 2.4), (-5.0, -11.9, 1.2, 1.6), (-2.8, -14.4, 1.3, 3.5)]
+    for i in 0..peaks.len() {
+        let q = peaks[i]
+        let top = k.gorge_pillar(vat(q.0, GORGE_CROWN - 1.5, q.1), q.2, q.3 + 1.5, 70 + i.to_u32() * 3)
+        match i {
+            0 => { k.gorge_larch(top.go(RIGHT, -0.3), 5.0, 1.05, 81); k.gorge_cedar(top.go(RIGHT, 0.8).go(TOWARD, 0.4).add(v3(0.0, -0.2, 0.0)), 3.2, 0.7, 82) }
+            1 => k.gorge_maple(top, 2.8, 1.2, 0, RIGHT.mul(-0.5), 61)
+            2 => k.gorge_shrub(top, 0.7, 2)
+            3 => k.gorge_shrub(top, 0.7, 1)
+            _ => {}
+        }
+    }
+    let knobs: [(f32, f32, f32, f32); 3] = [(3.6, -12.4, 1.1, 2.2), (4.9, -11.4, 0.8, 1.0), (2.6, -13.4, 0.9, 3.0)]
+    for i in 0..knobs.len() { let q = knobs[i]; let _ = k.gorge_pillar(vat(q.0, GORGE_HIGH - 1.0, q.1), q.2, q.3 + 1.0, 90 + i.to_u32()) }
+}
+
+fn Kit.gorge_shoulders(mut k: Kit) {
+    let list: [(f32, f32, f32, f32, u64); 4] = [(0.8, -6.4, 1.3, 3.6, 0), (3.0, -6.6, 1.2, 2.4, 1), (-5.5, -6.0, 1.1, 3.0, 2), (-6.5, -5.6, 0.9, 6.0, 9)]
+    for i in 0..list.len() {
+        let q = list[i]
+        let top = k.gorge_pillar(vat(q.0, -1.0, q.1), q.2, q.3 + 1.0, 200 + i.to_u32() * 7)
+        if q.4 == 9 { k.gorge_cedar(top, 3.4, 0.8, 83) } else if i == 1 { k.gorge_shrub(top, 0.75, q.4) } else { k.gorge_maple(top, 2.8, 1.2, q.4, TOWARD.mul(0.4), 300 + i.to_u32()) }
+    }
+}

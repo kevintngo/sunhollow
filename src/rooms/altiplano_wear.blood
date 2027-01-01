@@ -1,0 +1,119 @@
+namespace city
+
+fn altiplano_skin(n: u32) -> u32 { nth([BRONZE, HONEY, BRONZE, BRONZE, PEACH, HONEY], (hash(n * 7 + 3) % 6).to_u64()) }
+
+fn Kit.altiplano_hat(mut k: Kit, kind: u64, c: u32, band: u32) {
+    match kind % 4 {
+        0 => {
+            k.use(FABRIC, c)
+            k.lathe([v2(0.0, 0.0), v2(0.62, 0.0), v2(0.66, 0.06), v2(0.60, 0.05), v2(0.40, 0.04)], 24)
+            k.lathe([v2(0.40, 0.03), v2(0.41, 0.25), v2(0.36, 0.45), v2(0.22, 0.58), v2(0.0, 0.62)], 24)
+            k.use(FABRIC, band)
+            k.lathe([v2(0.415, 0.05), v2(0.42, 0.16)], 24)
+        }
+        1 => {
+            k.use(FABRIC, c)
+            k.lathe([v2(0.0, 0.0), v2(0.40, 0.0), v2(0.95, 0.10), v2(0.98, 0.16), v2(0.45, 0.14), v2(0.30, 0.30), v2(0.0, 0.32)], 28)
+            k.use(FABRIC, band)
+            k.lathe([v2(0.99, 0.10), v2(1.0, 0.18), v2(0.80, 0.17)], 28)
+            k.use(FABRIC, ALTIPLANO_GOLD)
+            k.lathe([v2(0.70, 0.165), v2(0.58, 0.16)], 28)
+        }
+        2 => {
+            k.cloth(24, 8, 1.0, 0, { u, v =>
+                let row = (v * 8.0).to_u64()
+                let zig = (u * 12.0).to_u64() % 2 == 0
+                (FABRIC, if row == 1 || row == 5 { band } else if row == 3 { if zig { band } else { c } } else { c })
+            }, { u, v =>
+                let a = u * TAU
+                let e = v * PI * 0.5
+                v3(cos(a) * 0.43 * cos(e), -0.12 + 0.62 * sin(e), -sin(a) * 0.47 * cos(e))
+            })
+            k.use(FABRIC, c)
+            for m in [1.0f32, -1.0] {
+                k.sheet(4, 4, { u, v => v3(m * (0.43 - 0.04 * v), -0.10 - 0.45 * v, (u - 0.5) * 0.4 * (1.0 - v * 0.9)) })
+                k.use(FABRIC, band)
+                k.rod(v3(m * 0.39, -0.55, 0.0), v3(m * 0.38, -0.85, 0.02), 0.03, 5)
+                k.orb(v3(m * 0.38, -0.9, 0.02), 0.07)
+                k.use(FABRIC, c)
+            }
+            k.use(FABRIC, band)
+            k.orb(v3(0.0, 0.56, 0.0), 0.13)
+        }
+        _ => {
+            k.use(FABRIC, ALTIPLANO_CREAM)
+            k.lathe([v2(0.0, 0.0), v2(0.80, 0.02), v2(0.82, 0.07), v2(0.40, 0.06)], 24)
+            k.lathe([v2(0.40, 0.05), v2(0.36, 0.55), v2(0.30, 0.62), v2(0.0, 0.62)], 24)
+            k.use(FABRIC, ALTIPLANO_BLACK)
+            k.lathe([v2(0.41, 0.07), v2(0.40, 0.22)], 24)
+        }
+    }
+}
+
+fn Stage.altiplano_enlist(mut s: Stage, b: Body, w: Wear, hat: u64, c: u32, band: u32) -> u32 needs { std.tasks.Tasks } {
+    let who = somebody(b, w, s.seed + s.folk.len().to_u32() * 13 + 5)
+    if hat < 4 {
+        let lift_: f32 = if hat == 2 { 0.16 } else if hat == 0 { 0.30 } else { 0.26 }
+        let back = who.head.put(sized(b.head_size()).then(shift(0.0, lift_, -0.06)).then(turn_x(-0.12)))
+        who.head.altiplano_hat(hat, c, band)
+        who.head.at = back
+        if b.woman && hat != 2 {
+            let bb = who.head.put(sized(b.head_size()))
+            who.head.use(LOCKS, w.hair)
+            for m in [1.0f32, -1.0] {
+                who.head.tube([v3(m * 0.25, -0.1, -0.3), v3(m * 0.32, -0.7, -0.42), v3(m * 0.30, -1.5, -0.5)], [0.10, 0.09, 0.06], 8)
+                who.head.use(FABRIC, band)
+                who.head.orb(v3(m * 0.30, -1.55, -0.5), 0.1)
+                who.head.use(LOCKS, w.hair)
+            }
+            who.head.at = bb
+        }
+    }
+    s.folk.push(who)
+    s.folk.len().to_u32() - 1
+}
+
+fn Stage.altiplano_woman(mut s: Stage, n: u32, skirt: u32, shawl: u32) -> u32 needs { std.tasks.Tasks } {
+    let h = hash(n * 13 + 1)
+    let d = dice(n)
+    let skin = altiplano_skin(n)
+    let b = Body { woman: true, tall: d.span(1.55, 1.68), girth: d.span(1.0, 1.2) }
+    let w = Wear { garb: .Gown, skin, hair: if h % 7 == 0 { SILVER } else { RAVEN }, style: .Bun, main: skirt, under: ALTIPLANO_CREAM,
+        vest: skirt, band: shawl, collar: 2, long: 3.9, flare: 0.42, arms: if h % 3 == 0 { 3 } else { 0 }, hose: skin, shoes: ALTIPLANO_BLACK }
+    let hat = [0u64, 1, 3, 0, 1][(h / 8 % 5).to_u64()]
+    s.altiplano_enlist(b, w, hat, if hat == 0 { nth([ALTIPLANO_WOOD, ALTIPLANO_BLACK, ALTIPLANO_GREY], h.to_u64()) } else { ALTIPLANO_CRIMSON }, shawl)
+}
+
+fn Stage.altiplano_man(mut s: Stage, n: u32, top: u32, trim_: u32) -> u32 needs { std.tasks.Tasks } {
+    let h = hash(n * 17 + 5)
+    let d = dice(n + 100)
+    let b = Body { woman: false, tall: d.span(1.64, 1.78), girth: d.span(0.95, 1.15) }
+    let legs = nth([ALTIPLANO_BLACK, ALTIPLANO_CHARCOAL, ALTIPLANO_WOOD, ALTIPLANO_CREAM], (h / 4).to_u64())
+    let w = if h % 3 == 0 {
+        Wear { garb: .Shirt, skin: altiplano_skin(n), hair: RAVEN, style: .Short, main: top, under: ALTIPLANO_CREAM, vest: top, band: trim_, legs, arms: 0, shoes: ALTIPLANO_WOOD, collar: 1 }
+    } else {
+        Wear { garb: .Robe, skin: altiplano_skin(n), hair: RAVEN, style: .Short, main: top, under: trim_, band: trim_, legs, long: 1.9, flare: 0.45, arms: 2, shoes: ALTIPLANO_WOOD }
+    }
+    if h % 4 == 1 { return s.altiplano_enlist(b, Wear { hat: .Wide, hat_dye: nth([ALTIPLANO_WOOD, ALTIPLANO_CREAM, ALTIPLANO_BLACK], h.to_u64()), ..w }, 9, 0, 0) }
+    let cap = if h % 2 == 0 || trim_ == ALTIPLANO_CREAM { ALTIPLANO_CRIMSON } else { trim_ }
+    s.altiplano_enlist(b, w, 2, cap, if cap == ALTIPLANO_GOLD || cap == ALTIPLANO_MARIGOLD { ALTIPLANO_CRIMSON } else if h % 2 == 0 { ALTIPLANO_CREAM } else { ALTIPLANO_GOLD })
+}
+
+fn Stage.altiplano_child(mut s: Stage, n: u32, top: u32, trim_: u32) -> u32 needs { std.tasks.Tasks } {
+    let d = dice(n * 3)
+    let girl = n % 2 == 0
+    let b = Body { woman: girl, tall: d.span(1.15, 1.35), grown: 0.42 }
+    let skin = altiplano_skin(n)
+    let w = if girl { Wear { garb: .Gown, skin, hair: RAVEN, style: .Bun, main: top, under: ALTIPLANO_CREAM, vest: top, band: trim_, long: 3.4, flare: 0.35, hose: skin, shoes: ALTIPLANO_WOOD } }
+        else { Wear { garb: .Robe, skin, hair: RAVEN, style: .Short, main: top, under: trim_, band: trim_, legs: ALTIPLANO_CHARCOAL, long: 1.6, flare: 0.3, arms: 2, shoes: ALTIPLANO_WOOD } }
+    s.altiplano_enlist(b, w, 2, if girl && trim_ != ALTIPLANO_CREAM { trim_ } else { ALTIPLANO_CRIMSON }, if trim_ == ALTIPLANO_GOLD { ALTIPLANO_CREAM } else { ALTIPLANO_GOLD })
+}
+
+fn Stage.altiplano_here(mut s: Stage, who: u32, at: V3, turn: f32, d: Doing) {
+    s.stay(who, at, turn, d, 12, if d.act == Act.Stand || d.act == Act.Sit || d.act == Act.Listen { 3 } else { 2 })
+    s.finely(140.0)
+}
+
+fn Stage.altiplano_in(mut s: Stage, who: u32, m: Xf, x: f32, z: f32, turn: f32, d: Doing) {
+    s.altiplano_here(who, m.point(v3(x, 0.0, z)), m.turn() + turn, d)
+}

@@ -1,0 +1,125 @@
+namespace city
+
+fn carnival_edge() -> Vec<V2> {
+    path2([v2(-14.0, -3.8), v2(-10.0, -4.8), v2(-6.5, -5.6), v2(-3.0, -5.8), v2(0.5, -6.0), v2(3.2, -6.6), v2(5.2, -8.6), v2(8.0, -11.5)], 6)
+}
+
+fn carnival_edge_t(edge: [V2], r: f32) -> f32 {
+    for i in 1..edge.len() {
+        if r <= edge[i].x { return mix(edge[i - 1].y, edge[i].y, sat((r - edge[i - 1].x) / max(edge[i].x - edge[i - 1].x, 0.001))) }
+    }
+    edge[edge.len() - 1].y
+}
+
+fn carnival_walk() -> Vec<V2> {
+    let g = carnival_arch_at()
+    let pts = [g.point(v3(0.0, 0.0, 4.0)), g.point(v3(0.0, 0.0, 2.0)), g.o, g.point(v3(-0.1, 0.0, -1.4)), ground_at(-1.55, 8.6), ground_at(-1.6, 6.3), ground_at(-1.0, 4.0), ground_at(-0.4, 2.8)]
+    path2([v2(p.x, p.z) for p in pts], 5)
+}
+
+const CARNIVAL_WALK: f32 = 1.05
+
+fn carnival_hedge_line(m: f32) -> Vec<V2> {
+    let g = carnival_arch_at()
+    let a = g.point(v3(m * 2.2, 0.0, 0.0))
+    let pts: Vec<V3> = if m < 0.0 { [a, ground_at(-4.3, 11.3), ground_at(-5.5, 10.2)] } else { [a, g.point(v3(2.9, 0.0, 0.0)), g.point(v3(3.6, 0.0, 0.0))] }
+    path2([v2(p.x, p.z) for p in pts], 4)
+}
+
+fn carnival_sand(x: f32, z: f32) -> f32 {
+    let v = in_view(x, z)
+    let p = v3(x, 0.0, z)
+    let edge = 12.0 - max(abs(x), abs(z))
+    let n = noise2(x * 0.35, z * 0.35, 71) * 1.2 + noise2(x * 1.3, z * 1.3, 72) * 0.25
+    let s = edge - 1.5 + n
+    s = min(s, v.sub(v2(1.5, 16.0)).len() - 5.0 + n)
+    s = min(s, v.sub(v2(-16.5, 0.5)).len() - 4.2 + n)
+    s = min(s, v.sub(v2(16.5, -0.5)).len() - 3.4 + n)
+    s = min(s, v.sub(v2(-11.0, 6.0)).len() - 2.8 + n)
+    s = min(s, v.sub(v2(-5.2, 10.6)).len() - 2.6 + n)
+    s = min(s, v.sub(v2(8.5, 9.0)).len() - 3.0 + n)
+    s = max(s, 2.2 - p.sub(carnival_tramp_at()).len() + n * 0.3)
+    s = max(s, 3.8 - p.sub(carnival_round_at()).len() + n * 0.3)
+    s = max(s, 3.6 - p.sub(carnival_swing_at()).len() + n * 0.3)
+    let g = carnival_local(carnival_arch_at(), p)
+    if g.z > -6.0 && abs(g.x) < 8.0 {
+        s = max(s, min(min(2.4 - abs(g.x - 0.3), -g.z + 0.2), g.z + 6.0) + n * 0.3)
+        s = min(s, -g.z - 0.1 + n * 0.15)
+    }
+    s
+}
+
+fn Kit.carnival_land(mut k: Kit, edge: [V2], garden: [V2]) {
+    let n: u64 = 160
+    k.skin(n, n, { u, v =>
+        let x = -12.0 + 24.0 * u
+        let z = 12.0 - 24.0 * v
+        if carnival_sand(x, z) > 0.0 && !inside(garden, x, z) { (CARNIVAL_GROUND, 0u32) } else { (CARNIVAL_MEADOW, 0u32) }
+    }, { u, v => v2(-12.0 + 24.0 * u, 12.0 - 24.0 * v) }, { u, v => v3(-12.0 + 24.0 * u, 0.0, 12.0 - 24.0 * v) })
+
+    k.carnival_paving()
+
+    let plan_: Vec<V2> = []
+    let front: Vec<V3> = []
+    for q in edge {
+        let p = plan_at(q.x, q.y)
+        if abs(p.x) < 12.0 && abs(p.y) < 12.0 { plan_.push(p); front.push(v3(p.x, 0.0, p.y)) }
+    }
+    let a = front[0]
+    let b = front[front.len() - 1]
+    let a0 = a.add(a.sub(front[1]).norm().mul(min(12.0 + a.x, 12.0 + a.z) * 1.0))
+    let a1 = v3(-12.0, 0.0, clamp(a0.z, -12.0, 12.0))
+    let b0 = b.add(b.sub(front[front.len() - 2]).norm().mul(12.0 + b.z))
+    let b1 = v3(clamp(b0.x, -12.0, 12.0), 0.0, -12.0)
+    let wall: Vec<V3> = [a1]
+    for p in front { wall.push(p) }
+    wall.push(b1)
+    let top: Vec<V2> = [v2(p.x, p.z) for p in wall]
+    top.push(v2(-12.0, -12.0))
+    k.use(CARNIVAL_MEADOW, 0)
+    k.floor(top, CARNIVAL_TERRACE)
+    k.use(CARNIVAL_WALL, 0)
+    k.skirt([v2(p.x, p.z) for p in wall], -0.05, CARNIVAL_TERRACE, false)
+    k.use(CARNIVAL_STONE, 0)
+    k.sweep([p.add(v3(0.0, CARNIVAL_TERRACE - 0.08, 0.0)) for p in wall], [v2(-0.22, 0.0), v2(-0.22, 0.18), v2(0.22, 0.18), v2(0.22, 0.0)], UPWARD, false)
+    let w = k.put(carnival_wheel_at())
+    k.use(CARNIVAL_CHECK, 0)
+    k.floor(rounded(-4.2, -1.8, 5.8, 3.2, 1.2), 0.015)
+    k.at = w
+    for i in 0..wall.len() - 1 {
+        if i % 2 == 0 { k.garland([wall[i].add(v3(0.0, CARNIVAL_TERRACE + 0.1, 0.0)), wall[i + 1].add(v3(0.0, CARNIVAL_TERRACE + 0.1, 0.0))], 0.25, 40.0, [CARNIVAL_LEAF1, CARNIVAL_LEAF2, CARNIVAL_LEAF3], CARNIVAL_SUN, 0.25) }
+    }
+}
+
+fn Kit.carnival_paving(mut k: Kit) {
+    let line = carnival_walk()
+    let W = CARNIVAL_WALK
+    let bands: [(f32, f32, u32, u32); 3] = [(W + 0.16, 0.012, INLAY, CARNIVAL_AMBER), (W + 0.02, 0.018, INLAY, CARNIVAL_CREAM), (W - 0.08, 0.024, CARNIVAL_PAVE, 0)]
+    for b in bands {
+        let (l, r) = edges_of(line, b.0, 0.0, 1)
+        k.use(b.2, b.3)
+        let _ = k.fresh()
+        for i in 0..line.len() - 1 {
+            let q = [kept_in(l[i], 0.02), kept_in(r[i], 0.02), kept_in(r[i + 1], 0.02), kept_in(l[i + 1], 0.02)]
+            let y = b.1
+            k.flat3(v3(q[0].x, y, q[0].y), v3(q[1].x, y, q[1].y), v3(q[2].x, y, q[2].y))
+            k.flat3(v3(q[0].x, y, q[0].y), v3(q[2].x, y, q[2].y), v3(q[3].x, y, q[3].y))
+        }
+    }
+    let c = carnival_dance_at()
+    k.use(INLAY, CARNIVAL_AMBER)
+    k.floor(ring2(c.x, c.z, CARNIVAL_DANCE_R + 0.80, 56), 0.012)
+    k.use(INLAY, CARNIVAL_CREAM)
+    k.floor(ring2(c.x, c.z, CARNIVAL_DANCE_R + 0.66, 56), 0.018)
+    k.use(CARNIVAL_PAVE, 0)
+    k.floor(ring2(c.x, c.z, CARNIVAL_DANCE_R + 0.56, 56), 0.024)
+    for i in [17u64, 27] {
+        let q = line[i]
+        k.use(INLAY, CARNIVAL_GOLD)
+        k.floor(star_plan(q, 0.7, 0.38, 12), 0.036)
+        k.use(INLAY, CARNIVAL_CREAM)
+        k.floor(ring2(q.x, q.y, 0.3, 20), 0.042)
+        k.use(INLAY, CARNIVAL_SUN)
+        k.floor(ring2(q.x, q.y, 0.18, 16), 0.048)
+    }
+}

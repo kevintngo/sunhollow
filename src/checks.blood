@@ -1,0 +1,74 @@
+namespace city
+
+fn nearly(a: f32, b: f32) -> bool { abs(a - b) < 0.001 }
+
+test "view placement and its inverse agree" {
+    let g = ground_at(3.0, -5.0)
+    let v = in_view(g.x, g.z)
+    assert nearly(v.x, 3.0) && nearly(v.y, -5.0)
+    let p = aloft(4.0, 12.0, -6.0)
+    assert nearly(p.dot(RIGHT), 4.0) && nearly(p.dot(UP), 12.0)
+    assert vspot(0.0, 0.0, 0.0, 0.0).z.dot(TOWARD) > 0.999
+}
+
+test "outlines grow outward whichever way they run" {
+    let ring = ring2(0.0, 0.0, 2.0, 32)
+    let back = [ring[31 - i] for i in 0..32]
+    assert abs(outset(ring, 0.5)[3].len() - 2.5) < 0.01
+    assert abs(outset(back, 0.5)[3].len() - 2.5) < 0.01
+    for (a, o) in round_plan(back, 1.0) { assert a.norm().dot(o) > 0.95 }
+    assert inside(ring, 0.5, 0.5) && !inside(ring, 2.5, 0.0)
+    assert nearly(depth_in_plan([v2(0.0, 0.0), v2(4.0, 0.0), v2(4.0, 4.0), v2(0.0, 4.0)], 1.0, 2.0), 1.0)
+}
+
+test "a shuttle goes there and back and closes its loop" {
+    let line: [V3; 3] = [v3(0.0, 0.0, 0.0), v3(4.0, 0.0, 0.0), v3(4.0, 0.0, 4.0)]
+    assert along_line(line, 0.75).sub(v3(4.0, 0.0, 2.0)).len() < 0.001
+    let s = Stage.new(1)
+    s.shuttle(0, line, 40, 10, 2, 4, 8, true, 90.0)
+    let t = s.actors[0].track.clone()
+    assert t.len() == 100
+    assert t[0].at.len() < 0.001
+    assert t[55].at.sub(line[2]).len() < 0.001
+    assert t[99].at.len() < 0.1
+}
+
+test "water leaving through a near side is found" {
+    let shore = shore_of(48, { x, z => 2.0 - abs(x - 3.0) })
+    let gaps = gaps_of(shore)
+    assert gaps.len() == 1
+    assert gaps[0].x == 0.0 && abs(gaps[0].y - 0.9) < 0.3 && abs(gaps[0].z - 5.1) < 0.3
+}
+
+test "every island has its own place and its own turn" {
+    let all = places()
+    for i in 0..all.len() { for j in i + 1..all.len() {
+        assert all[i].name != all[j].name && all[i].turn != all[j].turn
+        assert all[i].at().sub(all[j].at()).len() > 30.0
+    } }
+    assert sun_paints().len() >= (OWN_GREEN + 8).to_u64()
+    assert sun_looks().len() > OWN_LOOK.to_u64()
+}
+
+test "drifting things share their drawings and close their loops" {
+    let s = Stage.new(1)
+    s.drift(0, 48, 2, 6, 0.0, true, 90.0, { u => v3(0.0, to_and_fro(u), 0.0) })
+    assert s.actors[0].shots.len() == 6 && s.actors[0].track.len() == 48
+    assert nearly(s.actors[0].track[24].at.y, 1.0)
+    s.swarm(1, V3 {}, 2.0, 5.0, 5, 60, 1, 10, true, 90.0)
+    assert s.actors.len() == 6 && s.actors[1].shots.len() == 10
+    assert nearly(vspot(1.0, 0.0, 2.0, 0.3).turn(), 1.085398)
+}
+
+test "all eighteen islands have a place on the sheet" {
+    assert places().len() == 18
+}
+
+test "fuller color deepens pale hues and leaves greys alone" {
+    let grey = fuller(v3(0.4, 0.4, 0.4))
+    assert nearly(grey.x, 0.4) && nearly(grey.z, 0.4)
+    let pale = fuller(v3(0.05, 0.30, 0.20))
+    assert pale.y - pale.x > 0.35 && pale.x < 0.05
+    let strong = fuller(v3(0.0, 2.5, 1.0))
+    assert strong.y > 2.5 && strong.y < 3.0
+}

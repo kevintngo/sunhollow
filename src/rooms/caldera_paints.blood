@@ -1,0 +1,182 @@
+namespace city
+
+const CALDERA_OCHRE: u32 = 160
+const CALDERA_ROCK2: u32 = 161
+const CALDERA_ROCK3: u32 = 162
+const CALDERA_ROCK4: u32 = 163
+const CALDERA_LEMON: u32 = 164
+const CALDERA_CLAY: u32 = 165
+const CALDERA_SAND: u32 = 166
+const CALDERA_RUST: u32 = 167
+const CALDERA_BLOOM1: u32 = 168
+const CALDERA_BLOOM2: u32 = 169
+const CALDERA_BLOOM3: u32 = 170
+const CALDERA_BLOOM4: u32 = 171
+const CALDERA_RED: u32 = 172
+const CALDERA_CORAL: u32 = 173
+const CALDERA_BLUSHWALL: u32 = 174
+const CALDERA_PLUM: u32 = 175
+const CALDERA_DONKEY: u32 = 177
+const CALDERA_DONKEY2: u32 = 178
+const CALDERA_OCHREWALL: u32 = 179
+const CALDERA_ROCK5: u32 = 180
+const CALDERA_GREY: u32 = 181
+const CALDERA_THYME: u32 = 182
+const CALDERA_LANE: u32 = 183
+const CALDERA_COBALT: u32 = 184
+const CALDERA_ULTRA: u32 = 185
+const CALDERA_AZURE: u32 = 186
+const CALDERA_SKY: u32 = 187
+const CALDERA_NAVY: u32 = 188
+const CALDERA_WHITE: u32 = 189
+const CALDERA_GULLGREY: u32 = 190
+const CALDERA_CUT0: u32 = 192
+const CALDERA_CUT1: u32 = 193
+const CALDERA_TEAL: u32 = 194
+const CALDERA_SILVER: u32 = 195
+const CALDERA_FARROCK: u32 = 196
+const CALDERA_AGAVE: u32 = 197
+const CALDERA_DEEPROCK: u32 = 198
+const CALDERA_LEAF1: u32 = 200
+const CALDERA_LEAF2: u32 = 201
+const CALDERA_LEAF3: u32 = 202
+const CALDERA_LEAF4: u32 = 203
+const CALDERA_OLIVE1: u32 = 204
+const CALDERA_OLIVE2: u32 = 205
+const CALDERA_WEED: u32 = 206
+const CALDERA_WEED2: u32 = 207
+const CALDERA_WOOD: u32 = 80
+const CALDERA_GOLD: u32 = 81
+const CALDERA_CREAM: u32 = 82
+const CALDERA_ORANGE: u32 = 83
+const CALDERA_ROPE: u32 = 84
+const CALDERA_WETROCK: u32 = 85
+const CALDERA_STONE2: u32 = 86
+const CALDERA_BRONZE: u32 = 87
+const CALDERA_TOP: u32 = 60
+const CALDERA_TOPS: u64 = 20
+const CALDERA_LIME: u32 = 140
+const CALDERA_DOME: u32 = 141
+const CALDERA_CLIFF: u32 = 142
+const CALDERA_PAVE: u32 = 143
+const CALDERA_WALL: u32 = 144
+const CALDERA_CUTWASH: u32 = 145
+const CALDERA_UNDER: u32 = 146
+const CALDERA_LIFE: u32 = 147
+const CALDERA_CLOTH: u32 = 148
+const CALDERA_PAINT: u32 = 149
+const CALDERA_BLOOM: u32 = 150
+const CALDERA_BLOOMHEART: u32 = 151
+const CALDERA_GRAVELBED: u32 = 152
+const CALDERA_HOLLOW: u32 = 153
+const CALDERA_POOLWATER: u32 = 154
+const CALDERA_TILE: u32 = 155
+const CALDERA_BEDROCK: u32 = 156
+const CALDERA_FAR: u32 = 157
+const CALDERA_SPRAY: u32 = 158
+const CALDERA_GILT: u32 = 159
+const CALDERA_PANE: u32 = 160
+const CALDERA_STEP: u32 = 161
+const CALDERA_FUR: u32 = 162
+
+fn caldera_ramp(stops: [V3], t: f32) -> V3 {
+    let u = sat(t) * f(stops.len() - 1)
+    let i = umin(u.to_u64(), stops.len() - 2)
+    stops[i].lerp(stops[i + 1], u - f(i))
+}
+
+fn caldera_top(d: f32) -> u32 { CALDERA_TOP + umin((sat(d) * f(CALDERA_TOPS)).to_u64(), CALDERA_TOPS - 1).to_u32() }
+
+fn caldera_paints() -> Vec<V3> {
+    let p = sun_paints()
+    mix_row(mut p, 160, [v3(0.9, 0.5, 0.18), v3(0.74, 0.36, 0.16), v3(0.95, 0.64, 0.34), v3(0.58, 0.27, 0.15), v3(1.0, 0.76, 0.02), v3(0.82, 0.24, 0.07), v3(0.95, 0.74, 0.44), v3(0.85, 0.16, 0.03)])
+    mix_row(mut p, 168, [v3(1.0, 0.22, 0.62), v3(0.95, 0.05, 0.48), v3(0.72, 0.02, 0.38), v3(0.42, 0.01, 0.28), v3(0.9, 0.05, 0.04), v3(1.0, 0.26, 0.16), v3(1.0, 0.56, 0.46), v3(0.3, 0.04, 0.36)])
+    mix_row(mut p, 176, [v3(0.86, 0.66, 0.42), v3(0.46, 0.38, 0.34), v3(0.26, 0.2, 0.2), v3(1.0, 0.66, 0.24), v3(0.5, 0.32, 0.3), v3(0.72, 0.7, 0.74), v3(0.58, 0.3, 0.9), v3(0.02, 0.3, 0.8)])
+    mix_row(mut p, 184, [v3(0.015, 0.09, 0.75), v3(0.03, 0.04, 0.52), v3(0.03, 0.28, 0.95), v3(0.3, 0.58, 1.0), v3(0.02, 0.04, 0.24), v3(1.0, 1.0, 1.0), v3(0.42, 0.48, 0.60)])
+    mix_row(mut p, 192, [v3(0.06, 0.42, 0.98), v3(0.02, 0.03, 0.28), v3(0.0, 0.5, 0.62), v3(0.62, 0.68, 0.8), v3(0.04, 0.12, 0.5), v3(0.22, 0.56, 0.5), v3(0.2, 0.2, 0.42)])
+    mix_row(mut p, 200, [v3(0.48, 0.72, 0.08), v3(0.2, 0.52, 0.08), v3(0.07, 0.36, 0.12), v3(0.03, 0.21, 0.14), v3(0.55, 0.68, 0.32), v3(0.3, 0.46, 0.24), v3(0.12, 0.48, 0.2), v3(0.36, 0.62, 0.14)])
+    mix_row(mut p, 80, [v3(0.72, 0.42, 0.2), v3(1.0, 0.66, 0.06), v3(1.0, 0.96, 0.86), v3(1.0, 0.38, 0.02), v3(0.88, 0.66, 0.36), v3(0.4, 0.28, 0.28), v3(0.94, 0.86, 0.72), v3(0.9, 0.6, 0.2)])
+    let top: [V3; 6] = [v3(0.10, 0.62, 0.98), v3(0.05, 0.40, 0.96), v3(0.03, 0.25, 0.90), v3(0.025, 0.16, 0.80), v3(0.02, 0.10, 0.68), v3(0.02, 0.07, 0.54)]
+    for i in 0..CALDERA_TOPS { remix(mut p, CALDERA_TOP + i.to_u32(), caldera_ramp(top, f(i) / f(CALDERA_TOPS - 1))) }
+    remix(mut p, TILE_GOLD, v3(1.0, 0.76, 0.18))
+    remix(mut p, TILE_BLUE, v3(0.02, 0.10, 0.72))
+    remix(mut p, TILE_TEAL, v3(0.06, 0.32, 0.92))
+    remix(mut p, DEEP_GREEN, v3(0.14, 0.38, 0.30))
+    remix(mut p, EMERALD, v3(0.18, 0.48, 0.34))
+    remix(mut p, GREEN, v3(0.32, 0.58, 0.30))
+    p
+}
+
+fn caldera_looks() -> Vec<Look> {
+    let l = sun_looks()
+    let blue = v3(0.46, 0.32, 0.06)
+    let warm = v3(0.10, 0.30, 0.22)
+    let rockcool = v3(0.26, 0.30, 0.14)
+    set_look(mut l, CALDERA_LIME, Look { pale: 1.25, rough: 0.03, wash: v3(1.0, 1.0, 0.99), pitch: 12.0, ink: 8, edge: 8, line: 0.9, most: 0.24, pencil: 0.25, cool: blue, sunny: 0.5 })
+    set_look(mut l, CALDERA_DOME, Look { pale: 1.2, rough: 0.0, wash: v3(0.015, 0.10, 0.76), pitch: 10.0, ink: 8, edge: 8, line: 0.9, most: 0.40, pencil: 0.5, cool: v3(0.30, 0.34, 0.06), sunny: 0.0 })
+    set_look(mut l, CALDERA_CLIFF, Look { lay: .Strata, w: 5.0, h: 0.9, bevel: 0.0, pale: 1.05, rough: 0.18, mixed: 0.08, wash: v3(0.88, 0.50, 0.24), pair: CALDERA_ROCK2, net: CALDERA_ROCK3, spot: CALDERA_ROCK4, ink: 7, edge: 7, pitch: 12.0, line: 0.85, most: 0.45, pencil: 1.0, cool: rockcool })
+    set_look(mut l, CALDERA_PAVE, Look { lay: .Flags, w: 1.1, h: 0.8, pale: 1.2, bevel: 0.03, rough: 0.04, pitch: 11.0, motley: 0.35, wash: v3(0.98, 0.88, 0.74), ink: 8, edge: 8, line: 0.75, most: 0.32, pencil: 0.4, cool: blue })
+    set_look(mut l, CALDERA_WALL, Look { lay: .Ashlar, w: 0.9, h: 0.42, bevel: 0.03, pale: 1.1, rough: 0.1, motley: 0.5, wash: v3(0.94, 0.72, 0.48), pitch: 10.0, ink: 7, edge: 7, line: 0.8, most: 0.45, pencil: 0.7, cool: v3(0.32, 0.30, 0.12) })
+    let deep = Look { pale: 3.0, rough: 0.0, wash: v3(0.1, 0.4, 0.85), lined: false, ink: 8, edge: 8, line: 0.6, most: 0.1, pencil: 0.0, level: true, cool: v3(0.05, 0.03, 0.0), sunny: 0.0 }
+    set_look(mut l, CALDERA_CUTWASH, Look { lay: .Meadow, w: CALDERA_WASH_W, bevel: 0.0, mixed: 0.0, wash: v3(0.02, 0.14, 0.72), pair: CALDERA_CUT0, net: CALDERA_CUT1, spot: CALDERA_CUT1, ..deep })
+    set_look(mut l, CALDERA_UNDER, Look { pale: 2.0, rough: 0.08, wash: v3(0.8, 0.7, 0.6), pitch: 8.0, ink: 8, edge: 8, line: 0.7, tinted: true, most: 0.32, pencil: 0.35, cool: v3(0.26, 0.22, 0.06), ember: v3(0.10, 0.28, 0.14), sunny: 0.0 })
+    set_look(mut l, CALDERA_LIFE, Look { pale: 2.2, rough: 0.0, wash: v3(0.6, 0.7, 0.9), lined: false, ink: 8, edge: 8, line: 0.75, most: 0.3, pencil: 0.0, cool: v3(0.20, 0.16, 0.05), ember: v3(0.06, 0.22, 0.12), sunny: 0.0 })
+    set_look(mut l, CALDERA_CLOTH, Look { pale: 1.25, rough: 0.0, wash: v3(1.0, 0.99, 0.96), pitch: 8.0, line: 0.9, crease: 0.3, ink: 8, thin: 0.9, tinted: true, most: 0.32, pencil: 0.4, ember: warm })
+    set_look(mut l, CALDERA_PAINT, Look { pale: 1.15, rough: 0.0, wash: v3(0.1, 0.3, 0.85), pitch: 9.0, ink: 8, tinted: true, most: 0.4, line: 0.85, pencil: 0.4, ember: warm })
+    set_look(mut l, CALDERA_BLOOM, Look { pale: 1.15, rough: 0.0, wash: v3(0.96, 0.16, 0.62), lined: false, ink: 10, edge: 10, line: 0.5, dabbed: true, pencil: 0.8, cool: v3(0.12, 0.40, 0.10), most: 0.4 })
+    set_look(mut l, CALDERA_BLOOMHEART, Look { pale: 0.6, rough: 0.0, wash: v3(0.6, 0.05, 0.44), lined: false, ink: 10, edge: 10, line: 0.4, dabbed: true, cool: v3(0.12, 0.30, 0.10), most: 0.5 })
+    set_look(mut l, CALDERA_GRAVELBED, Look { lay: .Soil, pale: 1.1, rough: 0.3, wash: v3(0.90, 0.66, 0.40), ink: 7, edge: 7, line: 0.6, most: 0.35, pencil: 0.8, cool: rockcool })
+    set_look(mut l, CALDERA_HOLLOW, Look { pale: 0.6, rough: 0.0, wash: v3(0.10, 0.12, 0.32), ink: 8, edge: 8, line: 0.6, most: 0.4, pencil: 0.3, lined: false })
+    set_look(mut l, CALDERA_POOLWATER, Look { lay: .Water, pale: 1.0, rough: 0.05, shine: 0.3, wash: v3(0.04, 0.62, 1.0), pitch: 14.0, ink: 8, edge: 8, line: 0.6, most: 0.2, pencil: 0.4 })
+    set_look(mut l, CALDERA_TILE, Look { lay: .Tiles, w: 0.4, h: 0.4, bevel: 0.01, pale: 1.2, rough: 0.0, wash: v3(1.0, 1.0, 1.0), pair: CALDERA_AZURE, ink: 8, most: 0.3, pencil: 0.3, cool: blue })
+    set_look(mut l, CALDERA_BEDROCK, Look { lay: .Strata, w: 4.0, h: 0.45, bevel: 0.0, pale: 1.2, rough: 0.25, mixed: 0.08, wash: v3(0.82, 0.52, 0.32), pair: CALDERA_ROCK2, net: CALDERA_ROCK3, spot: CALDERA_ROCK5, ink: 7, level: true, most: 0.45, pencil: 0.8, cool: rockcool })
+    set_look(mut l, CALDERA_FAR, Look { pale: 3.0, rough: 0.0, lined: false, ink: 8, edge: 8, line: 0.2, most: 0.05, pencil: 0.2, sunny: 0.0, cool: v3(0.03, 0.02, 0.0) })
+    set_look(mut l, CALDERA_SPRAY, Look { pale: 1.0, rough: 0.0, glow: 1.0, wash: v3(0.96, 0.99, 1.0), lined: false, ink: 8, edge: 8, line: 0.25 })
+    set_look(mut l, CALDERA_GILT, Look { pale: 1.4, rough: 0.0, wash: v3(1.0, 0.74, 0.18), pitch: 7.0, ink: 7, edge: 7, line: 0.75, most: 0.3, pencil: 0.2, cool: v3(0.04, 0.20, 0.18) })
+    set_look(mut l, CALDERA_PANE, Look { pale: 1.2, rough: 0.0, wash: v3(0.06, 0.12, 0.40), lined: false, ink: 8, edge: 8, line: 0.7, most: 0.2, pencil: 0.3, sunny: 0.0 })
+    set_look(mut l, CALDERA_STEP, Look { pale: 1.25, rough: 0.03, wash: v3(0.96, 0.95, 0.93), pitch: 11.0, ink: 8, edge: 8, line: 0.7, most: 0.3, pencil: 0.3, cool: blue })
+    set_look(mut l, CALDERA_FUR, Look { pale: 1.1, rough: 0.0, wash: v3(0.62, 0.56, 0.54), pitch: 7.0, ink: 11, edge: 11, line: 0.9, most: 0.45, tinted: true, pencil: 0.3 })
+
+    set_look(mut l, WATER, Look { wash: v3(0.03, 0.16, 0.76), pencil: 0.4, pale: 1.0, most: 0.3, pitch: 16.0, ink: hard(P_COBALT), edge: 8, shine: 0.35, ..look_of(l, WATER) })
+    set_look(mut l, FOAM, Look { edge: 8, ink: 8, line: 0.3, ..look_of(l, FOAM) })
+    set_look(mut l, ROCK, Look { wash: v3(0.90, 0.76, 0.60), pale: 1.05, rough: 0.3, most: 0.5, ink: 7, cool: rockcool, ..look_of(l, ROCK) })
+    set_look(mut l, DECK, Look { wash: v3(0.95, 0.82, 0.64), pale: 1.1, most: 0.5, ..look_of(l, DECK) })
+    set_look(mut l, TIMBER, Look { pale: 1.05, ember: warm, ..look_of(l, TIMBER) })
+    set_look(mut l, ENAMEL, Look { ember: warm, pale: 1.15, ..look_of(l, ENAMEL) })
+    set_look(mut l, CANVAS, Look { ember: warm, pale: 1.15, ..look_of(l, CANVAS) })
+    set_look(mut l, INLAY, Look { pale: 1.2, ..look_of(l, INLAY) })
+    set_look(mut l, FRUIT, Look { pale: 1.3, ..look_of(l, FRUIT) })
+    set_look(mut l, THATCH, Look { wash: v3(0.86, 0.70, 0.46), pale: 1.05, most: 0.5, ..look_of(l, THATCH) })
+    set_look(mut l, SOLAR, Look { wash: v3(0.12, 0.24, 0.66), pale: 1.1, ..look_of(l, SOLAR) })
+    set_look(mut l, FABRIC, Look { pale: 1.1, most: 0.6, ..look_of(l, FABRIC) })
+    l
+}
+
+const CALDERA_WASH_W: f32 = 0.02
+const CALDERA_WASH_Y: f32 = 36.43
+
+fn caldera_drift(x: f32) -> f32 { cloud2(x, CALDERA_WASH_Y, 71, 3) * 2.6 + noise2(x * CALDERA_WASH_W * 1.3, CALDERA_WASH_Y * CALDERA_WASH_W * 1.3, 72) * 0.12 }
+
+fn caldera_washes() -> Vec<f32> {
+    let out: Vec<f32> = []
+    for i in 0..33 {
+        let t = f(i) / 32.0
+        let s = if i < 16 { t * 2.0 } else { t * 2.0 - 1.0 }
+        let e: f32 = 0.5
+        let lo: f32 = 0.0
+        let hi: f32 = 1.0
+        for _ in 0..20 { e = (lo + hi) * 0.5; if e * e * (3.0 - 2.0 * e) < s { lo = e } else { hi = e } }
+        let goal = if i < 16 { mix(-0.45, -0.10, e) } else if i == 16 { -0.02 } else { mix(0.05, 0.40, e) }
+        let a: f32 = 22.80
+        let b: f32 = 23.32
+        for _ in 0..22 { let m = (a + b) * 0.5; if caldera_drift(m) < goal { a = m } else { b = m } }
+        out.push((a + b) * 0.5 * CALDERA_WASH_W)
+    }
+    out
+}
+
+fn caldera_wash(table: [f32], t: f32) -> V2 {
+    let u = sat(t) * 32.0
+    let i = umin(u.to_u64(), 31)
+    v2(mix(table[i], table[i + 1], u - f(i)), CALDERA_WASH_Y * CALDERA_WASH_W)
+}

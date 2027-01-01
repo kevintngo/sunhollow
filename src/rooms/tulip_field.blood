@@ -1,0 +1,233 @@
+namespace city
+
+fn Kit.tulip_cup(mut k: Kit, p: V3, up: V3, r: f32, c: u32, spin: f32) {
+    k.use(tulip_look(c), c)
+    let _ = k.fresh()
+    let s = any_square(up)
+    let e = up.cross(s)
+    let o = v2(0.0, 0.0)
+    let n: u64 = 6
+    let low = p.go(up, -r * 0.1)
+    let mid = p.go(up, r * 0.8)
+    let inner = p.go(up, r * 1.5)
+    for i in 0..n {
+        let a0 = spin + f(i) / f(n) * TAU
+        let a1 = spin + f(i + 1) / f(n) * TAU
+        let am = (a0 + a1) * 0.5
+        let d0 = s.mul(cos(a0)).go(e, sin(a0))
+        let d1 = s.mul(cos(a1)).go(e, sin(a1))
+        let dm = s.mul(cos(am)).go(e, sin(am))
+        let m0 = mid.go(d0, r)
+        let m1 = mid.go(d1, r)
+        let t0 = p.go(up, r * 1.9).go(d0, r * 0.86)
+        let t1 = p.go(up, r * 1.9).go(d1, r * 0.86)
+        let tip = p.go(up, r * 2.5).go(dm, r * 0.78)
+        let n0 = d0.go(up, 0.35).norm()
+        let n1 = d1.go(up, 0.35).norm()
+        let nm = dm.go(up, 0.5).norm()
+        k.tri(low, m0, m1, d0.go(up, -0.5).norm(), n0, n1, o, o, o)
+        k.tri(m0, t0, t1, n0, n0, n1, o, o, o)
+        k.tri(m0, t1, m1, n0, n1, n1, o, o, o)
+        k.tri(t0, tip, t1, n0, nm, n1, o, o, o)
+        k.tri(t0, inner, tip, up, up, up, o, o, o)
+        k.tri(tip, inner, t1, up, up, up, o, o, o)
+    }
+}
+
+fn Kit.tulip_stem(mut k: Kit, p: V3, h: f32, r: f32, c: u32, lean: V3) {
+    let top = p.add(v3(0.0, h, 0.0)).add(lean)
+    let up = v3(0.0, h, 0.0).add(lean.mul(1.5)).norm()
+    k.use(TULIP_GREENBED, TULIP_LEAF2)
+    k.rod(p, top, max(r * 0.16, 0.012), 4)
+    let a = k.dice.roll() * TAU
+    for i in 0..2 {
+        let o = heading(a + f(i) * 2.6)
+        k.use(LEAF, if i == 0 { TULIP_LEAF2 } else { TULIP_LEAF3 })
+        let d = o.mul(0.45).add(UPWARD).norm()
+        k.leaf(p, d, square(o.add(UPWARD), d), h * 0.75, h * 0.24)
+    }
+    k.tulip_cup(top, up, r, c, a)
+}
+
+fn Kit.tulip_bunch(mut k: Kit, c: V3, rx: f32, rz: f32, rise: f32, r: f32, colors: [u32], count: u64) {
+    let look = k.look
+    let dye = k.dye
+    k.use(TULIP_GREENBED, TULIP_LEAF3)
+    k.ball(c, v3(rx * 0.85, max(rise, r) * 0.9, rz * 0.85), 10)
+    for i in 0..count {
+        let a = f(i) * 2.4
+        let q = sqrt((f(i) + 0.5) / f(count))
+        let o = v3(cos(a) * q * rx, rise * (1.0 - q * q), sin(a) * q * rz)
+        let up = v3(cos(a) * q * 0.7, 1.0, sin(a) * q * 0.7).norm()
+        k.tulip_cup(c.add(o), up, r, nth(colors, (i * 7 + i / 3) % 97), a)
+    }
+    k.use(look, dye)
+}
+
+fn Kit.tulip_bucket(mut k: Kit, p: V3, s: f32, c: u32, pail: u32) {
+    let look = k.look
+    let dye = k.dye
+    k.use(TULIP_TRIM, pail)
+    k.turned(p.x, p.y, p.z, [v2(0.15 * s, 0.0), v2(0.21 * s, 0.36 * s), v2(0.22 * s, 0.38 * s), v2(0.0, 0.34 * s)], 14)
+    k.use(TULIP_GREENBED, TULIP_LEAF2)
+    k.turned(p.x, p.y + 0.34 * s, p.z, [v2(0.16 * s, 0.0), v2(0.24 * s, 0.22 * s), v2(0.0, 0.3 * s)], 14)
+    k.tulip_bunch(p.add(v3(0.0, 0.52 * s, 0.0)), 0.27 * s, 0.27 * s, 0.16 * s, 0.065 * s, [c, c, tulip_light(c)], 16)
+    k.use(look, dye)
+}
+
+fn Kit.tulip_crate(mut k: Kit, p: V3, turn: f32, c: u32, wood: u32) {
+    let look = k.look
+    let dye = k.dye
+    let back = k.put(spot(p.x, p.y, p.z, turn))
+    k.use(TULIP_TRIM, wood)
+    k.box(-0.34, 0.0, -0.24, 0.34, 0.30, 0.24)
+    k.faint_mark([v3(-0.32, 0.15, 0.25), v3(0.32, 0.15, 0.25)], 1.6, 7, 0.7)
+    k.faint_mark([v3(0.35, 0.15, -0.22), v3(0.35, 0.15, 0.22)], 1.6, 7, 0.7)
+    k.use(TULIP_GREENBED, TULIP_LEAF3)
+    k.box(-0.30, 0.28, -0.20, 0.30, 0.40, 0.20)
+    for i in 0..5 { for j in 0..3 {
+        let q = v3(-0.26 + 0.13 * f(i) + 0.03 * f(j % 2), 0.38 + 0.05 * unit(hash2(i.to_u32(), j.to_u32() + c)), -0.14 + 0.14 * f(j))
+        k.tulip_cup(q, v3(q.x * 0.8, 1.0, q.z).norm(), 0.062, if (i + j) % 4 == 0 { tulip_light(c) } else { c }, f(i + j))
+    } }
+    k.at = back
+    k.use(look, dye)
+}
+
+fn Kit.tulip_sheaf(mut k: Kit, p: V3, turn: f32, c: u32, wrap: u32) {
+    let look = k.look
+    let dye = k.dye
+    let back = k.put(spot(p.x, p.y, p.z, turn))
+    k.use(TULIP_GREENBED, TULIP_LEAF2)
+    k.tube([v3(0.0, 0.05, -0.3), v3(0.0, 0.07, 0.15)], [0.035, 0.09], 6)
+    if wrap > 0 {
+        k.use(TULIP_SAILCLOTH, wrap)
+        k.tube([v3(0.0, 0.06, -0.22), v3(0.0, 0.09, 0.12)], [0.05, 0.13], 8)
+    }
+    for i in 0..7 {
+        let a = f(i) * 2.4
+        let q = 0.11 * sqrt(f(i) / 7.0)
+        k.tulip_cup(v3(cos(a) * q, 0.12 + abs(sin(a)) * q, 0.14 + 0.04 * f(i % 3)), v3(cos(a) * q * 3.0, 0.35, 1.0).norm(), 0.05, c, a)
+    }
+    k.at = back
+    k.use(look, dye)
+}
+
+struct TulipBed { mid: Vec<V3>, across: Vec<V3>, cut: Vec<bool>, half: f32, c: u32 }
+
+fn TulipBed.at(b: TulipBed, u: f32, w: f32) -> V3 {
+    let n = b.mid.len()
+    let q = sat(u) * f(n - 1)
+    let i = umin(q.to_u64(), n - 2)
+    let e = q - f(i)
+    b.mid[i].lerp(b.mid[i + 1], e).go(b.across[i].lerp(b.across[i + 1], e), w * b.half)
+}
+
+fn TulipBed.is_cut(b: TulipBed, u: f32) -> bool { b.cut[umin((sat(u) * f(b.mid.len() - 1) + 0.5).to_u64(), b.mid.len() - 1)] }
+
+fn TulipBed.long(b: TulipBed) -> f32 {
+    let l: f32 = 0.0
+    for i in 1..b.mid.len() { l += b.mid[i].sub(b.mid[i - 1]).len() }
+    l
+}
+
+fn tulip_runs(i: u64, pad: f32) -> Vec<V2> {
+    let out: Vec<V2> = []
+    let from: f32 = 99.0
+    let dt: f32 = 0.15
+    for j in 0..230 {
+        let t = -14.0 + f(j) * dt
+        let p = tulip_bed_at(i, t, 0.0)
+        let reach_ = if pad > 0.0 { 0.45 } else { 0.0 }
+        let ok = (tulip_grows(p) || tulip_grows(tulip_bed_at(i, t, reach_)) || tulip_grows(tulip_bed_at(i, t, -reach_))) && tulip_from_mill(p.x, p.z) > 4.15 + pad
+        if ok && from > 90.0 { from = t }
+        if !ok && from < 90.0 {
+            if t - from > 1.0 { out.push(v2(from, t - dt)) }
+            from = 99.0
+        }
+    }
+    out
+}
+
+fn tulip_bed_color(i: u64) -> u32 {
+    let order: [u32; 13] = [TULIP_AMBER, TULIP_GOLDEN, TULIP_AMBER, TULIP_IVORY, TULIP_EMBER, TULIP_TANGERINE, TULIP_EMBER, TULIP_VERMILION, TULIP_CRIMSON, TULIP_SCARLET, TULIP_CRIMSON, TULIP_VERMILION, TULIP_EMBER]
+    order[umin(umax(i, 12) - 12, 12)]
+}
+
+fn tulip_cut(i: u64, t: f32) -> bool {
+    (i == TULIP_LANE_BED + 1 && t > 7.4 && t < 9.4) || (i == TULIP_LANE_BED - 1 && t > 6.0 && t < 8.0) || (i == 14 && t > 2.0 && t < 3.8)
+}
+
+fn tulip_crown(w: f32) -> f32 { 0.38 * sqrt(max(1.0 - w * w * w * w, 0.0)) }
+
+fn Kit.tulip_fields(mut k: Kit) {
+    let look = k.look
+    let dye = k.dye
+    for i in 6..34 {
+        if i == TULIP_RAIL_BED { continue }
+        for run0 in tulip_runs(i, 0.35) {
+            let run = if i == TULIP_LANE_BED { v2(TULIP_LANE_END + 0.6, run0.y) } else { run0 }
+            let n = umax(((run.y - run.x) / 0.3).to_u64(), 3)
+            let b = TulipBed { mid: [], across: [], cut: [], half: 0.82, c: tulip_bed_color(i) }
+            for j in 0..n + 1 {
+                let t = mix(run.x - 0.3, run.y + 0.3, f(j) / f(n))
+                let m = tulip_bed_at(i, t, 0.0)
+                b.mid.push(m)
+                b.across.push(tulip_bed_at(i, t, 1.0).sub(m))
+                b.cut.push(tulip_cut(i, t))
+            }
+            k.tulip_bed(b, true)
+        }
+    }
+    k.use(look, dye)
+}
+
+fn tulip_keep(p: V3, clip: bool) -> V3 { if clip { tulip_inside(p) } else { p } }
+
+fn Kit.tulip_bed(mut k: Kit, b: TulipBed, clip: bool) {
+    let len = b.long()
+    let c = b.c
+    let under = tulip_under(c)
+    let n = b.mid.len() - 1
+    k.skin(n, 8, { u, v =>
+        if v < 0.13 || v > 0.87 || b.is_cut(u) { (TULIP_GREENBED, if v < 0.13 || v > 0.87 { TULIP_LEAF3 } else { TULIP_LEAF3 }) } else { (TULIP_BED, under) }
+    }, { u, v => v2(u * len, v * 2.0) }, { u, v =>
+        let w = v * 2.0 - 1.0
+        let end = min(min(u, 1.0 - u) * len / 0.4, 1.0)
+        let low = if b.is_cut(u) { 0.55 } else { 1.0 }
+        let p = tulip_keep(b.at(u, w * (0.8 + 0.2 * end)), clip)
+        v3(p.x, p.y + tulip_crown(w) * (0.55 + 0.45 * end) * low - 0.03 + 0.03 * noise2(p.x * 2.0, p.z * 2.0, 5), p.z)
+    })
+    let rows = umax((b.half * 2.0 / 0.27).to_u64(), 3)
+    let cols = umax((len / 0.22).to_u64(), 2)
+    for a in 0..cols {
+        let u = (f(a) + 0.5) / f(cols)
+        let cut = b.is_cut(u)
+        for r in 0..rows {
+            let w = ((f(r) + 0.5 + k.dice.sway(0.3)) / f(rows) * 2.0 - 1.0) * 0.92
+            let uu = u + (k.dice.sway(0.08) + if r % 2 == 0 { 0.1 } else { 0.0 }) / len
+            let p = b.at(uu, w)
+            if clip && (abs(p.x) > 11.85 || p.z > 11.85 || p.z < TULIP_FIELD_Z) { continue }
+            let wave = 0.05 * sin(p.x * 1.3 + p.z * 0.9)
+            if cut {
+                if (a + r) % 2 == 0 { k.blade(p.add(v3(0.0, 0.12, 0.0)), v3(k.dice.sway(0.5), 1.0, k.dice.sway(0.5)), 0.30, 0.11, k.dice.pick([TULIP_LEAF2, TULIP_LEAF2, TULIP_LEAF3])) }
+                continue
+            }
+            let roll = k.dice.roll()
+            let hue = if roll < 0.08 { tulip_light(c) } else if roll < 0.16 { under } else { c }
+            let up = v3(0.10 + k.dice.sway(0.18), 1.0, k.dice.sway(0.18)).norm()
+            k.tulip_cup(p.add(v3(0.0, tulip_crown(w) - 0.04 + wave + k.dice.span(0.0, 0.10), 0.0)), up, k.dice.span(0.09, 0.11), hue, k.dice.roll() * 3.0)
+        }
+        for m in [-1.0f32, 1.0] {
+            let p = b.at(u, m * 0.95)
+            if clip && (abs(p.x) > 11.8 || p.z > 11.8 || p.z < TULIP_FIELD_Z) { continue }
+            let q = b.at(u, m * 1.5).sub(p).norm()
+            k.blade(p, q.mul(0.4).add(v3(k.dice.sway(0.3), 1.0, k.dice.sway(0.3))), k.dice.span(0.30, 0.44), 0.13, k.dice.pick([TULIP_LEAF2, TULIP_LEAF1, TULIP_LEAF3]))
+        }
+    }
+    for a in 0..(len * 1.0).to_u64() {
+        let u = k.dice.span(0.1, 0.9)
+        let p = b.at(u, k.dice.sway(0.7))
+        if b.is_cut(u) || (clip && !tulip_grows(p)) { continue }
+        k.tulip_stem(p.add(v3(0.0, 0.28, 0.0)), k.dice.span(0.30, 0.42), 0.105, c, v3(0.05, 0.0, 0.0))
+    }
+}

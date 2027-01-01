@@ -1,0 +1,51 @@
+namespace city
+
+pub fn slung(a: V3, b: V3, sag: f32, t: f32) -> V3 { a.lerp(b, t).add(v3(0.0, -4.0 * sag * t * (1.0 - t), 0.0)) }
+
+pub fn Kit.dove(mut k: Kit, p: V3, s: f32, turn: f32, flap: f32) {
+    let look = k.look
+    let back = k.put(shift(p.x, p.y, p.z).then(turn_y(turn)).then(turn_x(-0.25)).then(scale(s, s, s)))
+    k.look = DOVE
+    k.ball(v3(0.0, 0.0, 0.0), v3(0.085, 0.08, 0.21), 12)
+    k.ball(v3(0.0, 0.05, 0.22), v3(0.058, 0.056, 0.07), 10)
+    k.sheet(4, 2, { u, v => v3((u - 0.5) * (0.07 + 0.20 * v), 0.0, -0.17 - 0.22 * v) })
+    for q in 0..2 {
+        let m: f32 = if q == 0 { 1.0 } else { -1.0 }
+        k.sheet(7, 3, { u, v =>
+            let rise = sin(flap) * u * 0.56 + 0.10 * sin(u * PI)
+            let out = cos(flap) * u * 0.56
+            let chord = 0.20 * (1.0 - u * u * 0.72)
+            v3(m * (0.05 + out), 0.03 + rise, 0.10 - 0.16 * u * u - v * chord)
+        })
+    }
+    k.at = back
+    k.look = look
+}
+
+pub fn swan() -> Vec<Tri> {
+    let k = Kit.new(7)
+    k.look = DOVE
+    k.loose = true
+    k.carve(v3(-0.36, -0.06, -0.72), v3(0.36, 1.12, 0.66), 0.022, { p =>
+        let q = v3(abs(p.x), p.y, p.z)
+        let body = egg(p, v3(0.0, 0.10, -0.04), v3(0.21, 0.19, 0.42))
+        let tail = cap(p, v3(0.0, 0.14, -0.34), v3(0.0, 0.30, -0.64), 0.10, 0.015)
+        let breast = egg(p, v3(0.0, 0.14, 0.26), v3(0.14, 0.17, 0.17))
+        let wing = egg(q, v3(0.15, 0.24, -0.12), v3(0.075, 0.15, 0.38))
+        let wing2 = cap(q, v3(0.13, 0.28, -0.20), v3(0.06, 0.40, -0.58), 0.08, 0.018)
+        let n1 = cap(p, v3(0.0, 0.18, 0.32), v3(0.0, 0.40, 0.50), 0.085, 0.056)
+        let n2 = cap(p, v3(0.0, 0.40, 0.50), v3(0.0, 0.66, 0.47), 0.056, 0.047)
+        let n3 = cap(p, v3(0.0, 0.66, 0.47), v3(0.0, 0.86, 0.36), 0.047, 0.043)
+        let n4 = cap(p, v3(0.0, 0.86, 0.36), v3(0.0, 0.95, 0.40), 0.043, 0.045)
+        let head = egg(p, v3(0.0, 0.945, 0.46), v3(0.050, 0.052, 0.082))
+        let neck = blend(blend(n1, n2, 0.05), blend(blend(n3, n4, 0.05), head, 0.03), 0.05)
+        blend(blend(blend(body, tail, 0.08), breast, 0.08), blend(blend(wing, wing2, 0.05), neck, 0.03), 0.035)
+    })
+    k.look = PETAL
+    k.dye = ORANGE
+    k.tube([v3(0.0, 0.935, 0.51), v3(0.0, 0.915, 0.57), v3(0.0, 0.895, 0.635)], [0.034, 0.026, 0.008], 7)
+    k.look = VOID
+    k.dye = 0
+    k.ball(v3(0.0, 0.955, 0.525), v3(0.040, 0.020, 0.026), 8)
+    k.tris
+}

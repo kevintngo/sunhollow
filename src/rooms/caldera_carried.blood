@@ -1,0 +1,102 @@
+namespace city
+
+const CALDERA_C_CAR: u32 = 0
+const CALDERA_C_LAP: u32 = 1
+const CALDERA_C_LAP2: u32 = 2
+const CALDERA_C_SEA: u32 = 3
+const CALDERA_C_DONKEY: u32 = 4
+const CALDERA_C_GULL: u32 = 5
+const CALDERA_C_CART: u32 = 6
+const CALDERA_C_DANCE: u32 = 10
+const CALDERA_C_PETAL: u32 = 20
+const CALDERA_INWARD: f32 = -1.5708
+
+fn Stage.caldera_pace(mut s: Stage, i: u32, a: V3, b: V3, beats: u64, wait: u64, loops: u64, cels: u64, airy: bool, ppm: f32) {
+    let shots: Vec<Shot> = []
+    let track: Vec<Beat> = []
+    let half = beats + wait
+    for n in 0..half * 2 {
+        let back_ = n >= half
+        let j = n % half
+        let u = min(f(j) / f(beats), 1.0)
+        let at = if back_ { b.lerp(a, u) } else { a.lerp(b, u) }
+        let turn = if back_ { toward(b, a) } else { toward(a, b) }
+        let ph = if j < beats { std.f32.floor(fract(u * f(loops)) * f(cels) + 0.001) / f(cels) } else { 0.0 }
+        track.push(Beat { cel: plan(mut shots, Shot { who: i, part: 3, t: ph, turn }), at })
+    }
+    s.actors.push(Actor { shots, track, fixed: false, ppm, airy })
+}
+
+fn caldera_traffic(mut s: Stage) {
+    let turn = caldera_rail_frame().turn()
+    s.drift(CALDERA_C_CAR, 160, 1, 1, turn, true, 90.0, { u => caldera_car_at(gently(if u < 0.5 { (u - 0.04) / 0.42 } else { (0.96 - u) / 0.42 })) })
+    s.late(120)
+    s.nearer(1.0)
+
+    let c = caldera_dance_at().add(v3(0.0, 0.04, 0.0))
+    let ring = ring_path(c, CALDERA_RING, 1.0, false)
+    for i in 0..CALDERA_DANCERS {
+        s.carry_part(CALDERA_C_DANCE + (i % 3).to_u32(), ring, 144, 12, 6, 12, true, 110.0)
+        s.late(i * 144 / CALDERA_DANCERS)
+    }
+
+    s.caldera_pace(CALDERA_C_LAP, vat(-2.4, CALDERA_POOLY, 10.75), vat(0.9, CALDERA_POOLY, 10.75), 52, 4, 4, 8, true, 100.0)
+    s.caldera_pace(CALDERA_C_SEA, vat(-1.6, 0.0, 13.6), vat(1.6, 0.0, 13.7), 56, 4, 4, 8, true, 100.0)
+    s.caldera_pace(CALDERA_C_LAP2, vat(4.3, 0.0, 11.8), vat(5.6, 0.0, 10.3), 48, 4, 4, 8, true, 100.0)
+    s.late(30)
+
+    s.caldera_pace(CALDERA_C_DONKEY, vat(-6.0, CALDERA_QUAY, 5.75), vat(-2.6, CALDERA_QUAY, 5.7), 56, 12, 4, 8, false, 100.0)
+    s.caldera_pace(CALDERA_C_CART, vat(6.4, CALDERA_QUAY, 5.2), vat(2.0, CALDERA_QUAY, 5.6), 64, 12, 4, 8, false, 100.0)
+
+    let skies: [(f32, f32, f32); 4] = [(-11.5, -1.5, 2.6), (11.0, -2.5, 2.4), (4.0, 19.0, 2.4), (-8.0, -6.0, 2.5)]
+    for i in 0..4 {
+        let q = skies[i]
+        let o = EYE.mul(-16.0).go(RIGHT, q.0).go(UP, q.1)
+        let way: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
+        let path = [o.go(RIGHT, cos(way * f(j) * 1.2566) * q.2).go(UP, sin(f(j) * 1.2566) * q.2 * 0.35).go(EYE, sin(f(j) * 1.2566) * 2.0) for j in 0..5]
+        s.carry_part(CALDERA_C_GULL, path, 120 + 24 * (i % 2), 6 + i % 2, 8, 12, true, 90.0)
+        s.late(i * 37)
+    }
+    s.blown(CALDERA_C_PETAL, 2, -8.0, 7.0, 5.0, 4.0, 7.0, 4.0, 10, 7)
+}
+
+fn caldera_carried(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    if id >= CALDERA_C_PETAL { k.blown_leaf(t, if id == CALDERA_C_PETAL { CALDERA_BLOOM2 } else { CALDERA_BLOOM1 }, 0.3); return }
+    if id >= CALDERA_C_DANCE {
+        k.caldera_dancer(stage.folk[(CALDERA_P_DANCE + id - CALDERA_C_DANCE).to_u64()], t, CALDERA_INWARD)
+        return
+    }
+    match id {
+        CALDERA_C_CAR => {
+            k.caldera_car(CALDERA_RED)
+            let c0 = caldera_cabin(0)
+            let c1 = caldera_cabin(1)
+            k.somebody(stage, CALDERA_P_RIDER, sitting(.Cheer, 0.45), 0.2, spot(0.15, c0.y + 0.05, c0.z + 0.1, PI - 0.6))
+            k.crate(0.0, c1.y + 0.45, c1.z, 0.6, 0.3, 0.3)
+            k.use(FRUIT, CALDERA_LEMON)
+            for j in 0..6 { k.orb(v3(cos(f(j)) * 0.16, c1.y + 0.8, c1.z + sin(f(j)) * 0.16), 0.08) }
+        }
+        CALDERA_C_DONKEY => {
+            k.caldera_donkey(t)
+            let who = stage.folk[CALDERA_P_LEAD.to_u64()]
+            let place = shift(0.0, 0.0, 1.7)
+            let q = k.person(who, Pose { right: arm_to(-0.25, 0.95, -0.2, 1), ..stroll(t, 1.0) }, place)
+            let hand = place.point(grip_at(q, 1).mul(who.body.tall / 1.75))
+            let nose = v3(0.0, 1.15, 1.1)
+            k.wire([slung(nose, hand, 0.12, f(j) / 6.0) for j in 0..7], 1.8, 11, 1.0)
+        }
+        CALDERA_C_CART => {
+            k.caldera_handcart(t)
+            let who = stage.folk[CALDERA_P_CART.to_u64()]
+            let big = who.body.tall / 1.75
+            let p = Pose { chest: v3(0.0, 0.15, 0.0), left: arm_to(0.3 / big, 0.97 / big, 0.4 / big, 1), right: arm_to(-0.3 / big, 0.97 / big, 0.4 / big, 1), ..stroll(t, 1.0) }
+            let _ = k.person(who, p, shift(0.0, 0.0, -1.15))
+        }
+        CALDERA_C_LAP => k.caldera_crawl(stage.folk[CALDERA_P_LAP.to_u64()], t, CALDERA_RED)
+        CALDERA_C_LAP2 => k.caldera_crawl(stage.folk[(CALDERA_P_LAP + 1).to_u64()], t, CALDERA_LEMON)
+        CALDERA_C_SEA => k.caldera_crawl(stage.folk[CALDERA_P_SEA.to_u64()], t, CALDERA_ORANGE)
+        CALDERA_C_GULL => k.caldera_gull(1.2, 0.15 + 0.6 * sin(t * TAU))
+        _ => {}
+    }
+}

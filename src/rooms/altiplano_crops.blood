@@ -1,0 +1,229 @@
+namespace city
+
+fn altiplano_bed_at(i: u64, a: f32) -> u64 {
+    let cut = -0.12 + 0.08 * sin(f(i) * 2.0)
+    let plot: u64 = if a < ALTIPLANO_STAIR_A { 0 } else if a < cut { 1 } else if a < ALTIPLANO_RILL_A { 2 } else if a < ALTIPLANO_RILL_A + 0.38 { 3 } else { 4 }
+    i * 5 + plot
+}
+
+fn altiplano_crop(i: u64, a: f32) -> u64 {
+    if i + 1 >= ALTIPLANO_TIERS { return 0 }
+    if i == 2 && a < -1.02 { return 0 }
+    let table: [u64; 25] = [
+        3, 1, 4, 3, 1,
+        2, 3, 1, 2, 3,
+        1, 1, 5, 1, 3,
+        3, 2, 3, 4, 1,
+        1, 3, 1, 2, 3,
+    ]
+    table[altiplano_bed_at(i, a)]
+}
+
+fn altiplano_crop_color(i: u64, a: f32) -> u32 {
+    let table: [u64; 25] = [
+        4, 1, 5, 1, 1,
+        1, 1, 1, 2, 2,
+        3, 1, 5, 1, 1,
+        3, 2, 2, 5, 5,
+        3, 3, 3, 3, 3,
+    ]
+    match table[altiplano_bed_at(i, a)] {
+        1 => ALTIPLANO_CRIMSON
+        2 => ALTIPLANO_MARIGOLD
+        3 => ALTIPLANO_RASPBERRY
+        4 => ALTIPLANO_COCHINEAL
+        _ => ALTIPLANO_OLIVE
+    }
+}
+
+fn altiplano_sown(i: u64, a: f32, p: V3) -> bool {
+    if !altiplano_inside(p, 0.35) { return false }
+    let r = altiplano_reach(i, a)
+    if i < ALTIPLANO_FLIGHTS - 1 && abs(a - ALTIPLANO_STAIR_A) * r < 1.1 { return false }
+    if abs(a - ALTIPLANO_RILL_A) * r < 1.45 { return false }
+    if altiplano_depth(i, a) < 0.9 || altiplano_cleared(i, a) { return false }
+    altiplano_free(p, 1.8)
+}
+
+fn Kit.altiplano_bud(mut k: Kit, c: V3, r: f32, tall: f32, spin: f32) {
+    let _ = k.fresh()
+    let o = v2(0.0, 0.0)
+    let top = c.add(v3(0.0, tall, 0.0))
+    let bot = c.add(v3(0.0, -tall, 0.0))
+    for i in 0..5 {
+        let a0 = spin + f(i) * 1.2566
+        let a1 = a0 + 1.2566
+        let d0 = v3(cos(a0), 0.0, sin(a0))
+        let d1 = v3(cos(a1), 0.0, sin(a1))
+        let p0 = c.go(d0, r)
+        let p1 = c.go(d1, r)
+        k.tri(p0, top, p1, d0, UPWARD, d1, o, o, o)
+        k.tri(p0, p1, bot, d0, d1, v3(0.0, -1.0, 0.0), o, o, o)
+    }
+}
+
+fn Kit.altiplano_plume(mut k: Kit, p: V3, h: f32, r: f32, c: u32, lean: V3) {
+    let look = altiplano_bloom_look(c)
+    let spin = k.dice.roll() * 3.0
+    k.use(look, altiplano_under(c))
+    k.altiplano_bud(p.add(v3(0.0, h * 0.30, 0.0)).go(lean, 0.2), r, h * 0.36, spin)
+    k.use(look, c)
+    k.altiplano_bud(p.add(v3(0.0, h * 0.62, 0.0)).go(lean, 0.6), r * 0.82, h * 0.32, spin + 0.6)
+    k.use(look, altiplano_light(c))
+    k.altiplano_bud(p.add(v3(0.0, h * 0.88, 0.0)).go(lean, 1.0), r * 0.5, h * 0.2, spin + 1.1)
+    let o = heading(spin)
+    k.use(look, c)
+    k.altiplano_bud(p.add(v3(0.0, h * 0.42, 0.0)).go(o, r * 0.9).go(lean, 0.4), r * 0.55, h * 0.18, spin)
+}
+
+fn Kit.altiplano_maize(mut k: Kit, p: V3, h: f32) {
+    let a = k.dice.roll() * TAU
+    k.use(ALTIPLANO_GREENBED, ALTIPLANO_OLIVE_DEEP)
+    k.rod(p, p.add(v3(0.0, h, 0.0)), 0.03, 4)
+    for i in 0..6 {
+        let t = 0.2 + 0.13 * f(i)
+        let o = heading(a + f(i) * 2.6)
+        let q = p.add(v3(0.0, h * t, 0.0))
+        k.use(ALTIPLANO_GREENBED, if i % 3 == 0 { ALTIPLANO_OLIVE_PALE } else if i % 3 == 1 { ALTIPLANO_OLIVE_DEEP } else { ALTIPLANO_OLIVE })
+        let d = o.add(v3(0.0, 0.8, 0.0)).norm()
+        k.leaf(q, d, square(UPWARD.go(TOWARD, 0.4), d), 0.42, 0.13)
+        let d2 = o.add(v3(0.0, -0.5, 0.0)).norm()
+        k.leaf(q.go(d, 0.38), d2, square(UPWARD.go(TOWARD, 0.4), d2), 0.30, 0.11)
+    }
+    k.use(ALTIPLANO_GREENBED, ALTIPLANO_OLIVE_DEEP)
+    k.altiplano_bud(p.add(v3(0.0, h * 0.55, 0.0)).go(TOWARD, 0.1), 0.06, 0.14, a)
+    k.use(ALTIPLANO_GREENBED, ALTIPLANO_OLIVE_PALE)
+    for i in 0..3 {
+        let d = heading(a + f(i) * 2.1).mul(0.5).add(UPWARD).norm()
+        k.leaf(p.add(v3(0.0, h - 0.05, 0.0)), d, square(TOWARD, d), 0.28, 0.08)
+    }
+}
+
+fn Kit.altiplano_potato(mut k: Kit, p: V3, s: f32) {
+    k.use(ALTIPLANO_GREENBED, ALTIPLANO_OLIVE_DEEP)
+    k.altiplano_bud(p.add(v3(0.0, 0.14 * s, 0.0)), 0.24 * s, 0.2 * s, k.dice.roll())
+    for i in 0..6 {
+        let o = heading(f(i) * 1.05 + k.dice.roll())
+        let d = o.add(v3(0.0, 0.5, 0.0)).norm()
+        k.use(ALTIPLANO_GREENBED, k.dice.any([ALTIPLANO_OLIVE_PALE, ALTIPLANO_OLIVE, ALTIPLANO_OLIVE, ALTIPLANO_OLIVE_DEEP]))
+        k.leaf(p.add(v3(0.0, 0.18 * s, 0.0)), d, square(UPWARD, d), 0.30 * s, 0.18 * s)
+    }
+    for i in 0..3 {
+        let o = heading(k.dice.roll() * TAU)
+        k.use(ALTIPLANO_BLOOM, if i == 0 { ALTIPLANO_CREAM } else { ALTIPLANO_COCHINEAL })
+        k.altiplano_bud(p.add(v3(0.0, 0.40 * s, 0.0)).go(o, 0.12 * s), 0.07, 0.05, 0.3)
+    }
+}
+
+fn Kit.altiplano_ichu(mut k: Kit, p: V3, h: f32) {
+    for i in 0..9 {
+        let o = heading(f(i) * 0.7 + k.dice.roll())
+        let d = o.mul(k.dice.span(0.25, 0.7)).add(UPWARD).go(WIND, 0.2).norm()
+        k.use(ALTIPLANO_GOLDBLOOM, k.dice.any([ALTIPLANO_ICHU, WHEAT, ALTIPLANO_ICHU, ALTIPLANO_OLIVE_PALE]))
+        k.leaf(p.go(o, 0.05), d, square(TOWARD.add(UPWARD), d), h * k.dice.span(0.7, 1.2), 0.09)
+    }
+}
+
+fn altiplano_runs(i: u64, w: f32) -> Vec<V3> {
+    let out: Vec<V3> = []
+    let da = 0.2 / altiplano_reach(i, 0.0)
+    let a: f32 = -2.2
+    let from: f32 = 0.0
+    let cur: u64 = 0
+    while a < 2.2 {
+        let p = altiplano_on(i, a, w)
+        let c = if altiplano_sown(i, a, p) { altiplano_crop(i, a) } else { 0u64 }
+        if c != cur {
+            if cur > 0 && (a - from) * altiplano_reach(i, a) > 0.5 { out.push(v3(from, a - da, f(cur))) }
+            from = a
+            cur = c
+        }
+        a += da
+    }
+    out
+}
+
+fn Kit.altiplano_fields(mut k: Kit) {
+    for i in 0..ALTIPLANO_TIERS - 1 {
+        let rows: u64 = 3
+        for row in 0..rows {
+            let w = 0.26 + 0.26 * f(row)
+            for run in altiplano_runs(i, w) { k.altiplano_row(i, w, run.x, run.y, run.z.to_u64(), row) }
+        }
+    }
+}
+
+fn Kit.altiplano_row(mut k: Kit, i: u64, w: f32, a0: f32, a1: f32, crop: u64, row: u64) {
+    let len = (a1 - a0) * altiplano_reach(i, (a0 + a1) * 0.5)
+    let c = altiplano_crop_color(i, (a0 + a1) * 0.5)
+    let half = clamp(altiplano_depth(i, (a0 + a1) * 0.5) * 0.16, 0.2, 0.55)
+    let n = umax((len / 0.4).to_u64(), 2)
+    let tall: f32 = (if crop == 4 { 0.8 } else if crop == 5 { 0.22 } else { 0.68 }) + 0.14 * f(row)
+    let body = (if c == ALTIPLANO_OLIVE { ALTIPLANO_GREENBED } else { ALTIPLANO_BED }, altiplano_under(c))
+    k.skin(n, 5, { _, _ => body }, { u, v => v2(u * len, v) }, { u, v =>
+        let a = mix(a0, a1, u)
+        let s = v * 2.0 - 1.0
+        let end = min(min(u, 1.0 - u) * len / 0.5, 1.0)
+        let p = altiplano_on(i, a, w).go(altiplano_out(a), -s * half * (0.6 + 0.4 * end))
+        p.add(v3(0.0, tall * sqrt(1.0 - s * s * 0.95) * (0.5 + 0.5 * end) - 0.04 + 0.04 * noise2(p.x * 2.0, p.z * 2.0, 3), 0.0))
+    })
+    let gap: f32 = if crop == 4 { 0.36 } else if crop == 5 { 0.36 } else { 0.22 }
+    let m = umax((len / gap).to_u64(), 1)
+    for j in 0..m {
+        let a = mix(a0, a1, (f(j) + 0.5 + k.dice.sway(0.3)) / f(m))
+        let o = altiplano_out(a)
+        let p = altiplano_on(i, a, w)
+        if crop == 4 {
+            k.altiplano_maize(p.go(o, k.dice.sway(half * 0.4)), k.dice.span(1.4, 1.75))
+        } else if crop == 5 {
+            k.altiplano_potato(p.go(o, k.dice.sway(0.06)).add(v3(0.0, tall - 0.16, 0.0)), k.dice.span(1.0, 1.25))
+        } else {
+            let across: u64 = if half > 0.3 { 2 } else { 1 }
+            for q in 0..across {
+                let off = if across == 1 { k.dice.sway(half * 0.4) } else { (f(q) - 0.5) * half }
+                let roll = k.dice.roll()
+                let hue = if roll < 0.12 { altiplano_light(c) } else { c }
+                let lean = WIND.mul(0.08).add(v3(k.dice.sway(0.06), 0.0, k.dice.sway(0.06)))
+                k.altiplano_plume(p.go(o, off).add(v3(0.0, tall - 0.10 + 0.06 * sin(a * 30.0), 0.0)), k.dice.span(0.46, 0.62), k.dice.span(0.12, 0.15), hue, lean)
+            }
+            if row == 0 && j % 3 == 0 {
+                k.blade(p.go(o, half * 0.8).add(v3(0.0, 0.1, 0.0)), o.add(v3(k.dice.sway(0.5), 0.9, 0.0)), 0.36, 0.14, k.dice.any([ALTIPLANO_OLIVE, ALTIPLANO_OLIVE_DEEP]))
+            }
+        }
+    }
+}
+
+fn Kit.altiplano_harvest(mut k: Kit) {
+    let plots = altiplano_plots()
+    for j in 0..plots.len() {
+        let q = plots[j]
+        let i = q.x.to_u64()
+        let crop = altiplano_crop(i, q.y)
+        let c = altiplano_crop_color(i, q.y)
+        let r = altiplano_reach(i, q.y)
+        for n in 0..7 {
+            let a = q.y + (q.z * 0.25 + mix(-0.7, 0.7, f(n) / 6.0)) / r
+            let p = altiplano_on(i, a, 0.82)
+            if crop == 5 || crop == 4 { k.altiplano_potato(p, 1.0) } else { k.altiplano_plume(p.add(v3(0.0, 0.2, 0.0)), 0.5, 0.13, c, WIND.mul(0.08)) }
+        }
+        let m = altiplano_plot_at(j)
+        let b = k.put(m)
+        if crop == 5 {
+            k.altiplano_mound(v3(0.0, 0.0, 0.75), 0.3, 0, [ALTIPLANO_COCHINEAL, ALTIPLANO_CRIMSON, ALTIPLANO_COCHINEAL])
+        } else if j == 4 {
+            k.altiplano_rug(0.0, 0.03, 0.9, 1.0, 0.8, 2)
+            k.use(FRUIT, ALTIPLANO_CRIMSON)
+            k.turned(0.0, 0.03, 0.9, [v2(0.35, 0.0), v2(0.0, 0.18)], 14)
+        } else if j >= 2 {
+            for n in 0..6 {
+                let o = heading(f(n) * 1.05)
+                let foot = v3(0.55, 0.0, -0.1).go(o, 0.18)
+                let top = v3(0.55, 0.7, -0.1).go(o, 0.06)
+                k.use(ALTIPLANO_GREENBED, ALTIPLANO_OLIVE_DEEP)
+                k.rod(foot, top, 0.03, 4)
+                k.altiplano_plume(top.add(v3(0.0, -0.1, 0.0)), 0.4, 0.1, c, o.mul(0.15))
+            }
+        }
+        k.at = b
+    }
+}

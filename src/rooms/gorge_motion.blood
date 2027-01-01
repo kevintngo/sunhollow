@@ -1,0 +1,162 @@
+namespace city
+
+const GORGE_M_SPRAY: u32 = 400
+const GORGE_M_WHEEL: u32 = 401
+const GORGE_M_GEAR: u32 = 402
+const GORGE_M_BELT: u32 = 403
+const GORGE_M_LEAVES: u32 = 404
+const GORGE_M_DRIFT: u32 = 406
+const GORGE_M_HOIST: u32 = 405
+const GORGE_M_BOB: u32 = 407
+const GORGE_M_RUSH: u32 = 408
+const GORGE_M_KITE: u32 = 409
+
+fn Kit.gorge_wheel(mut k: Kit, r: f32, wide: f32, spin: f32) {
+    let b = k.put(turn_z(spin))
+    let h = wide * 0.5
+    for z in [-h, h] {
+        k.use(TIMBER, GORGE_RUSSET)
+        k.prism_ring(r * 0.80, r * 0.93, z - 0.06, z + 0.06, 40)
+        k.use(TIMBER, HONEYWOOD)
+        k.prism_ring(r * 0.50, r * 0.56, z - 0.04, z + 0.04, 28)
+        for i in 0..8 {
+            let a = f(i) / 8.0 * TAU
+            k.beam(v3(0.0, 0.0, z), v3(cos(a) * r * 0.86, sin(a) * r * 0.86, z), 0.1, 0.13)
+        }
+    }
+    k.use(METAL, BRASS)
+    k.prism(ring2(0.0, 0.0, r * 0.17, 16), -h - 0.12, h + 0.12)
+    for i in 0..16 {
+        let p = k.put(turn_z(f(i) / 16.0 * TAU))
+        k.use(TIMBER, HONEYWOOD)
+        k.box(r * 0.74, -0.04, -h, r * 1.02, 0.04, h)
+        k.use(TIMBER, CEDAR)
+        k.box(r * 0.74, -0.04, -h, r * 0.80, r * 0.3, h)
+        k.at = p
+    }
+    k.at = b
+}
+
+fn Kit.gorge_spun(mut k: Kit, m: Mover, t: f32) {
+    match m.what {
+        GORGE_M_SPRAY => {
+            k.use(FOAM, 0)
+            let from = k.tris.len()
+            for i in 0..20 {
+                let h = hash(i.to_u32() + 7)
+                let u = fract(t + unit(h))
+                let x = sway(hash(h)) * m.s
+                let p = v3(x * (1.0 + 0.15 * u), 0.15 + m.more * u * (0.3 + 0.7 * unit(hash(h + 1))), 0.5 * u * unit(hash(h + 2)))
+                let r = (0.10 + 0.12 * unit(hash(h + 3))) * sin(u * PI)
+                if r > 0.03 { k.ball(p, v3(r * 1.4, r, r), 8) }
+            }
+            k.gorge_merge(from)
+        }
+        GORGE_M_WHEEL => {
+            k.gorge_wheel(m.s, m.more, -t * TAU / 8.0)
+            for i in 0..14 {
+                let u = fract(t * 2.0 + f(i) * 0.37)
+                let a = 0.3 - 1.3 * unit(hash(i.to_u32()))
+                let p = v3(cos(a) * m.s * 1.02, sin(a) * m.s - u * 1.0, (unit(hash(i.to_u32() + 9)) - 0.5) * m.more)
+                k.faint_mark([p, p.add(v3(0.04, -0.25, 0.0))], 3.4, if i % 2 == 0 { 1 } else { 14 }, 0.9)
+            }
+        }
+        GORGE_M_GEAR => {
+            let n = abs(m.more)
+            let way: f32 = if m.more < 0.0 { -1.0 } else { 1.0 }
+            k.gorge_gear(m.s, n.to_u64(), way * t * TAU / (if n < 10.0 { 3.0 } else { 6.0 }), m.one)
+        }
+        GORGE_M_LEAVES => {
+            for i in 0..9 {
+                let h = hash2(m.seed, i.to_u32())
+                let u = fract(t + f(i) / 9.0)
+                let a = u * TAU * 2.0 + unit(h) * 6.0
+                let p = v3(sway(hash(h + 1)) * m.s, m.more * (1.0 - u), sway(hash(h + 2)) * m.s).go(WIND, (u - 0.5) * 1.5).go(RIGHT, 0.35 * sin(a))
+                let grow = min(min(u, 1.0 - u) * 8.0, 1.0)
+                k.use(GORGE_LEAF, nth([GORGE_VERMILION, GORGE_GOLD, GORGE_EMBER, GORGE_CRIMSON, m.one], i))
+                let n = v3(0.0, 1.0, 0.0).go(RIGHT, 0.9 * sin(a)).go(EYE, -0.6).norm()
+                let e = square(RIGHT.mul(cos(a * 0.5)).go(UP, sin(a)), n)
+                k.leaf(p.go(e, -0.1), e, n, 0.24 * grow + 0.02, 0.18 * grow + 0.02)
+            }
+        }
+        GORGE_M_DRIFT => {
+            for i in 0..8 {
+                let h = hash2(m.seed, i.to_u32())
+                let u = fract(t + f(i) / 8.0)
+                let grow = min(min(u, 1.0 - u) * 6.0, 1.0)
+                let p = v3(sway(h) * m.s + 0.1 * sin(u * 9.0), 0.03, (u - 0.5) * m.more)
+                k.use(GORGE_LEAF, nth([GORGE_VERMILION, GORGE_GOLD, GORGE_EMBER, GORGE_CRIMSON], i))
+                k.leaf(p, heading(u * 4.0 + f(i)), UPWARD, 0.26 * grow + 0.02, 0.2 * grow + 0.02)
+            }
+        }
+        GORGE_M_BELT => {
+            let n: u64 = 12
+            for i in 0..n {
+                let u = fract((f(i) + 3.0 * t) / f(n))
+                let g = min(min(u, 1.0 - u) * 10.0, 1.0)
+                let kind = i % 3
+                k.use(FRUIT, nth([GORGE_CRIMSON, GORGE_PIPPIN, GORGE_GOLD], kind))
+                let z = [-0.15f32, 0.12, 0.0][kind]
+                k.ball(v3(mix(-m.s, m.s, u), 0.1, z), v3(0.11, 0.1, 0.11).mul(g + 0.05), 8)
+            }
+            for i in 0..8 {
+                let x = mix(-m.s, m.s, fract((f(i) + 2.0 * t) / 8.0))
+                k.wire([v3(x, 0.01, -0.3), v3(x, 0.01, 0.3)], 1.6, 11, 0.6)
+            }
+        }
+        GORGE_M_HOIST => {
+            let low = mix(m.more, m.s, gently(to_and_fro(t) * 1.2 - 0.1))
+            k.wire([v3(0.0, 0.0, 0.0), v3(0.0, -low + 0.5, 0.0)], 2.4, 7, 1.0)
+            for c in [v2(-0.35, -0.26), v2(0.35, -0.26), v2(0.35, 0.26), v2(-0.35, 0.26)] { k.wire([v3(0.0, -low + 0.5, 0.0), v3(c.x, -low, c.y)], 1.6, 7, 1.0) }
+            k.use(TIMBER, HONEYWOOD)
+            k.box(-0.38, -low - 0.5, -0.29, 0.38, -low, 0.29)
+            k.use(TIMBER, CEDAR)
+            for y in [-0.45f32, -0.2] { k.box(-0.4, -low + y, -0.31, 0.4, -low + y + 0.08, 0.31) }
+            k.use(FRUIT, GORGE_CRIMSON)
+            for i in 0..8 { k.ball(v3(-0.24 + 0.16 * f(i % 4), -low + 0.04 + 0.03 * f(i % 2), -0.12 + 0.24 * f(i / 4)), v3(0.1, 0.09, 0.1), 8) }
+        }
+        GORGE_M_BOB => {
+            for i in 0..9 {
+                let a = f(i) * 2.4 + 0.25 * sin(t * TAU + f(i))
+                let r = m.s * sqrt((f(i) + 0.5) / 9.0)
+                k.use(FRUIT, nth([GORGE_CRIMSON, GORGE_VERMILION, GORGE_PIPPIN], i))
+                k.ball(v3(cos(a) * r, 0.03 + 0.04 * sin(t * TAU * 2.0 + f(i) * 1.7), sin(a) * r), v3(0.1, 0.09, 0.1), 8)
+            }
+        }
+        GORGE_M_RUSH => {
+            let q = gorge_cascade(m.s > 0.5)
+            let n: u64 = if m.s > 0.5 { 16 } else { 7 }
+            for i in 0..n {
+                let h = hash(i.to_u32() + 91)
+                let u = (f(i) + unit(h)) / f(n) * 0.9 + 0.05
+                for j in 0..2 {
+                    let v = fract(t + f(j) * 0.5 + unit(hash(h)))
+                    let a = v * v * 0.5 + v * 0.5
+                    let len = 0.16 * sin(v * PI) + 0.01
+                    let b = min(a + len, 1.0)
+                    if b - a < 0.02 { continue }
+                    k.faint_mark([q.at(u, mix(a, b, f(e) / 3.0)).add(v3(0.0, 0.0, 0.22)) for e in 0..4], if i % 3 == 0 { 5.0 } else { 8.0 }, if i % 3 == 0 { hard(P_CERULEAN) } else { 1 }, 0.95)
+                }
+            }
+        }
+        GORGE_M_KITE => {
+            let w = sin(t * TAU)
+            let c = v3(0.4 + 0.45 * w, 1.3 + 0.25 * sin(t * TAU * 2.0), 0.0)
+            k.wire([V3 {}, c], 1.8, 11, 0.9)
+            let _ = k.put(shift(c.x, c.y, 0.0).then(turn_z(0.25 * sin(t * TAU + 1.0) - 0.2)).then(sized(m.s)))
+            let e: [V3; 5] = [v3(0.0, 0.4, 0.0), v3(0.32, 0.05, 0.0), v3(0.0, -0.5, 0.0), v3(-0.32, 0.05, 0.0), v3(0.0, 0.4, 0.0)]
+            for i in 0..4 {
+                k.use(GORGE_BUNTING, if i % 2 == 0 { m.one } else { m.two })
+                k.flat([v3(0.0, 0.05, 0.06), e[i], e[i + 1]])
+            }
+            let tail = [v3(0.02 * f(i) * sin(f(i) * 0.8 - t * TAU * 2.0) + 0.05 * f(i), -0.5 - 0.11 * f(i), 0.0) for i in 0..13]
+            k.wire(tail, 1.8, 11, 0.9)
+            for i in 1..7 {
+                let p = tail[i * 2]
+                k.use(GORGE_BUNTING, if i % 2 == 0 { m.one } else { GORGE_VERMILION })
+                for s in [1.0f32, -1.0] { k.flat([p, p.add(v3(0.1 * s, 0.06, 0.0)), p.add(v3(0.1 * s, -0.06, 0.0))]) }
+            }
+        }
+        _ => {}
+    }
+}

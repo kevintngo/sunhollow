@@ -1,0 +1,189 @@
+namespace city
+
+const LIDO_P_DIVE: u32 = 0
+const LIDO_P_RIDE: u32 = 3
+const LIDO_P_SWIM: u32 = 5
+const LIDO_P_BALL: u32 = 9
+const LIDO_P_CLASS: u32 = 13
+const LIDO_P_GUARD: u32 = 18
+const LIDO_P_SKIM: u32 = 19
+const LIDO_P_FLOAT: u32 = 20
+const LIDO_P_KID: u32 = 23
+const LIDO_P_LOUNGE: u32 = 27
+const LIDO_P_UNDER: u32 = 30
+const LIDO_P_CART: u32 = 31
+const LIDO_P_PLAY: u32 = 32
+const LIDO_P_RIDE3: u32 = 36
+const LIDO_C_DIVE: u32 = 0
+const LIDO_C_RIDE: u32 = 10
+const LIDO_C_SWIM: u32 = 20
+const LIDO_C_FLOAT: u32 = 30
+const LIDO_C_BALL: u32 = 40
+const LIDO_C_UNDER: u32 = 41
+const LIDO_C_WALK: u32 = 43
+const LIDO_C_NONE: u32 = 99
+
+struct LidoTrack { shots: Vec<Shot>, track: Vec<Beat> }
+
+fn lido_track() -> LidoTrack { LidoTrack { shots: [], track: [] } }
+
+fn LidoTrack.add(mut r: LidoTrack, who: u32, t: f32, turn: f32, at: V3) {
+    let cel = plan(mut r.shots, Shot { who, part: 3, t, turn })
+    r.track.push(Beat { cel, at })
+}
+
+fn Stage.lido_run_track(mut s: Stage, move r: LidoTrack, airy: bool, ppm: f32) { s.actors.push(Actor { shots: r.shots, track: r.track, fixed: false, ppm, airy }) }
+fn lido_q(u: f32, n: u64) -> f32 { f(umin((sat(u) * f(n)).to_u64(), n - 1)) / f(n) }
+fn lido_loop(u: f32, n: u64) -> f32 { f((fract(u) * f(n) + 0.001).to_u64() % n) / f(n) }
+
+fn Stage.lido_timed(mut s: Stage, i: u32, at: V3, beats: u64, cels: u64, ppm: f32, show: u64 -> u64) {
+    let shots: Vec<Shot> = []
+    let track: Vec<Beat> = []
+    for b in 0..beats { track.push(Beat { cel: plan(mut shots, Shot { who: i, part: 1, t: f(show(b)) / f(cels), at }), at }) }
+    s.actors.push(Actor { shots, track, fixed: true, ppm })
+}
+
+const LIDO_DIVE_LOOP: u64 = 96
+const LIDO_DIVE_GO: u64 = 22
+
+fn lido_fall(i: u64) -> u64 { match i { 0 => 20, 1 => 17, _ => 14 } }
+fn lido_far(i: u64) -> f32 { match i { 0 => 2.6, 1 => 2.3, _ => 2.0 } }
+fn lido_dive_frame(i: u64) -> Xf { let b = lido_board(i); lido_tower().then(shift(b.x, b.y, b.z - 0.35)) }
+fn lido_entry(i: u64) -> V3 { let p = lido_dive_frame(i).point(v3(0.0, 0.0, lido_far(i))); v3(p.x, LIDO_WET, p.z) }
+
+fn lido_arc_of(i: u64, u: f32) -> V3 {
+    let drop = lido_board(i).y - LIDO_WET
+    let up: f32 = 4.5
+    v3(0.0, 1.0 + up * u - (up + drop + 1.6) * u * u, lido_far(i) * (1.0 - (1.0 - u) * (1.0 - u) * 0.6 - 0.4 * (1.0 - u)))
+}
+
+fn Stage.lido_dive(mut s: Stage, i: u64, late: u64) {
+    let fr = lido_dive_frame(i)
+    let turn = fr.turn()
+    let id = LIDO_C_DIVE + i.to_u32() * 3
+    let r = lido_track()
+    let fall = lido_fall(i)
+    let land = lido_entry(i)
+    for b in 0..LIDO_DIVE_LOOP {
+        if b < LIDO_DIVE_GO {
+            let u = f(b) / f(LIDO_DIVE_GO)
+            let at = fr.point(v3(0.0, 0.0, -1.6 * (1.0 - sat(u / 0.6))))
+            if u < 0.6 { r.add(id, lido_loop(u * 2.5, 6) * 0.5, turn, at) } else { r.add(id, 0.5 + lido_q((u - 0.6) / 0.4, 4) * 0.5, turn, at) }
+        } else if b < LIDO_DIVE_GO + fall {
+            let u = f(b - LIDO_DIVE_GO) / f(fall)
+            let c = fr.point(lido_arc_of(i, u))
+            r.add(id + 1, lido_q(u, 14), turn, c.add(v3(0.0, -1.3, 0.0)))
+        } else if b < LIDO_DIVE_GO + fall + 10 {
+            r.add(LIDO_C_NONE, 0.0, 0.0, land)
+        } else {
+            let u = f(b - LIDO_DIVE_GO - fall - 10) / f(LIDO_DIVE_LOOP - LIDO_DIVE_GO - fall - 10)
+            let goal = lido_exit(i)
+            let at = land.go(fr.z, 0.3).lerp(goal, u)
+            r.add(id + 2, lido_loop(u * 3.0, 8), std.f32.floor(toward(land, goal) * 8.0) / 8.0, at)
+        }
+    }
+    s.lido_run_track(r, true, 90.0)
+    s.late(late)
+    s.nearer(0.5)
+    let hit = LIDO_DIVE_GO + fall - 1
+    s.lido_timed(i.to_u32(), land, LIDO_DIVE_LOOP, 13, 70.0, { b => if b >= hit && b < hit + 24 { 1 + (b - hit) / 2 } else { 0 } })
+    s.late(late)
+}
+
+fn lido_exit(i: u64) -> V3 { match i { 0 => v3(0.6, LIDO_WET, -1.1), 1 => v3(-1.0, LIDO_WET, -1.8), _ => v3(-5.4, LIDO_WET, 2.6) } }
+
+fn Kit.lido_diver(mut k: Kit, stage: Stage, i: u64, phase: u64, t: f32) {
+    let who = LIDO_P_DIVE + i.to_u32()
+    let s: f32 = 1.15
+    if phase == 0 {
+        if t < 0.5 { let _ = k.lido_body(stage, who, stroll(t * 2.0, 1.0), sized(s)); return }
+        let c = (t - 0.5) * 2.0 / 0.75
+        if i == 0 {
+            let _ = k.lido_body(stage, who, Pose { left: arm_to(mix(0.3, 0.1, c), mix(1.0, 1.92, c), 0.1, 2), right: arm_to(-mix(0.3, 0.1, c), mix(1.0, 1.92, c), 0.1, 2), hips: v3(0.0, -0.12 * step(0.6, 1.0, c), 0.0) }, sized(s))
+        } else {
+            let _ = k.lido_body(stage, who, Pose { hips: v3(0.0, -0.22 * c, -0.05), chest: v3(0.0, 0.5 * c, 0.0), head: v3(0.0, -0.3 * c, 0.0), knees: v3(0.1, 0.2, 1.0),
+                left: arm_to(0.22, mix(0.9, 1.0, c), mix(0.1, -0.35, c), 2), right: arm_to(-0.22, mix(0.9, 1.0, c), mix(0.1, -0.35, c), 2) }, sized(s))
+        }
+    } else if phase == 1 {
+        let c = v3(0.0, 1.3, 0.0)
+        match i {
+            0 => {
+                let g = between_(t, 0.0, 0.85, 0.2)
+                let _ = k.lido_body(stage, who, lido_arrow(g), shift(c.x, c.y, c.z).then(turn_x(mix(0.2, 3.0, power(t, 0.8)))).then(turn_y(1.0 * g)).then(sized(s)).then(shift(0.0, -0.95, 0.0)))
+            }
+            1 => {
+                let tuck = t > 0.15 && t < 0.65
+                let _ = k.lido_body(stage, who, if tuck { lido_tuck() } else { lido_arrow(0.0) }, lido_about(c, mix(0.3, TAU + 3.0, gently(t * 1.05)), s))
+            }
+            _ => {
+                let _ = k.lido_body(stage, who, if t < 0.15 { lido_arrow(1.0) } else { lido_tuck() }, lido_about(c, -0.3 * sin(t * PI), s))
+            }
+        }
+    } else { k.lido_crawl(stage, who, t) }
+}
+
+const LIDO_RIDE_LOOP: u64 = 84
+const LIDO_RIDE_GO: u64 = 60
+
+fn Stage.lido_ride(mut s: Stage, run: LidoRun, i: u32, late: u64) {
+    let r = lido_track()
+    let end = run.at(1.0)
+    let on = v3(end.z.x, 0.0, end.z.z).norm()
+    let land = lido_landing()
+    for b in 0..LIDO_RIDE_LOOP {
+        if b < LIDO_RIDE_GO {
+            let u = power(f(b) / f(LIDO_RIDE_GO), 1.25)
+            let fr = run.at(u)
+            let turn = std.f32.floor(fr.turn() / TAU * 16.0 + 0.5) * TAU / 16.0
+            r.add(LIDO_C_RIDE + i * 2, lido_loop(f(b) / 8.0, 2), turn, fr.o.add(v3(0.0, 0.05, 0.0)).go(EYE, -0.5 * step(1.0, 0.8, u)))
+        } else {
+            let u = f(b - LIDO_RIDE_GO) / f(LIDO_RIDE_LOOP - LIDO_RIDE_GO)
+            r.add(LIDO_C_RIDE + i * 2 + 1, lido_loop(u * 2.0, 6), TO_US, land.go(on, 1.1 * (1.0 - sq(1.0 - u))))
+        }
+    }
+    s.lido_run_track(r, true, 90.0)
+    s.late(late)
+    s.nearer(0.45)
+}
+
+fn Stage.lido_lengths(mut s: Stage, i: u32, lane: u64, beats: u64, late: u64) {
+    let r = lido_track()
+    let z = lido_lane(lane)
+    let a = v3(LIDO_X0 + 1.3, LIDO_WET, z)
+    let b = v3(LIDO_X1 - if lane < 2 { 2.8 } else { 1.3 }, LIDO_WET, z)
+    let half = beats / 2
+    let strokes = half / 12
+    for n in 0..beats {
+        let back_ = n >= half
+        let u = f(n % half) / f(half)
+        r.add(LIDO_C_SWIM + i, lido_loop(u * f(strokes), 8), if back_ { -PI * 0.5 } else { PI * 0.5 }, if back_ { b.lerp(a, u) } else { a.lerp(b, u) })
+    }
+    s.lido_run_track(r, true, 100.0)
+    s.late(late)
+}
+
+const LIDO_RALLY: u64 = 72
+
+fn lido_player(i: u64) -> V3 {
+    let spots: [V3; 4] = [v3(-0.8, 0.0, 1.3), v3(0.8, 0.0, -1.9), v3(0.8, 0.0, 1.6), v3(-0.8, 0.0, -2.0)]
+    lido_volley().point(spots[i])
+}
+
+fn lido_swing(d: u64) -> u64 { if d < 16 { d / 2 } else if (d / 6) % 2 == 0 { 0 } else { 7 } }
+
+fn Stage.lido_rally(mut s: Stage) {
+    let r = lido_track()
+    for b in 0..LIDO_RALLY {
+        let leg = b / 18
+        let u = f(b % 18) / 18.0
+        let a = lido_player(leg)
+        let c = lido_player((leg + 1) % 4)
+        r.add(LIDO_C_BALL, lido_loop(f(b) / 9.0, 4), 0.0, a.lerp(c, u).add(v3(0.0, 0.95 + 2.2 * 4.0 * u * (1.0 - u), 0.0)))
+    }
+    s.lido_run_track(r, true, 100.0)
+    s.nearer(1.0)
+    for i in 0..4 {
+        let hit = i * 18
+        s.lido_timed(10 + i.to_u32(), lido_player(i), LIDO_RALLY, 8, 100.0, { b => lido_swing((b + LIDO_RALLY - hit + 6) % LIDO_RALLY) })
+    }
+}

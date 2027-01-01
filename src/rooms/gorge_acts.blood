@@ -1,0 +1,136 @@
+namespace city
+
+fn Kit.gorge_rake(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let pull = 0.5 - 0.5 * cos(t * TAU)
+    let reach_ = mix(1.25, 0.75, pull)
+    let lift_ = 0.06 * max(-sin(t * TAU), 0.0)
+    let head = v3(-0.05, 0.06 + lift_, reach_)
+    let top = v3(0.12, 1.25, mix(0.25, -0.05, pull))
+    let e = top.sub(head)
+    let lo = head.go(e, 0.62)
+    let hi = head.go(e, 0.92)
+    let pose = Pose { hips: v3(0.0, -0.06, 0.0), chest: v3(0.15, 0.38 - 0.18 * pull, 0.0), head: v3(0.0, 0.15, 0.0), foot_l: v3(0.12, 0.085, 0.2), foot_r: v3(-0.12, 0.085, -0.18), beat: t * TAU,
+        left: arm_to(hi.x, hi.y, hi.z, 1), right: arm_to(lo.x, lo.y, lo.z, 1) }
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    let g0 = grip_at(q, 0)
+    let g1 = grip_at(q, 1)
+    let d = g1.sub(g0).norm()
+    let end = g1.go(d, (g1.y - 0.05 - lift_) / max(-d.y, 0.3))
+    k.use(TIMBER, HONEYWOOD)
+    k.rod(g0.go(d, -0.2), end, 0.018, 6)
+    k.use(TIMBER, BAMBOO)
+    for i in 0..9 {
+        let s = (f(i) - 4.0) / 4.0
+        let tip = end.add(v3(s * 0.28, -0.04, 0.12 - abs(s) * 0.06))
+        k.rod(end.go(d, -0.25), tip, 0.008, 3)
+    }
+    k.use(GORGE_LEAF, 0)
+    for i in 0..10 {
+        k.dye = nth([GORGE_VERMILION, GORGE_AMBER, GORGE_EMBER, GORGE_GOLD], i)
+        let p = v3(end.x + sway(hash(i.to_u32())) * 0.3, 0.04 + 0.03 * f(i % 3), end.z - 0.12 - 0.1 * unit(hash(i.to_u32() + 3)))
+        k.leaf(p, heading(f(i) * 2.0).add(v3(0.0, 0.3, 0.0)).norm(), UPWARD, 0.16, 0.12)
+    }
+    k.at = b
+}
+
+fn Kit.gorge_toss(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let up = between_(t, 0.15, 0.75, 0.15)
+    let pose = Pose { hips: v3(0.0, mix(-0.25, 0.03, up), 0.0), chest: v3(0.0, mix(0.6, -0.15, up), 0.0), head: v3(0.0, mix(0.2, -0.4, up), 0.0), beat: t * TAU,
+        foot_l: v3(0.14, 0.085, 0.05), foot_r: v3(-0.14, 0.085, -0.05), knees: v3(0.3, 0.2, 1.0),
+        left: arm_to(mix(0.12, 0.4, up), mix(0.55, 1.85, up), mix(0.5, 0.15, up), 0), right: arm_to(-mix(0.12, 0.4, up), mix(0.55, 1.85, up), mix(0.5, 0.15, up), 0) }
+    let _ = k.person(who, pose, Xf {})
+    let u = (t - 0.25) / 0.75
+    if u < 0.0 { return }
+    k.use(GORGE_LEAF, 0)
+    for i in 0..22 {
+        let h = hash(i.to_u32() + 11)
+        let o = heading(f(i) * 2.4)
+        let sp = 0.5 + 0.9 * unit(h)
+        let y = 1.7 * big + (2.6 + unit(hash(h)) * 1.2) * u - 4.6 * u * u
+        if y < 0.05 { continue }
+        let p = o.mul(0.2 + sp * u).add(v3(0.08 * sin(u * 12.0 + f(i)), y, 0.2))
+        k.dye = nth([GORGE_VERMILION, GORGE_GOLD, GORGE_EMBER, GORGE_CRIMSON, GORGE_AMBER], i)
+        let n = v3(sin(u * 10.0 + f(i)), 1.0, cos(u * 8.0 + f(i))).norm()
+        k.leaf(p, square(o, n), n, 0.2, 0.15)
+    }
+}
+
+fn Kit.gorge_pressing(mut k: Kit, who: Who, t: f32, far: f32, high: f32) {
+    let big = who.body.tall / 1.75
+    let a = 0.55 * sin(t * TAU)
+    let c = v3(0.0, high, far)
+    let grip = c.add(v3(sin(a) * (far - 0.38), 0.0, -cos(a) * (far - 0.38)))
+    let g = grip.mul(1.0 / big)
+    let pose = Pose { hips: v3(g.x * 0.5, -0.05, 0.0), chest: v3(0.3 * sin(t * TAU), 0.2, 0.0), head: v3(0.2 * sin(t * TAU), 0.1, 0.0), beat: t * TAU,
+        foot_l: v3(0.18, 0.085, 0.1), foot_r: v3(-0.18, 0.085, -0.1),
+        left: arm_to(g.x + 0.05, g.y, g.z, 1), right: arm_to(g.x - 0.05, g.y - 0.02, g.z + 0.02, 1) }
+    let _ = k.person(who, pose, Xf {})
+    k.use(TIMBER, HONEYWOOD)
+    let d = grip.sub(c).norm()
+    k.rod(c.go(d, -0.45), grip.go(d, 0.15), 0.04, 6)
+    k.use(METAL, BRASS)
+    k.drum(c.x, c.y - 0.08, c.z, 0.13, 0.16)
+}
+
+fn Kit.gorge_sack_racer(mut k: Kit, who: Who, t: f32, color: u32) {
+    let big = who.body.tall / 1.75
+    let air = sin(t * PI)
+    let dip = -0.16 * (1.0 - air)
+    let pose = Pose { hips: v3(0.0, dip, 0.0), chest: v3(0.0, 0.25 - 0.15 * air, 0.0), head: v3(0.0, -0.2, 0.0), foot_l: v3(0.07, 0.085, 0.0), foot_r: v3(-0.07, 0.085, 0.0), knees: v3(0.1, 0.2, 1.0), beat: t * TAU,
+        left: arm_to(0.27, 0.95 + dip, 0.12, 1), right: arm_to(-0.27, 0.95 + dip, 0.12, 1) }
+    let _ = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    k.use(CANVAS, GORGE_STRAW)
+    k.turned(0.0, 0.0, 0.03, [v2(0.0, 0.0), v2(0.2, 0.02), v2(0.27, 0.25), v2(0.25, 0.65 + dip * 0.6), v2(0.29, 0.95 + dip)], 16)
+    k.use(CANVAS, color)
+    k.turned(0.0, 0.0, 0.03, [v2(0.272, 0.36), v2(0.265, 0.56)], 16)
+    k.hoop_level(v3(0.0, 0.95 + dip, 0.03), 0.29, 0.035)
+    k.at = b
+}
+
+fn Kit.gorge_bobbing(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let down = between_(t, 0.1, 0.62, 0.15)
+    let jab = 0.08 * sin(t * TAU * 4.0) * down
+    let pose = Pose { hips: v3(0.0, mix(-0.05, -0.22, down), mix(0.0, -0.12, down)), hip_turn: v3(0.0, mix(0.0, 0.4, down), 0.0), chest: v3(0.0, mix(-0.05, 0.6 + jab, down), 0.0), head: v3(0.0, mix(-0.3, 0.1, down), 0.0),
+        foot_l: v3(0.16, 0.085, 0.0), foot_r: v3(-0.16, 0.085, 0.0), knees: v3(0.3, 0.2, 1.0), beat: t * TAU,
+        left: arm_to(0.05, mix(1.0, 0.85, down), mix(-0.2, -0.35, down), 1), right: arm_to(-0.05, mix(1.0, 0.85, down), mix(-0.2, -0.35, down), 1) }
+    let q = k.person(who, pose, Xf {})
+    if t > 0.55 {
+        let b = k.put(sized(big))
+        k.use(FRUIT, GORGE_CRIMSON)
+        k.ball(q.head.point(v3(0.0, -0.1, 0.17)), v3(0.06, 0.056, 0.06), 8)
+        k.at = b
+    }
+}
+
+fn Kit.gorge_sorting(mut k: Kit, who: Who, t: f32, high: f32, color: u32) {
+    let big = who.body.tall / 1.75
+    let h = high / big
+    let go = to_and_fro(t)
+    let hand = v3(mix(-0.05, -0.42, go), h + 0.1 + 0.2 * sin(go * PI), mix(0.5, 0.25, go))
+    let other = v3(0.15 + 0.08 * sin(t * TAU * 2.0), h + 0.1 + 0.05 * sin(t * TAU * 2.0), 0.48)
+    let pose = Pose { chest: v3(-0.3 * go, 0.3, 0.0), head: v3(-0.2 * go, 0.3, 0.0), ..stand(t, 1.0).arms(arm_to(other.x, other.y, other.z, 1), arm_to(hand.x, hand.y, hand.z, 1)) }
+    let q = k.person(who, pose, Xf {})
+    if t < 0.5 {
+        let b = k.put(sized(big))
+        k.use(FRUIT, color)
+        k.ball(grip_at(q, 1).add(v3(0.0, -0.03, 0.03)), v3(0.09, 0.085, 0.09), 8)
+        k.at = b
+    }
+}
+
+fn Kit.gorge_kiter(mut k: Kit, who: Who, t: f32, tie: V3) {
+    let big = who.body.tall / 1.75
+    let w = sin(t * TAU)
+    let pose = Pose { chest: v3(0.0, -0.08 + 0.04 * w, 0.0), head: v3(0.0, -0.35, 0.0), right: arm_to(-0.2, 1.5 + 0.06 * w, 0.35, 1), left: arm_to(0.0, 1.25 + 0.05 * w, 0.3, 1), ..stand(t, 1.0) }
+    let q = k.person(who, pose, Xf {})
+    let hand = k.at.point(grip_at(q, 1).mul(big))
+    let back = k.at
+    k.at = Xf {}
+    k.wire([hand, tie], 1.8, 11, 0.9)
+    k.at = back
+}

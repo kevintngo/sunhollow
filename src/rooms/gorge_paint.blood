@@ -1,0 +1,143 @@
+namespace city
+
+const GORGE_OCHRE: u32 = 160
+const GORGE_RUSSET: u32 = 161
+const GORGE_AMBER: u32 = 162
+const GORGE_GOLD: u32 = 163
+const GORGE_BURNT: u32 = 164
+const GORGE_SIENNA: u32 = 165
+const GORGE_STRAW: u32 = 166
+const GORGE_BARK: u32 = 167
+const GORGE_VERMILION: u32 = 168
+const GORGE_CRIMSON: u32 = 169
+const GORGE_EMBER: u32 = 170
+const GORGE_WINE: u32 = 171
+const GORGE_CORAL: u32 = 172
+const GORGE_ROSE: u32 = 173
+const GORGE_TANGERINE: u32 = 174
+const GORGE_FAWN: u32 = 175
+const GORGE_PLUM: u32 = 176
+const GORGE_AUBERGINE: u32 = 177
+const GORGE_ASTER: u32 = 179
+const GORGE_HEATHER: u32 = 180
+const GORGE_FIG: u32 = 182
+const GORGE_SLATE: u32 = 184
+const GORGE_SLATE_PALE: u32 = 185
+const GORGE_COBALT: u32 = 187
+const GORGE_INDIGO: u32 = 188
+const GORGE_STONE: u32 = 189
+const GORGE_PEBBLE: u32 = 190
+const GORGE_CREAM: u32 = 191
+const GORGE_SHALLOW: u32 = 192
+const GORGE_RIVER: u32 = 193
+const GORGE_SPRAY: u32 = 196
+const GORGE_JADE: u32 = 197
+const GORGE_PINE: u32 = 198
+const GORGE_PINE_DEEP: u32 = 199
+const GORGE_MOSS: u32 = 200
+const GORGE_MOSS_DEEP: u32 = 201
+const GORGE_OLIVE: u32 = 202
+const GORGE_LICHEN: u32 = 203
+const GORGE_PIPPIN: u32 = 204
+const GORGE_ORCHARD: u32 = 205
+const GORGE_LOAM: u32 = 139
+const GORGE_TURF: u32 = 136
+const GORGE_TURF2: u32 = 142
+const GORGE_TURF3: u32 = 124
+const GORGE_CLAY: u32 = 138
+const GORGE_HONEY: u32 = 151
+const GORGE_FLOOR: u32 = 140
+const GORGE_CLIFF: u32 = 141
+const GORGE_LEAF: u32 = 142
+const GORGE_HEART: u32 = 143
+const GORGE_ROOF: u32 = 144
+const GORGE_ROCK: u32 = 145
+const GORGE_FALLS: u32 = 146
+const GORGE_PATH: u32 = 147
+const GORGE_LIP: u32 = 148
+const GORGE_EARTH: u32 = 149
+const GORGE_GOLDEN: u32 = 150
+const GORGE_WALL: u32 = 151
+const GORGE_INSIDE: u32 = 152
+const GORGE_MOSSY: u32 = 153
+const GORGE_LACQUER: u32 = 154
+const GORGE_MASONRY: u32 = 155
+const GORGE_BANK: u32 = 156
+const GORGE_PLASTER: u32 = 157
+const GORGE_GILT_LEAF: u32 = 158
+const GORGE_BUNTING: u32 = 159
+const GORGE_VEIL: u32 = 160
+
+fn gorge_paints() -> Vec<V3> {
+    let p = sun_paints()
+    mix_row(mut p, OWN_WARM, [v3(0.92, 0.58, 0.18), v3(0.72, 0.32, 0.14), v3(1.0, 0.60, 0.08), v3(1.0, 0.80, 0.06), v3(0.92, 0.38, 0.08), v3(0.62, 0.24, 0.12), v3(0.98, 0.78, 0.44), v3(0.44, 0.28, 0.26)])
+    mix_row(mut p, OWN_RED, [v3(0.96, 0.24, 0.08), v3(0.80, 0.08, 0.12), v3(1.0, 0.42, 0.10), v3(0.54, 0.10, 0.20), v3(1.0, 0.46, 0.26), v3(0.94, 0.36, 0.40), v3(0.98, 0.48, 0.08), v3(0.80, 0.50, 0.28)])
+    mix_row(mut p, OWN_VIOLET, [v3(0.50, 0.20, 0.48), v3(0.36, 0.14, 0.38), v3(0.68, 0.40, 0.64), v3(0.58, 0.36, 0.92), v3(0.82, 0.42, 0.70), v3(0.42, 0.32, 0.64), v3(0.60, 0.18, 0.36), v3(0.82, 0.72, 0.92)])
+    mix_row(mut p, OWN_BLUE, [v3(0.44, 0.54, 0.74), v3(0.62, 0.70, 0.84), v3(0.32, 0.40, 0.62), v3(0.14, 0.40, 0.86), v3(0.20, 0.26, 0.62), v3(0.58, 0.58, 0.72), v3(0.80, 0.78, 0.80), v3(1.0, 0.95, 0.86)])
+    mix_row(mut p, OWN_TEAL, [v3(0.40, 0.82, 0.86), v3(0.16, 0.62, 0.76), v3(0.10, 0.48, 0.66), v3(0.08, 0.36, 0.56), v3(0.76, 0.94, 0.98), v3(0.12, 0.58, 0.52), v3(0.14, 0.44, 0.40), v3(0.08, 0.30, 0.34)])
+    mix_row(mut p, OWN_GREEN, [v3(0.50, 0.64, 0.20), v3(0.28, 0.46, 0.22), v3(0.68, 0.62, 0.20), v3(0.74, 0.78, 0.32), v3(0.62, 0.80, 0.16), v3(0.44, 0.58, 0.16)])
+    remix(mut p, GORGE_LOAM, v3(0.84, 0.54, 0.36))
+    remix(mut p, GORGE_CLAY, v3(0.62, 0.42, 0.46))
+    remix(mut p, GORGE_TURF, v3(0.76, 0.40, 0.18))
+    remix(mut p, GORGE_TURF2, v3(0.96, 0.68, 0.26))
+    remix(mut p, GORGE_TURF3, v3(0.88, 0.32, 0.14))
+    remix(mut p, GORGE_HONEY, v3(1.0, 0.70, 0.10))
+    remix(mut p, LIME, v3(0.86, 0.74, 0.24))
+    remix(mut p, SPRING, v3(0.74, 0.66, 0.22))
+    remix(mut p, GRASS, v3(0.58, 0.58, 0.22))
+    remix(mut p, FERN, v3(0.40, 0.48, 0.24))
+    remix(mut p, PINE, v3(0.22, 0.42, 0.36))
+    remix(mut p, FOREST, v3(0.14, 0.32, 0.32))
+    remix(mut p, GREEN, v3(0.56, 0.58, 0.22))
+    remix(mut p, DEEP_GREEN, v3(0.32, 0.44, 0.26))
+    remix(mut p, SAGE, v3(0.80, 0.72, 0.36))
+    p
+}
+
+fn gorge_looks() -> Vec<Look> {
+    let l = sun_looks()
+    let meadow = look_of(l, MEADOW)
+    let warm_shade = v3(0.16, 0.34, 0.26)
+    set_look(mut l, GORGE_FLOOR, Look { w: 5.0, wash: v3(0.90, 0.54, 0.24), pair: GORGE_TURF, net: GORGE_TURF2, spot: GORGE_TURF3, cool: v3(0.20, 0.34, 0.24), ink: 7, edge: 7, most: 0.45, pencil: 0.9, ..meadow })
+    set_look(mut l, GORGE_GOLDEN, Look { w: 2.5, wash: v3(0.98, 0.76, 0.28), pair: GORGE_AMBER, net: GORGE_GOLD, spot: GORGE_STRAW, cool: v3(0.16, 0.30, 0.24), ink: 7, edge: 7, most: 0.4, ..meadow })
+    set_look(mut l, GORGE_MOSSY, Look { w: 2.0, wash: v3(0.58, 0.62, 0.26), pair: GORGE_MOSS_DEEP, net: GORGE_OLIVE, spot: GORGE_OCHRE, cool: v3(0.40, 0.30, 0.16), most: 0.45, ..meadow })
+    set_look(mut l, GORGE_CLIFF, Look { lay: .Strata, w: 4.0, h: 2.2, bevel: 0.0, pale: 1.0, rough: 0.12, mixed: 0.10, wash: v3(0.52, 0.60, 0.78), pair: GORGE_SLATE, net: GORGE_STONE, spot: GORGE_SLATE_PALE, ink: 8, edge: 8, pitch: 13.0, line: 0.8, most: 0.42, pencil: 1.2, cool: v3(0.42, 0.34, 0.10), sunny: 0.7 })
+    set_look(mut l, GORGE_EARTH, Look { h: 0.7, pale: 1.05, wash: v3(0.78, 0.52, 0.40), pair: GORGE_CLAY, net: GORGE_LOAM, spot: GORGE_RUSSET, ink: 7, most: 0.5, cool: v3(0.26, 0.30, 0.18), ..look_of(l, LOAMY) })
+    set_look(mut l, GORGE_LEAF, Look { pale: 1.05, cool: warm_shade, ember: v3(0.14, 0.40, 0.30), most: 0.5, ink: 10, edge: 10, ..look_of(l, CANOPY) })
+    set_look(mut l, GORGE_GILT_LEAF, Look { pale: 1.3, cool: v3(0.02, 0.26, 0.40), ember: v3(0.02, 0.26, 0.40), most: 0.3, ink: 7, edge: 7, pencil: 0.6, ..look_of(l, CANOPY) })
+    set_look(mut l, GORGE_BUNTING, Look { pale: 1.8, thin: 1.0, most: 0.25, cool: v3(0.14, 0.16, 0.12), ..look_of(l, CANVAS) })
+    set_look(mut l, GORGE_HEART, Look { pale: 0.6, cool: warm_shade, ink: 7, edge: 7, ember: v3(0.14, 0.40, 0.30), ..look_of(l, HEART) })
+    set_look(mut l, GORGE_ROOF, Look { lay: .Scale, w: 0.46, h: 0.40, bevel: 0.03, pale: 0.95, rough: 0.03, motley: 0.5, wash: v3(0.46, 0.18, 0.46), pitch: 9.0, ink: 12, edge: 12, most: 0.6, cool: v3(0.30, 0.30, 0.12), tinted: true })
+    set_look(mut l, GORGE_ROCK, Look { pale: 1.0, rough: 0.1, motley: 0.4, wash: v3(0.58, 0.64, 0.80), ink: 8, edge: 8, most: 0.4, line: 0.8, cool: v3(0.38, 0.30, 0.12), sunny: 0.6 })
+    set_look(mut l, GORGE_FALLS, Look { pale: 2.2, rough: 0.0, along: true, wash: v3(0.70, 0.90, 0.94), pitch: 8.0, ink: 9, edge: 9, line: 0.5, most: 0.12, pencil: 0.0, cool: v3(0.16, 0.06, 0.03), sunny: 0.0, thin: 0.6 })
+    set_look(mut l, GORGE_VEIL, Look { lined: false, line: 0.15, most: 0.0, ..look_of(l, GORGE_FALLS) })
+    set_look(mut l, GORGE_PATH, Look { wash: v3(0.98, 0.82, 0.58), cool: v3(0.18, 0.28, 0.26), ..look_of(l, DIRT) })
+    set_look(mut l, GORGE_LIP, Look { wash: v3(0.74, 0.38, 0.18), ink: 7, edge: 10, cool: warm_shade, ..look_of(l, SOD) })
+    set_look(mut l, GORGE_WALL, Look { wash: v3(0.78, 0.44, 0.24), ..look_of(l, BOARDS) })
+    set_look(mut l, GORGE_INSIDE, Look { pale: 1.9, wash: v3(0.96, 0.76, 0.52), most: 0.4, cool: v3(0.10, 0.22, 0.24), ..look_of(l, SIDING) })
+    set_look(mut l, GORGE_LACQUER, Look { pale: 1.1, wash: v3(0.95, 0.22, 0.08), ink: 10, edge: 10, most: 0.5, cool: v3(0.12, 0.40, 0.30), pencil: 0.5 })
+    set_look(mut l, GORGE_MASONRY, Look { lay: .Ashlar, w: 0.8, h: 0.42, pale: 0.95, bevel: 0.04, motley: 0.5, wash: v3(0.80, 0.76, 0.74), ink: 11, most: 0.6, cool: v3(0.26, 0.26, 0.18) })
+    set_look(mut l, GORGE_BANK, Look { wash: v3(0.70, 0.56, 0.48), ink: 7, edge: 7, cool: v3(0.2, 0.26, 0.22), ..look_of(l, BEDSOIL) })
+    set_look(mut l, GORGE_PLASTER, Look { wash: v3(1.0, 0.92, 0.80), ..look_of(l, LIMEWASH) })
+
+    set_look(mut l, WATER, Look { wash: v3(0.08, 0.52, 0.68), ..look_of(l, WATER) })
+    set_look(mut l, ROCK, look_of(l, GORGE_ROCK))
+    set_look(mut l, BARK, Look { wash: v3(0.56, 0.42, 0.40), pale: 0.85, ..look_of(l, BARK) })
+    set_look(mut l, STONE, look_of(l, GORGE_MASONRY))
+    set_look(mut l, FALL, look_of(l, GORGE_FALLS))
+    set_look(mut l, LEAF, Look { ember: v3(0.14, 0.40, 0.30), ..look_of(l, LEAF) })
+    set_look(mut l, CANOPY, Look { ember: v3(0.14, 0.40, 0.30), ..look_of(l, CANOPY) })
+    set_look(mut l, BIGLEAF, Look { cool: warm_shade, ember: v3(0.14, 0.40, 0.30), ..look_of(l, BIGLEAF) })
+    l
+}
+
+fn gorge_crown(kind: u64) -> Vec<u32> {
+    match kind {
+        0 => [GORGE_EMBER, GORGE_VERMILION, GORGE_VERMILION, GORGE_CRIMSON, GORGE_CRIMSON, GORGE_WINE]
+        1 => [GORGE_GOLD, GORGE_AMBER, GORGE_EMBER, GORGE_BURNT, GORGE_VERMILION, GORGE_SIENNA]
+        2 => [SUNFLOWER, GORGE_GOLD, GORGE_GOLD, GORGE_HONEY, GORGE_HONEY, GORGE_AMBER]
+        3 => [GORGE_VERMILION, GORGE_CRIMSON, GORGE_CRIMSON, GORGE_FIG, GORGE_WINE, GORGE_AUBERGINE]
+        4 => [GORGE_GOLD, GORGE_AMBER, GORGE_OCHRE, GORGE_OLIVE, GORGE_MOSS, GORGE_MOSS_DEEP]
+        _ => [GORGE_CORAL, GORGE_EMBER, GORGE_CORAL, GORGE_VERMILION, GORGE_ROSE, GORGE_FIG]
+    }
+}

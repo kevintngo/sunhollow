@@ -1,0 +1,306 @@
+namespace city
+
+@derive(Copy)
+struct HillsideHouse {
+    x: f32
+    y: f32
+    z: f32
+    turn: f32 = 0.0
+    w: f32 = 2.6
+    d: f32 = 3.0
+    h: f32 = 5.0
+    wall: u32 = 160
+    trim: u32 = 162
+    accent: u32 = 193
+    roof: u64 = 0
+    front: u64 = 0
+    flower: u32 = 171
+    side: bool = false
+    seed: u32 = 1
+}
+
+fn HillsideHouse.at(q: HillsideHouse) -> Xf { spot(q.x, q.y, q.z, q.turn) }
+fn HillsideHouse.floors(q: HillsideHouse) -> u64 { umax((q.h / 2.45 + 0.3).to_u64(), 1) }
+fn HillsideHouse.storey(q: HillsideHouse) -> f32 { q.h / f(q.floors()) }
+
+fn Kit.hillside_rect(mut k: Kit, x0: f32, y0: f32, x1: f32, y1: f32, z: f32) {
+    k.flat([v3(x0, y0, z), v3(x1, y0, z), v3(x1, y1, z), v3(x0, y1, z)])
+}
+
+fn Kit.hillside_window(mut k: Kit, x: f32, y: f32, w: f32, h: f32, trim: u32, shutter: u32, kind: u64) {
+    let a = w * 0.5
+    if kind == 1 {
+        k.use(HILLSIDE_TRIM, trim)
+        k.decal(doorway(x, y - 0.08, a + 0.11, h - a + 0.08), 0.015)
+        k.use(HILLSIDE_PANE, 0)
+        k.decal(doorway(x, y, a, h - a), 0.03)
+    } else {
+        k.use(HILLSIDE_TRIM, trim)
+        k.box(x - a - 0.11, y - 0.08, 0.0, x + a + 0.11, y + h + 0.12, 0.03)
+        k.box(x - a - 0.17, y + h + 0.1, 0.0, x + a + 0.17, y + h + 0.2, 0.1)
+        k.use(HILLSIDE_PANE, 0)
+        k.hillside_rect(x - a, y, x + a, y + h, 0.04)
+    }
+    k.faint_mark([v3(x - a * 0.6, y + h * 0.4, 0.05), v3(x + a * 0.2, y + h * 0.75, 0.05)], 3.0, hard(P_AQUA), 0.7)
+    k.use(HILLSIDE_TRIM, trim)
+    k.box(x - 0.025, y, 0.02, x + 0.025, y + h - 0.02, 0.06)
+    k.box(x - a, y + h * 0.6, 0.02, x + a, y + h * 0.6 + 0.05, 0.06)
+    k.box(x - a - 0.16, y - 0.16, 0.0, x + a + 0.16, y - 0.07, 0.14)
+    if shutter > 0 {
+        for m in [-1.0f32, 1.0] {
+            let x0 = x + m * (a + 0.11)
+            let x1 = x0 + m * a * 0.85
+            k.use(HILLSIDE_PAINT, shutter)
+            k.box(min(x0, x1), y, 0.02, max(x0, x1), y + h, 0.07)
+            for i in 1..6 { let yy = y + h * f(i) / 6.0; k.faint_mark([v3(mix(x0, x1, 0.15), yy, 0.08), v3(mix(x0, x1, 0.85), yy, 0.08)], 1.3, 11, 0.6) }
+        }
+    }
+}
+
+fn Kit.hillside_door(mut k: Kit, x: f32, half: f32, tall: f32, color: u32, trim: u32) {
+    k.use(HILLSIDE_TRIM, trim)
+    k.prism(doorway(x, 0.0, half + 0.14, tall), -0.02, 0.05)
+    k.use(BOARDS, color)
+    k.decal(doorway(x, 0.0, half, tall), 0.065)
+    k.use(HILLSIDE_PANE, 0)
+    k.decal([v2(x + half * 0.85 * cos(f(i) / 10.0 * PI), tall + 0.05 + half * 0.85 * sin(f(i) / 10.0 * PI)) for i in 0..11], 0.08)
+    k.faint_mark([v3(x, 0.05, 0.08), v3(x, tall, 0.08)], 1.8, 11, 0.9)
+    k.use(HILLSIDE_GILT, 0)
+    k.orb(v3(x + 0.1, tall * 0.6, 0.1), 0.04)
+    k.use(HILLSIDE_STEP, 0)
+    k.box(x - half - 0.2, -0.2, 0.0, x + half + 0.2, 0.1, 0.35)
+}
+
+fn Kit.hillside_balcony(mut k: Kit, x: f32, y: f32, w: f32, out: f32, flower: u32) {
+    let a = w * 0.5
+    k.use(HILLSIDE_STEP, 0)
+    k.box(x - a, y - 0.14, 0.0, x + a, y, out)
+    for m in [-0.7f32, 0.7] { k.beam(v3(x + m * a, y - 0.5, 0.02), v3(x + m * a, y - 0.12, out * 0.8), 0.12, 0.12) }
+    k.hillside_iron([v3(x - a + 0.04, y, 0.02), v3(x - a + 0.04, y, out - 0.04), v3(x + a - 0.04, y, out - 0.04), v3(x + a - 0.04, y, 0.02)], 0.85)
+    if flower > 0 {
+        for m in [-0.6f32, 0.6] {
+            let c = v3(x + m * a, y + 0.9, out)
+            k.clump(c, 0.2, 0.75, 0.12, hillside_greens())
+            k.hillside_dots(c, 0.21, 0.75, 5, 0.075, flower)
+        }
+    }
+}
+
+fn Kit.hillside_iron(mut k: Kit, line: [V3], h: f32) {
+    k.use(METAL, HILLSIDE_DEEP)
+    k.tube([p.add(v3(0.0, h, 0.0)) for p in line], [0.03], 5)
+    for i in 0..line.len() - 1 {
+        let a = line[i]
+        let b = line[i + 1]
+        k.wire([a.add(v3(0.0, 0.12, 0.0)), b.add(v3(0.0, 0.12, 0.0))], 1.6, 9, 0.9)
+        let n = umax((b.sub(a).len() / 0.22).to_u64(), 1)
+        for j in 0..n + 1 {
+            let p = a.lerp(b, f(j) / f(n))
+            if (j == 0 && (line.len() < 6 || i % 4 == 0)) || (j == n && i + 2 == line.len()) { k.rod(p, p.add(v3(0.0, h, 0.0)), 0.03, 5) } else if j < n { k.wire([p, p.add(v3(0.0, h, 0.0))], 1.4, 9, 0.85) }
+        }
+    }
+}
+
+fn Kit.hillside_tiles(mut k: Kit, a: V3, b: V3, c: V3, d: V3) {
+    k.use(HILLSIDE_ROOF, 0)
+    k.roof_slab(a, b, c, d, 0.14)
+    let n = b.sub(a).cross(d.sub(a)).norm()
+    if n.y < 0.0 { n = n.mul(-1.0) }
+    let count = umax((b.sub(a).len() / 0.36).to_u64(), 2)
+    for i in 0..count {
+        let u = (f(i) + 0.5) / f(count)
+        k.use(HILLSIDE_PAINT, if (i * 7) % 5 == 0 { HILLSIDE_CLAY2 } else { HILLSIDE_CLAY })
+        let p = a.lerp(b, u).go(n, 0.15)
+        let q = d.lerp(c, u).go(n, 0.15)
+        k.tube([p, q], [0.1, 0.08], 6)
+    }
+}
+
+fn Kit.hillside_tank(mut k: Kit, p: V3, s: f32, color: u32) {
+    k.use(HILLSIDE_STONE, 0)
+    k.block(p.x, p.y, p.z, 1.0 * s, 0.4 * s, 1.0 * s)
+    k.use(HILLSIDE_PAINT, color)
+    k.turned(p.x, p.y + 0.4 * s, p.z, [v2(0.42 * s, 0.0), v2(0.5 * s, 0.15 * s), v2(0.5 * s, 0.85 * s), v2(0.42 * s, 1.0 * s), v2(0.22 * s, 1.05 * s), v2(0.22 * s, 1.14 * s), v2(0.0, 1.14 * s)], 18)
+    for i in 1..4 { k.hoop_level(p.add(v3(0.0, (0.4 + 0.22 * f(i) + 0.05) * s, 0.0)), 0.5 * s, 0.025) }
+}
+
+fn Kit.hillside_house(mut k: Kit, q: HillsideHouse) {
+    let back = k.put(q.at())
+    let a = q.w * 0.5
+    let h = q.h
+    let look = if q.seed % 4 == 1 { HILLSIDE_SIDING } else { HILLSIDE_WALL }
+    k.use(look, q.wall)
+    k.box(-a, -0.6, -q.d, a, h, 0.0)
+    k.use(HILLSIDE_PAINT, if q.seed % 3 == 0 { HILLSIDE_DEEP } else if q.wall == HILLSIDE_OCHRE || q.wall == HILLSIDE_MARIGOLD { HILLSIDE_SIENNA } else { HILLSIDE_CLAY })
+    k.box(-a - 0.02, -0.6, -q.d, a + 0.03, 0.55, 0.03)
+    k.use(HILLSIDE_TRIM, q.trim)
+    for m in [-1.0f32, 1.0] { k.box(m * a - 0.1, 0.55, -0.1, m * a + 0.1 - (if m > 0.0 { 0.06 } else { 0.0 }), h, 0.05) }
+    k.box(-a - 0.04, h - 0.22, -q.d - 0.04, a + 0.08, h, 0.12)
+    let floors = q.floors()
+    let st = q.storey()
+    for j in 1..floors { k.use(HILLSIDE_TRIM, q.trim); k.box(-a, st * f(j) - 0.08, -q.d, a + 0.04, st * f(j) + 0.04, 0.06) }
+
+    let two = q.w > 2.75
+    let kind: u64 = if q.seed % 3 == 0 { 1 } else { 0 }
+    let sx: f32 = if q.seed % 2 == 0 { 1.0 } else { -1.0 }
+    if q.front == 3 {
+        k.use(HILLSIDE_TRIM, q.trim)
+        k.box(-a + 0.25, 0.0, 0.0, a - 0.25, st - 0.45, 0.04)
+        k.use(HILLSIDE_DARK, 0)
+        k.hillside_rect(-a + 0.38, 0.0, a - 0.38, st - 0.58, 0.05)
+        k.use(HILLSIDE_PAINT, q.accent)
+        k.box(-a + 0.4, 0.0, 0.05, a - 0.4, 0.8, 0.5)
+        let sets: [u32; 4] = [HILLSIDE_MARIGOLD, HILLSIDE_VERMILION, HILLSIDE_LEAF1, HILLSIDE_SUN]
+        for i in 0..3 { k.fruit_tray(-a * 0.5 + f(i) * a * 0.5, 0.82, 0.3, a * 0.45, 0.4, 0.2, 0.07, [nth(sets, i + q.seed.to_u64())], i.to_u32() + q.seed) }
+        k.moving(HILLSIDE_M_AWNING, shift(0.0, st - 0.3, 0.05), q.w - 0.3, 0.95, q.accent, HILLSIDE_CREAM, 8, 3, 80.0)
+        k.stands_on(q.y)
+    } else if two {
+        k.hillside_door(sx * a * 0.45, 0.42, 1.45, q.accent, q.trim)
+        k.hillside_window(-sx * a * 0.48, 0.95, 0.7, 1.05, q.trim, 0, kind)
+        for i in 1..4 { let xx = -sx * a * 0.48 - 0.35 + 0.175 * f(i); k.wire([v3(xx, 0.95, 0.1), v3(xx, 2.0, 0.1)], 1.6, 11, 0.9) }
+    } else {
+        k.hillside_door(0.0, 0.45, 1.45, q.accent, q.trim)
+    }
+    for j in 1..floors {
+        let y = st * f(j)
+        let top = j + 1 == floors
+        let wh = min(st - 0.75, 1.85)
+        if q.front == 1 && top {
+            for m in [-0.5f32, 0.5] { k.hillside_window(m * a, y + 0.1, 0.7, wh, q.trim, 0, 0) }
+            k.use(TIMBER, HILLSIDE_WOOD)
+            k.box(-a, y - 0.12, 0.0, a, y + 0.04, 0.8)
+            for i in 0..4 { let xx = mix(-a + 0.08, a - 0.08, f(i) / 3.0); k.block(xx, y, 0.72, 0.1, st - 0.3, 0.1); k.beam(v3(xx, y - 0.6, 0.02), v3(xx, y - 0.1, 0.7), 0.1, 0.1) }
+            k.use(HILLSIDE_PAINT, q.accent)
+            k.box(-a, y + 0.8, 0.68, a, y + 0.9, 0.78)
+            k.box(-a, y + 0.1, 0.7, a, y + 0.17, 0.76)
+            let nb = (q.w / 0.18).to_u64()
+            for i in 0..nb { let xx = mix(-a + 0.1, a - 0.1, f(i) / f(nb - 1)); k.box(xx - 0.025, y + 0.15, 0.71, xx + 0.025, y + 0.8, 0.75) }
+            for m in [-1.0f32, 1.0] { k.box(m * (a - 0.06) - 0.04, y + 0.8, 0.0, m * (a - 0.06) + 0.04, y + 0.9, 0.75) }
+            k.hillside_tiles(v3(-a - 0.1, y + st - 0.42, 1.0), v3(a + 0.1, y + st - 0.42, 1.0), v3(a + 0.1, y + st - 0.05, 0.0), v3(-a - 0.1, y + st - 0.05, 0.0))
+        } else if q.front == 2 || (q.front == 1) || (q.front == 3 && !top) {
+            let n: u64 = if two { 2 } else { 1 }
+            for i in 0..n {
+                let xx = if two { (f(i) - 0.5) * a * 1.0 } else { 0.0 }
+                k.hillside_window(xx, y + 0.75, 0.62, min(st - 1.2, 1.3), q.trim, if two { 0 } else { q.accent }, kind)
+                k.hillside_flowerbox(xx, y + 0.6, 0.85, q.flower)
+            }
+        } else {
+            if two { for m in [-0.45f32, 0.45] { k.hillside_window(m * a, y + 0.1, 0.62, wh, q.trim, 0, kind) } }
+            else { k.hillside_window(0.0, y + 0.1, 0.8, wh, q.trim, if kind == 0 && q.w > 2.3 { q.accent } else { 0 }, kind) }
+            k.hillside_balcony(0.0, y + 0.04, if two { q.w - 0.5 } else { 1.5 }, 0.62, if (j + q.seed.to_u64()) % 2 == 0 { q.flower } else { 0 })
+        }
+    }
+    if q.side {
+        let sb = k.put(shift(a, 0.0, -q.d * 0.5).then(turn_y(PI * 0.5)))
+        for j in 0..floors {
+            let y = st * f(j)
+            if q.d > 2.6 { for m in [-0.7f32, 0.7] { k.hillside_window(m, y + 0.8, 0.6, 1.15, q.trim, 0, kind) } }
+            else { k.hillside_window(0.0, y + 0.8, 0.7, 1.15, q.trim, q.accent, 0) }
+        }
+        k.at = sb
+    }
+    k.hillside_roof(q)
+    k.at = back
+}
+
+fn Kit.hillside_roof(mut k: Kit, q: HillsideHouse) {
+    let a = q.w * 0.5
+    let h = q.h
+    let d = q.d
+    match q.roof {
+        0 => {
+            let rise = d * 0.36
+            k.use(HILLSIDE_WALL, q.wall)
+            let b = k.put(turn_y(PI * 0.5))
+            k.prism([v2(0.0, h - 0.01), v2(d, h - 0.01), v2(d, h + rise)], -a, a)
+            k.at = b
+            let e0 = v3(-a - 0.12, h - 0.1, 0.4)
+            let e1 = v3(a + 0.12, h - 0.1, 0.4)
+            let r1 = v3(a + 0.12, h + rise, -d)
+            let r0 = v3(-a - 0.12, h + rise, -d)
+            k.hillside_tiles(e0, e1, r1, r0)
+            if q.seed % 2 == 0 {
+                let quad: [V3; 4] = [e0, e1, r1, r0]
+                k.solar_on(quad, 0.18, 0.82, 0.25, 0.8, 2, 1, 0.3)
+            }
+        }
+        1 => {
+            let rise = q.w * 0.36
+            k.use(HILLSIDE_WALL, q.wall)
+            k.prism([v2(-a, h - 0.01), v2(a, h - 0.01), v2(0.0, h + rise)], -d, 0.0)
+            for m in [-1.0f32, 1.0] {
+                let o = a + 0.25
+                let lo = h - 0.25 * rise / a
+                if m > 0.0 { k.hillside_tiles(v3(o, lo, 0.35), v3(o, lo, -d - 0.1), v3(0.0, h + rise, -d - 0.1), v3(0.0, h + rise, 0.35)) }
+                else { k.hillside_tiles(v3(-o, lo, -d - 0.1), v3(-o, lo, 0.35), v3(0.0, h + rise, 0.35), v3(0.0, h + rise, -d - 0.1)) }
+            }
+            k.use(HILLSIDE_PAINT, HILLSIDE_CLAY2)
+            k.rod(v3(0.0, h + rise + 0.2, 0.38), v3(0.0, h + rise + 0.2, -d - 0.1), 0.13, 8)
+            k.use(HILLSIDE_TRIM, q.trim)
+            k.decal(ring2(0.0, h + rise * 0.38, 0.3, 18), 0.02)
+            k.use(HILLSIDE_PANE, 0)
+            k.decal(ring2(0.0, h + rise * 0.38, 0.21, 18), 0.035)
+        }
+        _ => {
+            k.use(HILLSIDE_CHECK, 0)
+            k.ground(-a + 0.1, -d + 0.1, a - 0.1, -0.1, h + 0.02)
+            k.use(HILLSIDE_WALL, q.wall)
+            let ph: f32 = 0.5
+            k.box(-a, h, -0.16, a, h + ph, 0.0)
+            k.box(-a, h, -d, a, h + ph, -d + 0.16)
+            k.box(-a, h, -d, -a + 0.16, h + ph, 0.0)
+            k.box(a - 0.16, h, -d, a, h + ph, 0.0)
+            k.use(HILLSIDE_TRIM, q.trim)
+            k.box(-a - 0.04, h + ph, -0.2, a + 0.04, h + ph + 0.09, 0.05)
+            k.box(a - 0.2, h + ph, -d, a + 0.04, h + ph + 0.09, 0.0)
+            k.box(-a - 0.04, h + ph, -d, -a + 0.2, h + ph + 0.09, 0.0)
+            k.box(-a, h + ph, -d - 0.04, a, h + ph + 0.09, -d + 0.2)
+            match q.roof {
+                2 => {
+                    k.use(TIMBER, HILLSIDE_WOOD)
+                    for x in [-a + 0.35, a - 0.35] { for z in [-d + 0.35, -d * 0.45] { k.block(x, h, z, 0.1, 2.1, 0.1) } }
+                    for z in [-d + 0.35, -d * 0.45] { k.box(-a + 0.2, h + 2.05, z - 0.05, a - 0.2, h + 2.17, z + 0.05) }
+                    for i in 0..6 { let x = mix(-a + 0.3, a - 0.3, f(i) / 5.0); k.box(x - 0.03, h + 2.17, -d + 0.15, x + 0.03, h + 2.25, -d * 0.45 + 0.2) }
+                    k.garland([v3(-a + 0.3, h + 2.25, -d * 0.45), v3(0.0, h + 2.3, -d * 0.6), v3(a - 0.3, h + 2.25, -d * 0.5)], 0.3, 40.0, hillside_greens(), q.flower, 0.3)
+                    let b = k.put(shift(0.0, h, -0.6))
+                    k.bed(q.w - 0.8, 0.6, 0.45, (q.seed % 5).to_u64())
+                    k.at = b
+                    k.hillside_pot(v3(a - 0.5, h, -d + 0.6), 1.2, q.flower)
+                }
+                3 => {
+                    let b = k.put(shift(0.0, h, -0.95))
+                    k.solar_row(2, (q.w - 0.6) * 0.5, 1.1, 0.35, 0.45)
+                    k.at = b
+                    k.hillside_tank(v3(-a + 0.8, h, -d + 0.75), 0.95, if q.seed % 2 == 0 { HILLSIDE_TANK } else { HILLSIDE_SAND })
+                    k.hillside_pot(v3(a - 0.55, h, -d + 0.6), 1.1, q.flower)
+                }
+                4 => {
+                    k.use(HILLSIDE_WALL, q.wall)
+                    let crest: Vec<V2> = [v2(-a, h + ph - 0.05), v2(a, h + ph - 0.05)]
+                    let edge: Vec<V3> = []
+                    for i in 0..17 {
+                        let u = 1.0 - f(i) / 8.0
+                        let yy = h + ph + 0.1 + 0.75 * step(0.85, 0.25, abs(u)) + 0.15 * (1.0 - abs(u))
+                        crest.push(v2(u * a, yy))
+                        edge.push(v3(u * a, yy, -0.06))
+                    }
+                    k.prism(crest, -0.18, 0.02)
+                    k.use(HILLSIDE_TRIM, q.trim)
+                    k.tube(edge, [0.09], 6)
+                    k.use(HILLSIDE_TILE, 0)
+                    k.decal(ring2(0.0, h + ph + 0.35, 0.36, 20), 0.04)
+                    for m in [-1.0f32, 1.0] { k.use(HILLSIDE_TRIM, q.trim); k.orb(v3(m * (a - 0.1), h + ph + 0.35, -0.08), 0.16) }
+                    k.hillside_tank(v3(a - 0.8, h, -d + 0.8), 0.9, HILLSIDE_TANK)
+                }
+                _ => {
+                    k.use(TIMBER, HILLSIDE_WOOD)
+                    for x in [-a + 0.3, a - 0.3] { k.post(x, h, -d * 0.5, 0.05, 2.0) }
+                    k.moving(M_LAUNDRY, shift(-a + 0.3, h + 1.95, -d * 0.5), q.w - 0.6, 0.12, 0, 0, 8, 3, 80.0)
+                    k.stands_on(q.y + h)
+                    k.hillside_pot(v3(-a + 0.5, h, -0.5), 1.1, q.flower)
+                    k.hillside_pot(v3(a - 0.5, h, -0.5), 1.0, HILLSIDE_GOLD)
+                }
+            }
+        }
+    }
+}

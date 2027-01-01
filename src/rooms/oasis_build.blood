@@ -1,0 +1,344 @@
+namespace city
+
+fn Kit.oasis_block(mut k: Kit, w: f32, d: f32, h: f32, color: u32) {
+    let plan = rounded(-w * 0.5, -d * 0.5, w * 0.5, d * 0.5, min(0.45, min(w, d) * 0.2))
+    let n = plan.len()
+    k.use(OASIS_MUD, color)
+    let _ = k.fresh()
+    let rings: [V2; 7] = [v2(-0.06, -0.4), v2(0.0, 0.3), v2(0.05, h - 0.25), v2(0.10, h - 0.07), v2(0.22, h), v2(0.34, h - 0.08), v2(0.36, h - 0.32)]
+    let loops: Vec<Vec<V2>> = []
+    for r in rings { loops.push(outset(plan, -r.x)) }
+    for j in 0..6 {
+        for i in 0..n {
+            let i2 = (i + 1) % n
+            let a = v3(loops[j][i].x, rings[j].y, loops[j][i].y)
+            let b = v3(loops[j][i2].x, rings[j].y, loops[j][i2].y)
+            let c = v3(loops[j + 1][i2].x, rings[j + 1].y, loops[j + 1][i2].y)
+            let e = v3(loops[j + 1][i].x, rings[j + 1].y, loops[j + 1][i].y)
+            let na = oasis_out(plan, i)
+            let nb = oasis_out(plan, i2)
+            let up = if j < 2 { 0.05 } else if j == 2 { 0.6 } else if j == 3 { 2.5 } else { 0.8 }
+            let sg: f32 = if j >= 4 { -1.0 } else { 1.0 }
+            let ma = na.mul(sg).add(v3(0.0, up, 0.0)).norm()
+            let mb = nb.mul(sg).add(v3(0.0, up, 0.0)).norm()
+            k.tri(a, b, c, ma, mb, mb, v2(a.x + a.z, a.y), v2(b.x + b.z, b.y), v2(c.x + c.z, c.y))
+            k.tri(a, c, e, ma, mb, ma, v2(a.x + a.z, a.y), v2(c.x + c.z, c.y), v2(e.x + e.z, e.y))
+        }
+    }
+    k.use(OASIS_PAVE, 0)
+    k.floor(loops[6], h - 0.3)
+}
+
+fn oasis_out(p: [V2], i: u64) -> V3 {
+    let n = p.len()
+    let flip: f32 = if area2(p) > 0.0 { 1.0 } else { -1.0 }
+    let d = p[(i + 1) % n].sub(p[(i + n - 1) % n]).norm()
+    v3(d.y * flip, 0.0, -d.x * flip)
+}
+
+fn Kit.oasis_opening(mut k: Kit, x: f32, y: f32, half: f32, tall: f32, fill: u64, color: u32, frame: u32) {
+    let rise = half * 1.15
+    let hole = pointed(x, y, half, tall, rise)
+    if frame > 0 {
+        k.use(if frame == OASIS_TILE { OASIS_TILE } else { INLAY }, if frame == OASIS_TILE { 0 } else { frame })
+        k.decal(pointed(x, y - (if y > 0.3 { 0.12 } else { 0.0 }), half + 0.14, tall + (if y > 0.3 { 0.12 } else { 0.0 }), rise + 0.16), 0.03)
+    }
+    match fill {
+        0 => k.use(OASIS_HOLLOW, 0)
+        1 => k.use(INLAY, OASIS_UMBER)
+        _ => k.use(BOARDS, color)
+    }
+    k.decal(hole, 0.06)
+    if fill == 2 {
+        k.mark([v3(x, y, 0.08), v3(x, y + tall + rise * 0.9, 0.08)], 1.8, 0)
+        k.use(METAL, BRASS)
+        for m in [1.0f32, -1.0] { k.orb(v3(x + m * half * 0.3, y + tall * 0.6, 0.09), 0.04) }
+        k.use(INLAY, OASIS_CREAM)
+        k.decal(star_plan(v2(x, y + tall + rise * 0.2), half * 0.5, half * 0.3, 8), 0.08)
+    } else if fill == 1 {
+        let top = y + tall + rise * 0.7
+        let n = (half / 0.07).to_u64()
+        for i in 1..n * 2 {
+            let xx = x - half + half * f(i) / f(n)
+            let hh = y + tall + rise * 0.85 * (1.0 - abs(xx - x) / half)
+            k.wire([v3(xx, y, 0.08), v3(xx, hh, 0.08)], 2.6, hard(P_OCHRE), 1.0)
+        }
+        let yy = y + 0.14
+        while yy < top {
+            let hw = if yy < y + tall { half } else { half * (1.0 - (yy - y - tall) / rise) }
+            k.wire([v3(x - hw, yy, 0.085), v3(x + hw, yy, 0.085)], 2.6, hard(P_OCHRE), 1.0)
+            yy += 0.14
+        }
+    } else if half < 0.4 {
+        k.wire([v3(x, y, 0.08), v3(x, y + tall + rise, 0.08)], 1.8, 7, 0.9)
+        k.wire([v3(x - half, y + tall, 0.08), v3(x + half, y + tall, 0.08)], 1.8, 7, 0.9)
+    }
+    if y > 0.3 {
+        k.use(OASIS_MUD, OASIS_ADOBE)
+        k.box(x - half - 0.16, y - 0.2, 0.0, x + half + 0.16, y - 0.1, 0.16)
+    }
+}
+
+fn Kit.oasis_dome(mut k: Kit, c: V3, r: f32, glazed: bool) {
+    k.use(OASIS_MUD, OASIS_ADOBE)
+    k.turned(c.x, c.y - 0.1, c.z, [v2(r * 1.04, 0.0), v2(r * 1.04, 0.45), v2(r * 0.98, 0.5)], 28)
+    if glazed {
+        k.use(OASIS_TILE, 0)
+        k.turned(c.x, c.y + 0.05, c.z, [v2(r * 1.06, 0.0), v2(r * 1.06, 0.28)], 28)
+        k.use(OASIS_DOME, 0)
+    } else { k.use(OASIS_MUD, OASIS_ADOBE) }
+    let prof = [v2(r * cos(f(i) / 10.0 * PI * 0.5) * (1.0 + 0.06 * sin(f(i) / 10.0 * PI)), r * (1.05 * sin(f(i) / 10.0 * PI * 0.5) + 0.18 * power(f(i) / 10.0, 4.0))) for i in 0..11]
+    k.turned(c.x, c.y + 0.38, c.z, prof, 28)
+    if glazed {
+        k.use(METAL, BRASS)
+        for i in 0..8 {
+            let a = f(i) / 8.0 * TAU
+            k.tube([c.add(v3(cos(a) * (q.x + 0.02), 0.38 + q.y + 0.02, sin(a) * (q.x + 0.02))) for q in prof], [0.025], 4)
+        }
+    }
+    let tip = c.add(v3(0.0, 0.38 + r * 1.2, 0.0))
+    k.use(METAL, BRASS)
+    k.rod(tip.add(v3(0.0, -0.1, 0.0)), tip.add(v3(0.0, 0.7, 0.0)), 0.03, 5)
+    k.orb(tip.add(v3(0.0, 0.15, 0.0)), 0.11)
+    k.orb(tip.add(v3(0.0, 0.42, 0.0)), 0.07)
+}
+
+fn Kit.oasis_vigas(mut k: Kit, w: f32, y: f32) {
+    k.use(TIMBER, WALNUT)
+    let n = umax((w / 0.7).to_u64(), 2)
+    for i in 0..n {
+        let x = mix(-w * 0.5 + 0.5, w * 0.5 - 0.5, f(i) / f(n - 1))
+        k.rod(v3(x, y, -0.2), v3(x, y, 0.28), 0.07, 6)
+        k.use(INLAY, HONEYWOOD)
+        k.decal(ring2(x, y, 0.065, 8), 0.285)
+        k.use(TIMBER, WALNUT)
+    }
+}
+
+fn Kit.oasis_house(mut k: Kit, at: Xf, w: f32, d: f32, h: f32, kind: u64, door: u32, seed: u32) {
+    let back = k.put(at)
+    let wall = if seed % 3 == 0 { OASIS_ADOBE2 } else { OASIS_ADOBE }
+    k.oasis_block(w, d, h, wall)
+    let f0 = k.put(shift(0.0, 0.0, d * 0.5 - 0.01))
+    let dx = if w > 3.0 { -w * 0.18 } else { 0.0 }
+    k.oasis_opening(dx, 0.0, 0.48, 1.45, if seed % 2 == 0 { 2 } else { 0 }, door, if kind == 1 { OASIS_TILE } else { OASIS_BED1 })
+    if w > 3.0 { k.oasis_opening(w * 0.24, 1.1, 0.32, 0.6, if seed % 2 == 0 { 1 } else { 0 }, 0, OASIS_GLAZE) }
+    k.oasis_vigas(w, h - 0.55)
+    k.use(INLAY, if kind == 1 { OASIS_GLAZE } else { door })
+    for i in 0..(w / 0.4 - 2.0).to_u64() {
+        let x = -w * 0.5 + 0.6 + f(i) * 0.4
+        k.decal([v2(x - 0.12, h - 0.36), v2(x + 0.12, h - 0.36), v2(x, h - 0.18)], 0.0)
+    }
+    k.at = f0
+    let f1 = k.put(shift(w * 0.5 - 0.01, 0.0, 0.0).then(turn_y(PI * 0.5)))
+    k.oasis_opening(0.0, 1.1, 0.32, 0.65, if seed % 3 == 1 { 1 } else { 0 }, 0, OASIS_BED1)
+    if d > 3.4 { k.oasis_opening(1.0, 1.3, 0.2, 0.4, 0, 0, 0) }
+    k.oasis_vigas(d, h - 0.55)
+    k.at = f1
+    let roof = h - 0.3
+    match kind {
+        1 => k.oasis_dome(v3(0.0, roof, 0.0), min(w, d) * 0.36, true)
+        2 => {
+            let u = k.put(shift(-w * 0.18, roof, -d * 0.15))
+            let uw = w * 0.55
+            let ud = d * 0.6
+            k.oasis_block(uw, ud, 2.5, OASIS_ADOBE)
+            let g = k.put(shift(0.0, 0.0, ud * 0.5 - 0.01))
+            k.oasis_opening(0.0, 0.0, 0.38, 1.2, 1, 0, OASIS_GLAZE)
+            k.at = g
+            let g2 = k.put(shift(uw * 0.5 - 0.01, 0.0, 0.0).then(turn_y(PI * 0.5)))
+            k.oasis_opening(0.0, 0.9, 0.25, 0.5, 0, 0, 0)
+            k.at = g2
+            if seed % 2 == 0 { k.oasis_dome(v3(0.0, 2.2, 0.0), min(uw, ud) * 0.36, false) }
+            else { let s = k.put(shift(0.0, 2.2, 0.0)); k.solar_row(2, 0.8, 1.1, 0.35, 0.4); k.at = s }
+            k.at = u
+            k.oasis_pot(v3(w * 0.3, roof, d * 0.2), 0.9, OASIS_GLAZE, OASIS_CORAL)
+        }
+        _ => {
+            let a = w * 0.5 - 0.5
+            let b = d * 0.5 - 0.5
+            k.use(TIMBER, CEDAR)
+            for sx in [-a, a] { for sz in [-b, b] { k.post(sx, roof, sz, 0.04, if sz < 0.0 { 2.3 } else { 2.0 }) } }
+            k.oasis_canopy(v3(-a, roof + 2.3, -b), v3(a, roof + 2.3, -b), v3(a, roof + 2.0, b), v3(-a, roof + 2.0, b), 0.18, door, OASIS_CREAM)
+            k.oasis_rug(v3(0.0, roof + 0.02, 0.0), w * 0.5, d * 0.45, 0.0, OASIS_RUST, OASIS_CREAM)
+        }
+    }
+    k.at = back
+}
+
+fn Kit.oasis_windcatcher(mut k: Kit, at: Xf, w: f32, h: f32, trim_: u32) {
+    let back = k.put(at)
+    k.oasis_block(w, w, h, OASIS_ADOBE)
+    let head = min(2.4, h * 0.4)
+    for s in 0..4 {
+        let f0 = k.put(turn_y(f(s) * PI * 0.5).then(shift(0.0, 0.0, w * 0.5 - 0.03)))
+        let inner = w - 0.7
+        let n: u64 = 3
+        for i in 0..n {
+            let x = (f(i) - 1.0) * inner / 3.0
+            k.use(OASIS_HOLLOW, 0)
+            k.decal(pointed(x, h - head - 0.5, inner / 6.0 - 0.07, head - 0.35, 0.25), 0.04)
+        }
+        k.use(OASIS_TILE, 0)
+        k.decal([v2(-inner * 0.5 - 0.05, h - head - 1.0), v2(inner * 0.5 + 0.05, h - head - 1.0), v2(inner * 0.5 + 0.05, h - head - 0.65), v2(-inner * 0.5 - 0.05, h - head - 0.65)], 0.05)
+        k.use(INLAY, trim_)
+        k.decal([v2(-inner * 0.5, h - 0.42), v2(inner * 0.5, h - 0.42), v2(inner * 0.5, h - 0.30), v2(-inner * 0.5, h - 0.30)], 0.03)
+        for i in 0..3 {
+            let x = (f(i) - 1.0) * inner / 3.0
+            k.faint_mark([v3(x, h - head - 1.2, 0.06), v3(x, max(h - head - 3.6, 0.5), 0.10)], 2.0, 7, 0.6)
+        }
+        k.use(TIMBER, WALNUT)
+        for x in [-0.3f32, 0.3] { k.rod(v3(x * w, h - head - 1.15, -0.1), v3(x * w, h - head - 1.15, 0.35), 0.05, 5) }
+        k.at = f0
+    }
+    k.use(OASIS_MUD, OASIS_ADOBE)
+    for sx in [-1.0f32, 1.0] { for sz in [-1.0f32, 1.0] { k.turned(sx * (w * 0.5 - 0.28), h - 0.1, sz * (w * 0.5 - 0.28), [v2(0.18, 0.0), v2(0.16, 0.25), v2(0.0, 0.5)], 14) } }
+    k.at = back
+}
+
+fn Kit.oasis_steps(mut k: Kit, a: V3, b: V3, wide: f32) {
+    let d = b.sub(a)
+    let run = v3(d.x, 0.0, d.z).len()
+    let n = umax((d.y / 0.24).to_u64(), 2)
+    let back = k.put(spot(a.x, a.y, a.z, std.f32.atan2(d.x, d.z)))
+    k.use(OASIS_TREAD, 0)
+    for i in 0..n {
+        let z0 = run * f(i) / f(n)
+        k.box(-wide * 0.5, -0.6, z0, wide * 0.5, d.y * f(i + 1) / f(n), run + 0.3)
+    }
+    k.use(OASIS_TREAD, OASIS_BED3)
+    for m in [1.0f32, -1.0] {
+        let c = k.put(shift(m * (wide * 0.5 + 0.08), 0.0, 0.0).then(turn_y(-PI * 0.5)))
+        k.prism([v2(0.0, -0.6), v2(run + 0.3, -0.6), v2(run + 0.3, d.y + 0.02), v2(run - 0.2, d.y + 0.02), v2(0.0, 0.26)], -0.09, 0.09)
+        k.at = c
+    }
+    k.at = back
+}
+
+const OASIS_CROWN: f32 = 3.3
+const OASIS_LIFT_TURN: f32 = 0.0
+const OASIS_LIFT_OUT: f32 = 1.75
+
+fn oasis_shaft(y: f32, tall: f32) -> f32 { through([v2(0.7, 1.25), v2(1.6, 0.95), v2(tall * 0.35, 0.72), v2(tall * 0.7, 0.58), v2(tall * 0.9, 0.62), v2(tall, 0.95)], y) }
+
+fn Kit.oasis_tower(mut k: Kit, foot: V3, tall: f32) -> V3 {
+    let back = k.put(shift(foot.x, foot.y, foot.z))
+    k.use(OASIS_MUD, OASIS_ADOBE2)
+    k.lathe([v2(2.0, -0.3), v2(2.0, 0.35), v2(1.9, 0.45), v2(1.5, 0.45), v2(1.5, 0.8), v2(0.0, 0.8)], 32)
+    k.use(OASIS_MUD, OASIS_ADOBE)
+    k.sheet(48, 16, { u, v =>
+        let y = mix(0.7, tall, v)
+        let r = oasis_shaft(y, tall)
+        let a = u * TAU
+        let rr = r * (1.0 + 0.05 * cos(a * 12.0 + v * 3.0))
+        v3(cos(a) * rr, y, sin(a) * rr)
+    })
+    for q in [v2(1.7, 0.99), v2(tall * 0.55, 0.68), v2(tall * 0.9, 0.68)] {
+        k.use(OASIS_TILE, 0)
+        k.turned(0.0, q.x, 0.0, [v2(q.y + 0.03, 0.0), v2(q.y, 0.45)], 28)
+        k.use(METAL, BRASS)
+        k.hoop_level(v3(0.0, q.x, 0.0), q.y + 0.04, 0.04)
+        k.hoop_level(v3(0.0, q.x + 0.45, 0.0), q.y + 0.02, 0.04)
+    }
+    for i in 0..6 {
+        let o = heading(f(i) / 6.0 * TAU + 0.82)
+        k.use(ENAMEL, OASIS_GLAZE)
+        k.tube([o.mul(oasis_shaft(y, tall) + 0.03).add(v3(0.0, y, 0.0)) for y in [mix(2.2, tall * 0.9, f(q) / 8.0) for q in 0..9]], [0.07], 5)
+    }
+    let lift_ = k.put(turn_y(OASIS_LIFT_TURN))
+    let head = tall - 0.5
+    k.use(TIMBER, WALNUT)
+    for m in [-0.4f32, 0.4] { k.beam(v3(m, 0.4, OASIS_LIFT_OUT - 0.48), v3(m, head + 0.2, OASIS_LIFT_OUT - 0.48), 0.09, 0.09) }
+    for y in [2.6f32, 4.4, head] { for m in [-0.4f32, 0.4] { k.beam(v3(m * 0.5, y, 0.4), v3(m, y, OASIS_LIFT_OUT - 0.48), 0.07, 0.07) } }
+    k.beam(v3(-0.5, head + 0.2, OASIS_LIFT_OUT - 0.48), v3(0.5, head + 0.2, OASIS_LIFT_OUT - 0.48), 0.12, 0.12)
+    k.use(TIMBER, HONEYWOOD)
+    k.beam(v3(0.0, head + 0.2, OASIS_LIFT_OUT - 0.5), v3(0.0, head + 0.2, OASIS_LIFT_OUT + 0.15), 0.12, 0.12)
+    let pw = k.put(shift(0.0, head + 0.05, OASIS_LIFT_OUT).then(turn_y(PI * 0.5)))
+    k.use(METAL, BRASS)
+    k.prism(ring2(0.0, 0.0, 0.18, 14), -0.05, 0.05)
+    k.at = pw
+    k.wire([v3(0.0, 0.8, OASIS_LIFT_OUT), v3(0.0, head, OASIS_LIFT_OUT)], 1.6, 0, 0.9)
+    k.at = lift_
+    for i in 0..6 {
+        let o = heading(f(i) / 6.0 * TAU + 0.3)
+        k.use(OASIS_MUD, OASIS_ADOBE)
+        k.bough([o.mul(1.8).add(v3(0.0, 0.3, 0.0)), o.mul(1.5).add(v3(0.0, 1.4, 0.0)), o.mul(0.95).add(v3(0.0, 2.6, 0.0)), o.mul(0.7).add(v3(0.0, 3.4, 0.0))], 0.2, 0.08, 8)
+    }
+    k.use(OASIS_MUD, OASIS_ADOBE2)
+    k.turned(0.0, tall - 0.1, 0.0, [v2(0.9, 0.0), v2(1.35, 0.35), v2(1.4, 0.55), v2(0.0, 0.55)], 32)
+    k.use(ENAMEL, OASIS_GLAZE)
+    k.turned(0.0, tall + 0.25, 0.0, [v2(1.42, 0.0), v2(1.42, 0.18)], 32)
+    for i in 0..10 {
+        let o = heading(f(i) / 10.0 * TAU + 0.2)
+        k.oasis_petal(v3(0.0, tall + 0.4, 0.0).go(o, 0.6), o, 1.1, 0.36, 0.9, if i % 2 == 0 { BRASS } else { OASIS_GOLD })
+    }
+    let heart = v3(0.0, tall + OASIS_CROWN, 0.0)
+    let g = k.put(shift(0.0, tall + OASIS_CROWN, 0.0).then(turn_y(0.785 - 0.2)))
+    k.use(METAL, BRASS)
+    k.tube([v3(0.0, -OASIS_CROWN + 0.4, 0.0), v3(0.0, -1.7, 0.0)], [0.4, 0.24], 12)
+    for i in 0..16 {
+        let a = f(i) / 16.0 * TAU
+        let o = v3(cos(a), sin(a), 0.0)
+        let e = v3(-sin(a), cos(a), 0.0)
+        let c = if i % 2 == 0 { OASIS_GOLD } else { OASIS_GLAZE }
+        k.cloth(4, 6, 1.0, 0, { _, _ => (ENAMEL, c) }, { u, v =>
+            let w = 0.36 * power(sin(PI * (0.1 + 0.9 * v)), 0.7)
+            o.mul(1.6 + 0.85 * v).go(e, (u * 2.0 - 1.0) * w).add(v3(0.0, 0.0, -0.14 - 0.1 * abs(u * 2.0 - 1.0) + 0.03 * f(i % 2)))
+        })
+    }
+    k.use(METAL, BRASS)
+    k.prism_ring(1.50, 1.80, -0.12, 0.12, 48)
+    k.use(ENAMEL, OASIS_GLAZE)
+    k.prism_ring(1.59, 1.71, 0.12, 0.15, 48)
+    k.use(OASIS_SUNFIRE, TANGERINE)
+    k.prism(ring2(0.0, 0.0, 1.52, 40), -0.08, 0.04)
+    k.use(OASIS_SUNFIRE, OASIS_GOLD)
+    k.prism(star_plan(v2(0.0, 0.0), 1.5, 1.0, 12), 0.04, 0.08)
+    k.use(OASIS_SUNFIRE, 0)
+    k.ball(v3(0.0, 0.0, 0.08), v3(1.0, 1.0, 0.3), 24)
+    k.use(OASIS_SUNFIRE, CHALK)
+    k.ball(v3(-0.15, 0.15, 0.30), v3(0.55, 0.55, 0.12), 16)
+    k.at = g
+    k.at = back
+    foot.add(heart)
+}
+
+fn Kit.oasis_petal(mut k: Kit, root: V3, o: V3, long: f32, wide: f32, open: f32, color: u32) {
+    let side = v3(-o.z, 0.0, o.x)
+    k.cloth(4, 8, 1.0, 0, { u, v => (ENAMEL, if v > 0.8 { TANGERINE } else { color }) }, { u, v =>
+        let s = u * 2.0 - 1.0
+        let w = wide * max(power(sin(PI * (0.08 + 0.92 * v)), 0.7), 0.03)
+        root.go(o, long * open * (0.4 * v + 0.6 * v * v) + 0.25 * sin(v * PI) - abs(s) * w * 0.3).add(v3(0.0, long * v * (1.0 - 0.3 * open * v), 0.0)).go(side, s * w)
+    })
+}
+
+fn Kit.oasis_heliostat(mut k: Kit, p: V3, aim: V3, s: f32, tall: f32) {
+    let c = p.add(v3(0.0, tall, 0.0))
+    k.use(TIMBER, HONEYWOOD)
+    k.bough([p.add(v3(0.0, -0.2, 0.0)), p.lerp(c, 0.5).add(v3(0.06, 0.0, 0.0)), c], 0.06 * max(s, 0.8), 0.04, 6)
+    let sun = OASIS_SUN.norm()
+    let n = aim.sub(c).norm().mul(0.9).go(sun, 0.9).go(EYE, -0.7).norm()
+    let x = square(UPWARD.cross(n), n)
+    let y = n.cross(x)
+    let frame = Xf { o: c, x, y, z: n }
+    let b = k.put(frame)
+    let leafp = [oasis_petal_edge(f(i) / 28.0, s) for i in 0..28]
+    k.use(METAL, BRASS)
+    k.prism(leafp, -0.06, 0.0)
+    k.use(OASIS_GLASS, OASIS_SKYGLASS)
+    k.decal([q.mul(0.87) for q in leafp], 0.015)
+    k.use(OASIS_GLASS, OASIS_MIRROR)
+    let half: Vec<V2> = []
+    for i in 0..15 { half.push(leafp[i].mul(0.87)) }
+    k.decal(half, 0.025)
+    k.faint_mark([v3(-0.16 * s, -0.3 * s, 0.04), v3(0.12 * s, 0.32 * s, 0.04)], 4.5, 1, 0.95)
+    k.faint_mark([v3(0.02 * s, -0.42 * s, 0.04), v3(0.2 * s, -0.06 * s, 0.04)], 2.2, 1, 0.85)
+    k.at = b
+}
+
+fn oasis_petal_edge(u: f32, s: f32) -> V2 {
+    let side: f32 = if u < 0.5 { 1.0 } else { -1.0 }
+    let v = if u < 0.5 { 1.0 - u * 2.0 } else { (u - 0.5) * 2.0 }
+    let w = 0.52 * power(sin(PI * power(v, 0.85)), 0.75)
+    v2(side * w * s, (v * 2.0 - 1.0) * 0.85 * s)
+}

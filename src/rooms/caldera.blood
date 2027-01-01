@@ -1,0 +1,20 @@
+namespace city
+
+pub fn caldera() -> Room {
+    let k = Kit.new(61)
+    let tiers = caldera_tiers()
+    let off = caldera_offshore(tiers)
+    k.caldera_surface(off)
+    let table = caldera_washes()
+    for q in 0..2 { k.caldera_cut(q, table) }
+    k.caldera_quay(tiers)
+    for i in 1..tiers.len() { k.caldera_cliff(tiers, i) }
+    k.caldera_village(tiers)
+    k.caldera_promenade()
+    k.caldera_dress(tiers)
+    k.caldera_seabed()
+    k.caldera_afloat()
+    let day = Daylight { sun: v3(-0.30, 0.74, 0.60).norm(), sunlight: v3(3.0, 2.9, 2.75), skylight: v3(0.56, 0.66, 0.86), lamps: k.lamps.clone() }
+    let tint = Tint { shade: v3(0.42, 0.32, 0.08), deep: v3(0.50, 0.42, 0.16), sun: v3(0.0, 0.015, 0.05), rich: 1.06, shallow: v3(0.20, 0.66, 1.0), shelve: 0.9 }
+    Room { kit: k, looks: caldera_looks(), paints: caldera_paints(), day, hand: Hand { gain: 1.5 }, tint, left: 19.0, right: 19.0, top: 25.0, bottom: 14.5 }
+}

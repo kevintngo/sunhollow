@@ -1,0 +1,130 @@
+namespace city
+
+@derive(Copy)
+struct DyeworksVat { p: V3, r: f32, c: u32, tier: u64, a: f32, row: u64 }
+
+const DYEWORKS_VAT_H: f32 = 0.5
+
+fn dyeworks_stair_a(i: u64) -> f32 { 0.9 }
+
+fn dyeworks_combs() -> Vec<V3> {
+    [v3(1.0, -0.2, 0.65), v3(1.0, 1.15, 2.2), v3(2.0, -0.1, 0.765), v3(2.0, 1.035, 2.2)]
+}
+
+fn dyeworks_vat_color(comb: u64, j: u64, row: u64) -> u32 {
+    let seq: [u32; 40] = [
+        DYEWORKS_NAVY, DYEWORKS_INDIGO, DYEWORKS_INDIGO, DYEWORKS_ULTRA, DYEWORKS_COBALT, DYEWORKS_COBALT, DYEWORKS_AI, DYEWORKS_AI, DYEWORKS_PERI, DYEWORKS_AI,
+        DYEWORKS_COBALT, DYEWORKS_ULTRA, DYEWORKS_INDIGO, DYEWORKS_SAFFRON, DYEWORKS_SAFFRON, DYEWORKS_AMBER, DYEWORKS_INDIGO, DYEWORKS_NAVY, DYEWORKS_INDIGO, DYEWORKS_ULTRA,
+        DYEWORKS_PERI, DYEWORKS_AI, DYEWORKS_AI, DYEWORKS_COBALT, DYEWORKS_COBALT, DYEWORKS_SAFFRON, DYEWORKS_SAFFRON, DYEWORKS_NAVY, DYEWORKS_INDIGO, DYEWORKS_ULTRA,
+        DYEWORKS_NAVY, DYEWORKS_INDIGO, DYEWORKS_ULTRA, DYEWORKS_SAFFRON, DYEWORKS_SAFFRON, DYEWORKS_AMBER, DYEWORKS_COBALT, DYEWORKS_AI, DYEWORKS_AI, DYEWORKS_PERI]
+    seq[(comb % 4) * 10 + (j + row) % 10]
+}
+
+fn dyeworks_comb_r(tier: u64, a: f32) -> V2 { v2(dyeworks_reach(tier - 1, a) + 0.1, dyeworks_reach(tier, a) - 0.36) }
+
+fn dyeworks_comb_span(i: u64) -> V2 {
+    let c = dyeworks_combs()[i]
+    let tier = c.x.to_u64()
+    let lo: f32 = 9.0
+    let hi: f32 = -9.0
+    for j in 0..101 {
+        let a = mix(c.y, c.z, f(j) / 100.0)
+        let r = dyeworks_comb_r(tier, a)
+        if dyeworks_inside(dyeworks_polar(r.x, a, 0.0), 0.3) && dyeworks_inside(dyeworks_polar(r.y, a, 0.0), 0.3) && r.y - r.x > 2.0 { lo = min(lo, a); hi = max(hi, a) }
+    }
+    v2(lo, hi)
+}
+
+fn dyeworks_vats() -> Vec<DyeworksVat> {
+    let out: Vec<DyeworksVat> = []
+    let combs = dyeworks_combs()
+    for i in 0..combs.len() {
+        let tier = combs[i].x.to_u64()
+        let sp = dyeworks_comb_span(i)
+        if sp.y - sp.x < 0.1 { continue }
+        let mid = (sp.x + sp.y) * 0.5
+        let rr = dyeworks_comb_r(tier, mid)
+        let wide = rr.y - rr.x
+        let rows: u64 = 3
+        let pitch = wide / (f(rows - 1) * 0.87 + 1.02)
+        let rad = pitch * 0.5 - 0.06
+        for row in 0..rows {
+            let off = pitch * 0.51 + pitch * 0.87 * f(row)
+            let rm = rr.x + off
+            let len = (sp.y - sp.x) * rm
+            let n = umax((len / (pitch * 0.97) + 0.3).to_u64(), 1)
+            let cnt = if row % 2 == 1 && n > 1 { n - 1 } else { n }
+            for j in 0..cnt {
+                let s = (f(j) + 0.5 + (if cnt < n { 0.5 } else { 0.0 })) / f(n)
+                let a = mix(sp.x, sp.y, s)
+                let q = dyeworks_comb_r(tier, a)
+                let r = q.x + off / wide * (q.y - q.x)
+                let c = dyeworks_vat_color(i, (j * 10) / umax(n, 1) , row % 2)
+                out.push(DyeworksVat { p: dyeworks_polar(r, a, dyeworks_level(tier) + DYEWORKS_VAT_H), r: rad, c, tier, a, row: if row + 1 == rows { 1u64 } else { 0 } })
+            }
+        }
+    }
+    out
+}
+
+fn dyeworks_vat_near(all: [DyeworksVat], tier: u64, a: f32, row: u64) -> DyeworksVat {
+    let best = all[0]
+    let gap: f32 = 99.0
+    for v in all {
+        if v.tier == tier && v.row == row && abs(v.a - a) < gap { gap = abs(v.a - a); best = v }
+    }
+    best
+}
+
+fn Kit.dyeworks_comb(mut k: Kit, i: u64) {
+    let tier = dyeworks_combs()[i].x.to_u64()
+    let sp = dyeworks_comb_span(i)
+    if sp.y - sp.x < 0.1 { return }
+    let y = dyeworks_level(tier)
+    let n = umax(((sp.y - sp.x) * 30.0).to_u64(), 4)
+    let o: Vec<V2> = []
+    for j in 0..n + 1 { let a = mix(sp.x, sp.y, f(j) / f(n)); let p = dyeworks_polar(dyeworks_comb_r(tier, a).y, a, 0.0); o.push(v2(p.x, p.z)) }
+    for j in 0..n + 1 { let a = mix(sp.y, sp.x, f(j) / f(n)); let p = dyeworks_polar(dyeworks_comb_r(tier, a).x, a, 0.0); o.push(v2(p.x, p.z)) }
+    k.use(DYEWORKS_WALL, DYEWORKS_OCHRE)
+    k.skirt(o, y - 0.05, y + DYEWORKS_VAT_H, true)
+    k.use(DYEWORKS_RIM, DYEWORKS_OCHRE)
+    k.floor(o, y + DYEWORKS_VAT_H)
+}
+
+fn Kit.dyeworks_vat(mut k: Kit, v: DyeworksVat, i: u64) {
+    let p = v.p
+    let r = v.r
+    k.use(DYEWORKS_RIM, DYEWORKS_SAND)
+    k.turned(p.x, p.y, p.z, [v2(r + 0.08, -0.02), v2(r + 0.07, 0.06), v2(r + 0.03, 0.09), v2(r, 0.06), v2(r - 0.01, 0.0)], 24)
+    k.use(dyeworks_liquid(v.c), v.c)
+    k.floor(ring2(p.x, p.z, r + 0.01, 28), p.y + 0.03)
+    let c = p.add(v3(0.0, 0.04, 0.0))
+    k.use(dyeworks_liquid(v.c), dyeworks_deep(v.c))
+    let _ = k.fresh()
+    for j in 0..12 {
+        let a0 = PI + 0.2 + f(j) * 0.24
+        let a1 = a0 + 0.24
+        let w0 = r * (1.0 - 0.28 * sin(f(j) / 12.0 * PI))
+        let w1 = r * (1.0 - 0.28 * sin(f(j + 1) / 12.0 * PI))
+        k.flat3(c.go(heading(a0), r), c.go(heading(a1), r), c.go(heading(a1), w1))
+        k.flat3(c.go(heading(a0), r), c.go(heading(a1), w1), c.go(heading(a0), w0))
+    }
+    k.faint_mark([c.go(heading(0.1 + f(j) * 0.2), r * 0.75).add(v3(0.0, 0.02, 0.0)) for j in 0..6], 3.2, 1, 0.8)
+    k.faint_mark([c.go(heading(1.6 + f(j) * 0.3 + f(i)), r * (0.3 + 0.04 * f(j))).add(v3(0.0, 0.02, 0.0)) for j in 0..7], 4.0, dyeworks_ink(dyeworks_light(v.c)), 0.7)
+    if i % 3 == 0 { k.glint(c.go(RIGHT, 0.2).add(v3(0.0, 0.03, 0.0)), 0.25, 2.6, 1) }
+    if v.row == 1 && i % 2 == 1 {
+        for j in 0..3 {
+            let a = v.a + (f(j) - 1.0) * 0.025
+            let e = dyeworks_polar(dyeworks_comb_r(v.tier, a).y + 0.02, a, p.y)
+            let l = 0.15 + 0.3 * unit(hash2(i.to_u32(), j.to_u32()))
+            k.faint_mark([e, e.add(v3(0.0, -l * 0.5, 0.0)), e.add(v3(0.0, -l, 0.0))], 5.0, dyeworks_ink(v.c), 0.9)
+        }
+    }
+}
+
+fn Kit.dyeworks_vats_build(mut k: Kit) {
+    for i in 0..dyeworks_combs().len() { k.dyeworks_comb(i) }
+    let all = dyeworks_vats()
+    for i in 0..all.len() { k.dyeworks_vat(all[i], i) }
+    for i in 0..3 { k.dyeworks_steps(dyeworks_on_edge(i, dyeworks_stair_a(i)), 0.8, 0.9) }
+}

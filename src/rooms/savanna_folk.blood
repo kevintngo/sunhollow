@@ -1,0 +1,182 @@
+namespace city
+
+fn savanna_part_at(i: u32) -> Xf {
+    if i < 3 { return savanna_drummer_at(i.to_u64()) }
+    if i < 7 {
+        let j = (i - 3).to_u64()
+        let a: [f32; 4] = [1.1, -1.25, 0.4, -0.45]
+        let r: [f32; 4] = [1.7, 1.7, 1.85, 1.8]
+        let m = savanna_in_ring(a[j], r[j])
+        let face: [f32; 4] = [-0.5, 0.6, -0.3, 0.4]
+        return spot(m.o.x, m.o.y, m.o.z, 0.785398 + face[j])
+    }
+    match i {
+        7 => savanna_view().then(spot(-0.7, 0.0, 0.8, -0.9))
+        8 => savanna_in_ring(PI - 1.25, 2.3).then(turn_y(-0.6))
+        9 => vspot(SAVANNA_HIDEAT.x - 0.8, SAVANNA_HIDEAT.y, SAVANNA_HIDEAT.z + 0.6, -1.3)
+        _ => savanna_veranda().then(spot(0.6, 0.0, -0.05, PI))
+    }
+}
+
+fn savanna_folk() -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(1600)
+    let _ = s.dress(savanna_tunicked(1, SAVANNA_INDIGO2, SAVANNA_CREAM, SAVANNA_CREAM))
+    let _ = s.dress(savanna_wrapped(2, SAVANNA_CREAM, SAVANNA_RUST, SAVANNA_RUST))
+    let _ = s.dress(savanna_tunicked(3, SAVANNA_MADDER, SAVANNA_SAFFRON, SAVANNA_UMBER))
+    let _ = s.dress(savanna_wrapped(4, SAVANNA_MADDER, SAVANNA_SAFFRON, SAVANNA_SAFFRON))
+    let _ = s.dress(savanna_tunicked(5, SAVANNA_CREAM, SAVANNA_MADDER, SAVANNA_UMBER))
+    let _ = s.dress(savanna_wrapped(6, SAVANNA_INDIGO, SAVANNA_CREAM, SAVANNA_CREAM))
+    let _ = s.dress(savanna_child(7, SAVANNA_MADDER, SAVANNA_CREAM))
+    let _ = s.dress(savanna_ranger(8, SAVANNA_RUST))
+    let _ = s.dress(savanna_tunicked(9, SAVANNA_SAFFRON, SAVANNA_MADDER, SAVANNA_UMBER))
+    let _ = s.dress(savanna_ranger(10, SAVANNA_INDIGO2))
+    let _ = s.dress(savanna_wrapped(11, SAVANNA_RUST, SAVANNA_CREAM, SAVANNA_CREAM))
+    let _ = s.dress(savanna_ranger(12, SAVANNA_RUST))
+    let _ = s.dress(savanna_visitor(13, SAVANNA_CREAM))
+    let _ = s.dress(savanna_child(14, SAVANNA_SAFFRON, SAVANNA_UMBER))
+
+    for i in 0..3 { s.part(i.to_u32(), savanna_part_at(i.to_u32()).o, 12, 2, 110.0) }
+    for i in 3..7 { s.part(i.to_u32(), savanna_part_at(i.to_u32()).o, 16, 2, 110.0); s.late(i * 5) }
+    for i in 7..11 { s.part(i.to_u32(), savanna_part_at(i.to_u32()).o, 16, if i % 2 == 0 { 2 } else { 4 }, 110.0); s.late(i * 11) }
+
+    savanna_roamers(mut s)
+    savanna_people(mut s)
+    s
+}
+
+fn savanna_roamers(mut s: Stage) {
+    s.shuttle(SAVANNA_C_TRAM, [savanna_tram_end(0), savanna_tram_end(1)], 100, 30, 26, 6, 48, false, 80.0)
+    s.late(70)
+
+    let gp = savanna_giraffe_path()
+    s.savanna_roam(SAVANNA_C_GIRAFFE, gp, 216, 8, 12, 16, false, 70.0, 0.0, true)
+    s.savanna_roam(SAVANNA_C_YOUNG, gp, 216, 12, 10, 12, false, 70.0, 0.0, true)
+    s.late(64)
+
+    for i in 0..4 {
+        s.savanna_roam(if i % 2 == 0 { SAVANNA_C_IMPALA } else { SAVANNA_C_DOE }, savanna_herd_path(v2(0.0, 0.0)), 120, 8, 10, 16, false, 75.0, 0.0, true)
+        s.late(i * 22 + (i % 2) * 3)
+    }
+    for i in 0..2 {
+        s.savanna_roam(SAVANNA_C_ZEBRA, savanna_zebra_path(), 160, 10, 8, 12, false, 75.0, 0.0, true)
+        s.late(i * 70)
+    }
+    for i in 0..2 {
+        s.savanna_roam(SAVANNA_C_WADER, ring_path(vat(-6.4 - 0.4 * f(i), -SAVANNA_DROP - 0.1, 3.9 + 0.1 * f(i)), 0.6 + 0.4 * f(i), 0.7, i == 1), 240, 20, 6, 8, true, 90.0, 0.0, false)
+    }
+
+    let sky0 = aloft(-11.5, 19.0, -6.0)
+    for i in 0..5 {
+        let rank = f((i + 1) / 2)
+        let side: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
+        let o = sky0.add(v3(0.0, side * 0.6 * rank, 0.0)).go(TOWARD, 0.5 * rank)
+        let path = [o.go(RIGHT, cos(f(j) / 12.0 * TAU) * 4.2).go(TOWARD, sin(f(j) / 12.0 * TAU) * 2.4).add(v3(0.0, 0.8 * sin(f(j) / 12.0 * TAU + 0.5), 0.0)) for j in 0..12]
+        s.carry_part(SAVANNA_C_FLIGHT, path, 200, 16, 8, 12, true, 70.0)
+        s.late(140 + ((i + 1) / 2) * 13)
+    }
+    for i in 0..5 {
+        let ph = f(i) * 0.03
+        let spread = v2(sway(hash(i.to_u32() + 40)), sway(hash(i.to_u32() + 80)))
+        s.drift(SAVANNA_C_MURMUR + 100 * (i % 2).to_u32(), 240, 20, 6, 0.0, true, 60.0, { u => savanna_murmur_at(u - ph, spread, f(i)) })
+        s.tiny()
+        s.late(i * 3)
+    }
+    let e0 = aloft(12.5, 14.0, 2.0)
+    s.carry_part(SAVANNA_C_EAGLE, ring_path(e0, 3.0, 0.5, false), 260, 6, 12, 12, true, 70.0)
+
+    s.blown(SAVANNA_C_LEAF, 3, 0.0, 11.0, 6.0, 3.0, 6.0, 8.0, 14, 77)
+}
+
+fn savanna_murmur_at(u: f32, spread: V2, i: f32) -> V3 {
+    let a = u * TAU
+    let x = -14.0 + 1.8 * sin(a)
+    let y = 12.5 + 1.2 * sin(a * 2.0 + 0.6)
+    let breathe = 0.5 + 0.8 * (0.5 + 0.5 * sin(a * 2.0 + i * 0.7))
+    aloft(x + spread.x * 1.3 * breathe, y + spread.y * 0.9 * breathe, -12.0)
+}
+
+fn savanna_people(mut s: Stage) needs { std.tasks.Tasks } {
+    let bn = savanna_bench()
+    s.here_in(savanna_wrapped(20, SAVANNA_MADDER, SAVANNA_CREAM, 0), bn, -0.5, 0.05, 0.0, sitting(.Talk, 0.45))
+    s.here_in(savanna_visitor(21, SAVANNA_CREAM), bn, 0.5, 0.05, 0.0, sitting(.Cheer, 0.45))
+    let p1 = savanna_on_ring(1.75, 3.4)
+    s.here(savanna_wrapped(22, SAVANNA_INDIGO2, SAVANNA_CREAM, SAVANNA_CREAM), p1.o, p1.turn(), doing(.Clap))
+    let p3 = savanna_on_ring(2.3, 3.3)
+    s.here(savanna_wrapped(24, SAVANNA_CREAM, SAVANNA_MADDER, SAVANNA_MADDER), p3.o, p3.turn() - 0.5, doing(.Sing))
+    let p4 = savanna_on_ring(-0.7, 3.7)
+    s.pirouette(s.dress(savanna_child(25, SAVANNA_CREAM, SAVANNA_MADDER)), p4.o, 0.785, 1)
+
+    s.here_in(savanna_wrapped(32, SAVANNA_MADDER, SAVANNA_CREAM, SAVANNA_CREAM), savanna_hall(), 1.0, 2.8, 0.5, doing(.Flute))
+    s.here_in(savanna_visitor(30, SAVANNA_SAFFRON), savanna_hall(), -0.6, 2.85, 0.5, doing(.Clap))
+    s.here_in(savanna_wrapped(26, SAVANNA_SAFFRON, SAVANNA_MADDER, SAVANNA_MADDER), savanna_hall(), 2.3, 1.9, 0.2, holding(.Chat, .Basket, SAVANNA_SAFFRON))
+    s.here_in(savanna_tunicked(42, SAVANNA_CREAM, SAVANNA_RUST, SAVANNA_UMBER), savanna_veranda(), -0.95, 0.0, PI, Doing { act: .Hammer, far: 0.9 })
+
+    s.here_in(savanna_child(33, SAVANNA_INDIGO2, SAVANNA_CREAM), savanna_view(), 0.2, 1.0, -0.6, doing(.Point))
+    s.here_in(savanna_visitor(35, SAVANNA_CREAM), savanna_view(), -1.0, -0.3, -0.4, doing(.Wave))
+
+    let hd = vat(SAVANNA_HIDEAT.x, SAVANNA_HIDEAT.y, SAVANNA_HIDEAT.z)
+    s.here(savanna_child(36, SAVANNA_SAFFRON, SAVANNA_MADDER), hd.go(RIGHT, 0.1).go(TOWARD, 1.15), savanna_turn(-1.2), doing(.Point))
+
+    let w = savanna_way(savanna_walk())
+    let walker = s.dress(savanna_wrapped(38, SAVANNA_MADDER, SAVANNA_OCHRE, SAVANNA_OCHRE))
+    let w0 = w.at(0.12)
+    let w1 = w.at(0.5)
+    let w2 = w.at(0.95)
+    s.tour(walker, 0.0, holding(.Stroll, .Basket, SAVANNA_SAFFRON), [go_to(w0.x, w0.z), go_to(w1.x, w1.z), stop_for(w2.x, w2.z, savanna_turn(-1.4), holding(.Stand, .Basket, SAVANNA_SAFFRON), 12, 3, 1), go_to(w1.x, w1.z), stop_for(w0.x, w0.z, savanna_turn(0.3), holding(.Wave, .Basket, SAVANNA_SAFFRON), 12, 2, 1)])
+    s.follow_ground({ x, z => savanna_walk_y(x, z) })
+
+    let guest_ = s.dress(with_pack(savanna_visitor(44, SAVANNA_INDIGO2), SAVANNA_CHESTNUT))
+    s.tour(guest_, 0.0, doing(.Stroll), [vgo(-0.8, -6.2), vgo(1.6, -5.6), vstop(3.6, -4.4, savanna_turn(0.4), doing(.Wave), 1), vgo(1.6, -5.6), vstop(-0.8, -6.2, savanna_turn(-1.2), doing(.Point), 1)])
+    s.follow_ground({ x, z => savanna_high(x, z) })
+}
+
+fn savanna_on_ring(a: f32, r: f32) -> Xf {
+    let m = savanna_in_ring(a, r)
+    spot(m.o.x, savanna_high(m.o.x, m.o.z), m.o.z, m.turn())
+}
+
+fn savanna_walk_y(x: f32, z: f32) -> f32 {
+    let line = savanna_walk()
+    let best: f32 = 1.0e9
+    let y: f32 = 0.0
+    for p in line { let d = sq(p.x - x) + sq(p.z - z); if d < best { best = d; y = p.y } }
+    y
+}
+
+fn savanna_move(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    let _ = k.put(savanna_part_at(id))
+    let who = stage.folk[i]
+    if id < 3 { k.savanna_drummer(who, fract(t + 0.13 * f(i)), SAVANNA_RUST) }
+    else if id < 7 {
+        let j = i - 3
+        let kinds: [u64; 4] = [0, 1, 2, 1]
+        k.savanna_dancer(who, t, kinds[j], nth([SAVANNA_CREAM, 0, SAVANNA_CREAM, 0], j))
+    } else if id == 8 { k.savanna_shaker(who, t) }
+    else if id == 10 { k.savanna_weaver(who, t) }
+    else { k.savanna_guide(who, t) }
+}
+
+fn savanna_carried(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    match i.to_u32() {
+        SAVANNA_C_TRAM => {
+            k.savanna_tram(t)
+            k.somebody(stage, 11, sitting(.Sit, 0.42), 0.2, shift(-0.3, 0.96, 1.05))
+            k.somebody(stage, 12, sitting(.Talk, 0.42), 0.3, spot(-0.3, 0.96, 0.0, -1.0))
+            k.somebody(stage, 13, sitting(.Cheer, 0.42), 0.2 + 0.5 * to_and_fro(t), spot(-0.35, 0.96, -1.05, -0.8))
+        }
+        SAVANNA_C_GIRAFFE => k.savanna_giraffe(t, true, 0.0, 1.05, false)
+        SAVANNA_C_YOUNG => k.savanna_giraffe(t, true, 0.0, 0.62, true)
+        SAVANNA_C_IMPALA => k.savanna_impala(t, true, true, 1.25)
+        SAVANNA_C_DOE => k.savanna_impala(t, true, false, 1.2)
+        SAVANNA_C_ZEBRA => k.savanna_zebra(t, 3, 1.08)
+        SAVANNA_C_FLIGHT => k.savanna_flying(t, 1.3)
+        SAVANNA_C_MURMUR => k.savanna_murmur(t, 7)
+        20 => k.blown_leaf(t, SAVANNA_L0, 0.26)
+        21 => k.blown_leaf(t, SAVANNA_L2, 0.24)
+        22 => k.blown_leaf(t, SAVANNA_AMBER, 0.24)
+        SAVANNA_C_WADER => k.savanna_flamingo(t, 3, 1.25)
+        SAVANNA_C_EAGLE => k.savanna_eagle(t)
+        _ => k.savanna_murmur(t, 19)
+    }
+}

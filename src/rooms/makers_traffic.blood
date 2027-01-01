@@ -1,0 +1,47 @@
+namespace city
+
+const MAKERS_C_CART: u32 = 3
+const MAKERS_C_LEAF: u32 = 6
+const MAKERS_PUSHER: f32 = 1.72
+
+fn makers_round() -> Vec<V3> { [makers_lane(fract(0.62 + f(i) / 16.0)).add(v3(0.0, 0.03, 0.0)) for i in 0..16] }
+
+fn Stage.makers_walk(mut s: Stage, who: u32, d: Doing, path: [V3], speed: f32) -> u64 {
+    let long: f32 = 0.0
+    for i in 0..64 { long += on_ring(path, f(i + 1) / 64.0).sub(on_ring(path, f(i) / 64.0)).len() }
+    let stride = stride_of(d, if is_beast(d.act) { 1.0 } else { s.folk[who.to_u64()].body.tall / 1.75 })
+    let loops = umax((long / stride + 0.5).to_u64(), 1)
+    let beats = (long / speed * 12.0).to_u64()
+    s.travel(who, d, path, beats, loops, 8, 20, false)
+    beats
+}
+
+fn makers_traffic(mut s: Stage) needs { std.tasks.Tasks } {
+    let n: u64 = 9
+    for i in 0..n {
+        s.drift((i % 3).to_u32(), 216, 1, 1, MAKERS_TURN, true, 90.0, { u => makers_at().point(makers_lift_at(u).add(v3(0.0, -0.8, 0.0))) })
+        s.late(i * 24)
+    }
+    let round = makers_round()
+    let lap: u64 = 0
+    for i in 0..3 {
+        let (b, w) = makers_hand(60 + i.to_u32() * 3, nth([MAKERS_CREAM, MAKERS_MUSTARD, MAKERS_CREAM], i), nth([MAKERS_PETROL, MAKERS_WALNUT, MAKERS_RUST], i))
+        let who = s.dress((Body { tall: MAKERS_PUSHER, ..b }, w))
+        lap = s.makers_walk(who, Doing { act: .Stroll, hold: .Push, gait: 1.1 }, round, 1.5)
+        s.late(i * lap / 3)
+        s.carry_part(MAKERS_C_CART + i.to_u32(), round, lap, 1, 1, 20, false, 100.0)
+        s.late(i * lap / 3)
+    }
+    let _ = s.makers_walk(0, Doing { act: .Dog, dye: MAKERS_CREAM }, round, 1.5)
+    s.late(2 * lap / 3 + 14)
+    s.blown(MAKERS_C_LEAF, 2, -8.0, 3.0, 4.0, 3.0, 12.0, 5.0, 14, 7)
+}
+
+fn makers_carried(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    match i {
+        0 | 1 | 2 => { let _ = k.put(shift(0.0, 0.8, 0.0)); k.makers_carrier(i) }
+        3 | 4 | 5 => k.makers_handcart(nth([MAKERS_TEAL, MAKERS_BRICKRED, MAKERS_MUSTARD], i), i - 3, MAKERS_PUSHER / 1.75)
+        6 => k.blown_leaf(t, MAKERS_GOLD, 0.3)
+        _ => k.blown_leaf(t, MAKERS_COPPER, 0.3)
+    }
+}

@@ -1,0 +1,208 @@
+namespace city
+
+@derive(Copy)
+struct CalderaHouse {
+    r: f32
+    t: f32
+    y: f32
+    turn: f32 = -0.4
+    w: f32 = 3.0
+    d: f32 = 2.8
+    h: f32 = 2.8
+    roof: u64 = 0
+    wall: u32 = 0
+    trim: u32 = CALDERA_COBALT
+    bloom: u64 = 0
+    foot: f32 = 3.5
+    seed: u32 = 1
+}
+
+fn CalderaHouse.at(q: CalderaHouse) -> Xf { vspot(q.r, q.y, q.t, q.turn) }
+
+fn Kit.caldera_house(mut k: Kit, q: CalderaHouse) {
+    let d = dice(q.seed * 31 + 7)
+    let back = k.put(q.at())
+    let a = q.w * 0.5
+    let e = q.d * 0.5
+    let floors = umax((q.h / 2.7 + 0.3).to_u64(), 1)
+    let fh = q.h / f(floors)
+    if q.foot > 0.5 {
+        k.use(CALDERA_WALL, 0)
+        k.box(-a + 0.05, -q.foot, -e + 0.05, a - 0.05, -0.5, e - 0.05)
+    }
+    k.use(CALDERA_LIME, q.wall)
+    if q.roof == 6 {
+        k.caldera_cube(-a, -e, a, e - 1.1, -0.6, q.h)
+        k.caldera_cube(-a, -e, a, e, fh - 0.1, q.h)
+        k.caldera_arcade(-a, a, 0.0, fh, umax((q.w / 1.4).to_u64(), 2), e, 0.3)
+        k.box(-a, 0.0, e - 1.2, -a + 0.25, fh, e - 0.2)
+        k.box(a - 0.25, 0.0, e - 1.2, a, fh, e - 0.2)
+        k.use(CALDERA_STEP, 0)
+        k.box(-a, -0.6, e - 1.2, a, 0.02, e)
+    } else { k.caldera_cube(-a, -e, a, e, -0.6, q.h) }
+    if (d.roll() < 0.3 || q.seed % 3 == 0) && q.roof != 6 {
+        k.use(CALDERA_PAINT, CALDERA_AZURE)
+        k.skirt(rounded(-a - 0.012, -e - 0.012, a + 0.012, e + 0.012, 0.17), -0.1, 0.3, true)
+    }
+    for side in 0..3 {
+        let m = caldera_face(-a, -e, a, e, side)
+        if !k.caldera_seen(m) { continue }
+        let wide = if side == 0 { q.w } else { q.d }
+        let b = k.put(m)
+        let bays = umax((wide / 1.5).to_u64(), 1)
+        let door = d.among(bays)
+        for fl in 0..floors {
+            let y = fh * f(fl)
+            let inner = if q.roof == 6 && fl == 0 { 1.1f32 } else { 0.0 }
+            if inner > 0.0 && side > 0 { continue }
+            let c = k.put(shift(0.0, 0.0, -inner))
+            for i in 0..bays {
+                let x = (f(i) + 0.5 - f(bays) * 0.5) * (wide - 0.3) / f(bays)
+                if fl == 0 && side == 0 && i == door { k.caldera_door(x, y, q.trim); continue }
+                if fl > 0 && side == 0 && i == door && q.w > 2.6 && d.roll() < 0.7 {
+                    k.use(CALDERA_PAINT, q.trim)
+                    k.decal(doorway(x, y + 0.05, 0.45, 1.5), 0.02)
+                    k.use(CALDERA_PANE, 0)
+                    k.decal(doorway(x, y + 0.12, 0.36, 1.43), 0.035)
+                    k.caldera_balcony(x, y + 0.05, 1.6, q.trim)
+                    k.caldera_pot(v3(x + 0.5, y + 0.05, 0.4), 0.8, CALDERA_RED)
+                    continue
+                }
+                if side > 0 && d.roll() < 0.3 { continue }
+                let roll = d.roll()
+                let kind: u64 = if roll < 0.6 { 0 } else if roll < 0.85 { 1 } else { 2 }
+                k.caldera_window(x, y + 1.0, 0.62, 1.0, q.trim, kind)
+                if kind == 0 && d.roll() < 0.4 {
+                    k.use(CALDERA_PAINT, CALDERA_CLAY)
+                    k.box(x - 0.35, y + 0.94, 0.05, x + 0.35, y + 1.1, 0.25)
+                    for j in 0..5 { k.use(CALDERA_BLOOM, if j % 2 == 0 { CALDERA_RED } else { CALDERA_BLOOM2 }); k.ball(v3(x - 0.28 + 0.14 * f(j), y + 1.16, 0.17), v3(0.09, 0.08, 0.09), 6) }
+                }
+            }
+            k.at = c
+        }
+        k.at = b
+    }
+    let top = q.h
+    k.use(CALDERA_LIME, q.wall)
+    match q.roof {
+        1 => {
+            k.caldera_vault(-a, -e, a, e, top, min(a * 0.6, 0.9))
+            let b = k.put(shift(0.0, top, e - 0.08))
+            k.use(CALDERA_PAINT, q.trim)
+            k.decal(ring2(0.0, 0.32, 0.24, 16), 0.015)
+            k.use(CALDERA_PANE, 0)
+            k.decal(ring2(0.0, 0.32, 0.17, 16), 0.03)
+            k.at = b
+        }
+        2 => {
+            k.caldera_parapet(-a, -e, a, e, top, 0.25)
+            let r = min(a, e) * 0.78
+            k.caldera_dome(v3(0.0, top, 0.0), r, r * 0.55, false)
+        }
+        3 => {
+            k.caldera_parapet(-a, -e, a, e, top, 0.5)
+            k.caldera_pergola(-a + 0.4, -e + 0.4, a - 0.4, e - 0.5, top, 2.2, q.trim)
+            for i in 0..6 { k.caldera_bracts(v3(d.span(-a + 0.3, a - 0.3), top + 2.35, d.span(-e + 0.3, e - 0.4)), d.span(0.35, 0.55), 0.5) }
+            k.caldera_table(v3(0.0, top, 0.0), q.trim, 0)
+        }
+        4 => {
+            k.caldera_parapet(-a, -e, a, e, top, 0.45)
+            let x1 = -a + q.w * 0.58
+            let z1 = -e + q.d * 0.6
+            k.use(CALDERA_LIME, q.wall)
+            k.caldera_cube(-a, -e, x1, z1, top - 0.1, top + 2.4)
+            k.caldera_vault(-a, -e, x1, z1, top + 2.4, 0.5)
+            let b = k.put(shift((x1 - a) * 0.5, top, z1))
+            k.caldera_door(0.0, 0.0, q.trim)
+            k.at = b
+            let c = k.put(spot(x1, top, (z1 - e) * 0.5, PI * 0.5))
+            k.caldera_window(0.0, 0.9, 0.55, 0.9, q.trim, 1)
+            k.at = c
+            k.caldera_pot(v3(a - 0.5, top, e - 0.5), 1.2, CALDERA_RED)
+            k.caldera_pot(v3(a - 0.5, top, -e + 0.5), 1.0, 0)
+        }
+        5 => {
+            k.caldera_parapet(-a, -e, a, e, top, 0.35)
+            k.caldera_heater(-a * 0.3, top, -0.2)
+            k.caldera_chimney(a - 0.5, top, -e + 0.5)
+        }
+        7 => {
+            k.caldera_parapet(-a, -e, a, e, top, 0.3)
+            k.use(CALDERA_LIME, 0)
+            k.caldera_cube(-a + 0.3, -e + 0.3, a - 0.3, e - 0.3, top, top + 0.4)
+            k.use(CALDERA_POOLWATER, 0)
+            k.floor(rounded(-a + 0.5, -e + 0.5, a - 0.5, e - 0.5, 0.3), top + 0.41)
+            for i in 0..3 { k.glint(v3(d.sway(a - 0.8), top + 0.43, d.sway(e - 0.8)), 0.25, 3.0, 1) }
+        }
+        _ => {
+            k.caldera_parapet(-a, -e, a, e, top, 0.4)
+            if d.roll() < 0.6 { k.caldera_chimney(-a + 0.5, top, -e + 0.5) }
+            k.caldera_pot(v3(a - 0.45, top, e - 0.45), 1.1, CALDERA_RED)
+        }
+    }
+    if q.bloom > 0 {
+        let s: f32 = if d.roll() < 0.5 { 1.0 } else { -1.0 }
+        let lip = top + (if q.roof == 1 { 0.05 } else { 0.4 })
+        k.caldera_cascade(v3(s * (a - 0.1), lip, e), v3(s * (a - min(q.w * 0.55, 1.8)), lip, e), v3(0.0, 0.0, 1.0), if q.bloom > 1 { 2.4 } else { 1.3 })
+        if q.bloom > 1 { k.caldera_cascade(v3(s * a, lip, e - 0.1), v3(s * a, lip, e - q.d * 0.6), v3(s, 0.0, 0.0), 1.8) }
+    }
+    k.at = back
+}
+
+fn Kit.caldera_table(mut k: Kit, p: V3, color: u32, laid: u64) {
+    k.use(CALDERA_PAINT, color)
+    k.post(p.x, p.y, p.z, 0.04, 0.72)
+    k.drum(p.x, p.y, p.z, 0.22, 0.04)
+    k.use(CALDERA_LIME, 0)
+    k.drum(p.x, p.y + 0.72, p.z, 0.42, 0.05)
+    let y = p.y + 0.77
+    if laid == 1 {
+        k.use(TIMBER, WALNUT)
+        k.box(p.x - 0.22, y, p.z - 0.3, p.x + 0.22, y + 0.04, p.z + 0.3)
+        k.use(CALDERA_PAINT, CALDERA_CREAM)
+        k.box(p.x - 0.19, y + 0.04, p.z - 0.27, p.x + 0.19, y + 0.045, p.z + 0.27)
+        for i in 0..10 {
+            let z = p.z - 0.24 + 0.053 * f(i)
+            for m in [1.0f32, -1.0] {
+                k.use(INLAY, if i % 2 == 0 { CALDERA_RED } else { CHARCOAL })
+                k.flat([v3(p.x + m * 0.19, y + 0.05, z - 0.025), v3(p.x + m * 0.19, y + 0.05, z + 0.025), v3(p.x + m * 0.05, y + 0.05, z)])
+                if (i * 7 + (if m > 0.0 { 3u64 } else { 0 })) % 4 == 0 {
+                    k.use(CALDERA_PAINT, if i % 2 == 0 { CHARCOAL } else { CALDERA_WHITE })
+                    k.drum(p.x + m * 0.15, y + 0.05, z, 0.025, 0.02)
+                }
+            }
+        }
+    } else {
+        k.use(CALDERA_PAINT, CALDERA_COBALT)
+        k.drum(p.x + 0.15, y, p.z + 0.1, 0.13, 0.02)
+        k.use(FRUIT, if laid == 2 { CALDERA_RED } else { CALDERA_LEMON })
+        k.orb(p.add(v3(0.15, 0.84, 0.1)), 0.06)
+        k.use(FRUIT, CALDERA_LEAF1)
+        k.orb(p.add(v3(0.2, 0.83, 0.05)), 0.045)
+        if laid == 2 {
+            k.use(CALDERA_PAINT, CALDERA_COBALT)
+            k.drum(p.x - 0.17, y, p.z - 0.08, 0.13, 0.02)
+            k.loaf(p.x - 0.17, y + 0.02, p.z - 0.08, 0.6, 0.8, 1)
+            k.use(FRUIT, CALDERA_RED)
+            k.ball(p.add(v3(0.0, 0.82, -0.22)), v3(0.1, 0.05, 0.05), 8)
+        } else {
+            k.use(FRUIT, CALDERA_ORANGE)
+            k.orb(p.add(v3(-0.15, 0.84, -0.05)), 0.07)
+            k.orb(p.add(v3(-0.08, 0.84, -0.17)), 0.07)
+        }
+    }
+    for m in [1.0f32, -1.0] {
+        let b = k.put(spot(p.x + m * 0.72, p.y, p.z, -m * PI * 0.5))
+        k.caldera_chair(color)
+        k.at = b
+    }
+}
+
+fn Kit.caldera_chair(mut k: Kit, color: u32) {
+    k.use(CALDERA_PAINT, color)
+    for c in [v2(-0.19, -0.19), v2(0.19, -0.19), v2(-0.19, 0.19), v2(0.19, 0.19)] { k.post(c.x, 0.0, c.y, 0.025, if c.y < 0.0 { 0.95 } else { 0.45 }) }
+    k.box(-0.2, 0.78, -0.21, 0.2, 0.9, -0.17)
+    k.box(-0.2, 0.6, -0.21, 0.2, 0.66, -0.17)
+    k.use(WICKER, 0)
+    k.box(-0.21, 0.41, -0.21, 0.21, 0.46, 0.21)
+}

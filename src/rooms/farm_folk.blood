@@ -1,0 +1,101 @@
+namespace city
+
+fn farm_folk() -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(100)
+
+    let old = s.dress(straw_hat(elder(4, CEDAR, LINEN, WALNUT), BARN))
+    let (gb, gw) = kid(6, CHALK, FARM_STRAW)
+    let young = s.who(Body { woman: true, ..gb }, Wear { garb: .Gown, main: CHALK, under: CHALK, band: FARM_GOLD, long: 3.4, arms: 4, hose: gw.skin, shorts: false, bib: false, shoes: FARM_GOLD, style: .Braid, ..gw })
+    s.tour(old, 0.0, Doing { act: .Stroll, gait: 0.8 }, [go_to(0.0, 10.6), go_to(0.3, 7.6), go_to(-0.6, 4.0), stop_for(-1.3, 1.2, 0.6, doing(.Chat), 12, 3, 2), go_to(-0.6, 4.0), go_to(0.3, 7.6), stop_for(0.2, 10.8, 2.6, doing(.Point), 12, 3, 1)])
+    s.beside(young, 0.62, doing(.Stroll), doing(.Wave))
+    let _ = s.dress(kid(3, FARM_RUST, CHALK))
+    s.part(0, v3(SWING.x, 0.0, SWING.z), 16, 2, 130.0)
+    s.farm_work()
+    s.farm_fly()
+
+    let tb = spot(FARM_TABLE.x, 0.0, FARM_TABLE.z, FARM_TABLE_TURN)
+    let seats: [(f32, f32, Act); 7] = [(-1.4, -0.85, .Talk), (-0.45, -0.85, .Talk), (0.5, -0.85, .Cheer), (1.4, -0.85, .Talk), (-1.0, 0.85, .Cheer), (0.2, 0.85, .Talk), (1.2, 0.85, .Sit)]
+    for i in 0..seats.len() {
+        let q = seats[i]
+        let who = if i == 2 || i == 6 { kid(20 + i.to_u32(), nth([FARM_LEAF, FARM_RED, FARM_GOLD], i), WALNUT) } else if i == 0 { elder(31, FARM_LEAF, LINEN, KHAKI) } else { farm_anyone(40 + i.to_u32() * 3) }
+        s.here(who, tb.point(v3(q.0, 0.0, q.1)), FARM_TABLE_TURN + if q.1 > 0.0 { PI } else { 0.0 }, Doing { act: q.2, high: 0.45, side: if i % 2 == 0 { 1.0 } else { -1.0 } })
+    }
+    s.here(aproned(casual(8, FARM_RUST, OLIVE), LINEN), tb.point(v3(2.75, 0.0, 0.2)), FARM_TABLE_TURN - 1.3, holding(.Stand, .Loaf, WHEAT))
+    s.here(casual(13, FARM_PINE, KHAKI), v3(-9.0, 0.0, 2.6), 1.3, doing(.Lute))
+    s.animal(.Dog, CHESTNUT, v3(-4.3, 0.0, 3.5), 2.4)
+
+    let hx = FARM_HOUSE.x
+    let hz = FARM_HOUSE.z
+    s.here(scarfed(elder(7, FARM_BRICK, LINEN, KHAKI), FARM_AMBER), v3(hx - 3.0, 0.0, hz + 0.8), 0.3, Doing { act: .Talk, high: 0.45 })
+    s.here(kid(37, FARM_GOLD, FARM_LEAF), v3(hx - 2.15, 0.0, hz + 0.8), -0.3, Doing { act: .Cheer, high: 0.45 })
+    s.here(sundress(9, FARM_RED, FARM_CREAM), v3(hx + 1.0, 0.5, hz + 1.1), 0.3, doing(.Wave))
+
+    let x0 = PLOT[0]
+    let z0 = PLOT[1]
+    s.here(straw_hat(grower(11, FARM_RUST, WALNUT), FARM_RED), v3(x0 + 2.9, 0.03, z0 + 2.4), PI + 0.5, Doing { act: .Pick, far: 1.35, dye: FARM_RED })
+    s.here(grower(14, FARM_GOLD, MOSS), v3(x0 + 4.9, 0.03, z0 + 4.25), 0.4, Doing { act: .Plant, dye: FARM_PUMPKIN })
+    s.here(kid(15, FARM_CREAM, KHAKI), v3(x0 - 0.5, 0.0, z0 + 4.4), 1.4, Doing { act: .Water, dye: FARM_RED })
+    s.here(grower(38, FARM_PUMPKIN, FARM_PINE), v3(x0 + 5.0, 0.03, z0 + 2.4), PI - 0.9, Doing { act: .Pick, far: 1.3, dye: FARM_RED })
+    let porter = s.dress(straw_hat(grower(39, FARM_GOLD, CEDAR), FARM_RUST))
+    let load = holding(.Stroll, .Crate, FARM_PUMPKIN)
+    let wait = holding(.Stand, .Crate, FARM_PUMPKIN)
+    s.tour(porter, 0.0, load, [go_to(PLOT[2] + 0.65, z0 + 5.2), go_to(PLOT[2] + 0.65, z0 + 1.0), stop_for(PLOT[2] + 0.3, z0 - 0.6, -1.2, wait, 12, 3, 1), go_to(PLOT[2] + 0.65, z0 + 1.0), stop_for(PLOT[2] + 0.4, z0 + 5.5, 0.8, wait, 12, 3, 1)])
+
+    let bx = FARM_BARN.x
+    let bz = FARM_BARN.z
+    s.here(hatted(grower(17, LINEN, BARN), .Cap, FARM_LEAF, 0), v3(bx + 0.2, 0.0, bz + 1.6), 0.5, holding(.Chat, .Crate, FARM_PUMPKIN))
+    s.here(with_satchel(jacketed(18, FARM_AMBER, CHALK, FARM_PINE), CEDAR), v3(bx + 1.0, 0.0, bz + 2.5), -2.4, doing(.Listen))
+    s.here(kid(19, FARM_GOLD, WALNUT), v3(bx - 3.8, 0.0, bz + 0.75), 0.3, sitting(.Cheer, 0.46))
+    let carrier = s.dress(grower(22, FARM_CREAM, CEDAR))
+    s.tour(carrier, 0.0, holding(.Stroll, .Basket, FARM_RED), [go_to(5.6, -2.6), go_to(1.5, -1.5), stop_for(-0.6, -0.4, -1.6, holding(.Stand, .Basket, FARM_RED), 12, 3, 1), go_to(1.5, -1.5), stop_for(5.4, -2.9, 2.8, holding(.Stand, .Basket, FARM_RED), 12, 3, 1)])
+    for i in 0..5 { s.animal(.Hen, nth([CHALK, RUST, WHEAT, CHALK, WALNUT], i), v3(2.2 + 0.7 * f(i % 3) + 0.3 * f(i / 3), 0.0, -0.6 + 0.6 * f(i / 3) + 0.15 * f(i % 2)), f(i) * 1.9) }
+    s.here(kid(24, FARM_RED, WALNUT), v3(1.3, 0.0, -0.2), 1.7, doing(.Feed))
+
+    let flock: [(f32, f32, f32); 6] = [(-7.3, 6.6, 0.8), (-5.0, 7.9, 2.0), (-7.4, 8.9, 0.2), (-6.4, 7.6, -1.0), (-5.4, 7.1, 1.4), (-10.2, 10.9, 1.0)]
+    for i in 0..flock.len() {
+        let q = flock[i]
+        s.rest(Doing { act: .Sheep, dye: if i == 3 { FLEECE } else { WOOL }, gait: 0.0, high: if i == 4 { 0.7 } else { 1.0 }, side: if i == 3 { -1.0 } else { 1.0 } }, v3(q.0, 0.0, q.1), q.2, 16, 4 + i % 2)
+    }
+    s.tour(0, 0.0, Doing { act: .Sheep, dye: WOOL, gait: 0.8 }, [go_to(-6.4, 8.6), stop_for(-4.4, 8.9, 1.5, Doing { act: .Sheep, dye: WOOL, gait: 0.0 }, 16, 4, 1), go_to(-6.0, 8.7), stop_for(-6.6, 8.3, -1.0, Doing { act: .Sheep, dye: WOOL, gait: 0.0 }, 16, 4, 1)])
+    s.animal(.Goat, CHALK, v3(-3.2, 0.0, 7.3), 0.9)
+    s.here(kid(27, FARM_PUMPKIN, OLIVE), v3(-3.8, 0.0, 5.2), 0.2, doing(.Point))
+
+    s.tour(0, 0.0, Doing { act: .Dog, dye: CHARCOAL, side: -1.0, gait: 1.6, high: 1.2 }, [go_to(-7.8, 6.0), go_to(-4.2, 6.3), go_to(-3.9, 8.3), go_to(-5.6, 9.4), go_to(-8.4, 9.3), go_to(-8.0, 7.6)])
+
+    for i in 0..4 { s.animal(.Hen, nth([RUST, CHALK, WHEAT, WALNUT], i), v3(FARM_COOP.x + 2.0 + 0.6 * f(i % 2) + 0.3 * f(i / 2), 0.0, FARM_COOP.z - 0.6 + 0.4 * f(i)), f(i) * 2.1) }
+    s.here(straw_hat(grower(29, CHALK, BARN), FARM_LEAF), v3(FARM_COOP.x + 3.8, 0.0, FARM_COOP.z), -1.5, doing(.Feed))
+    s.here(kid(30, FARM_GOLD, FARM_PINE), v3(2.5, 0.0, 11.0), 0.9, holding(.Stand, .Kite, FARM_RED))
+    s.here(straw_hat(kid(33, FARM_LEAF, KHAKI), FARM_LEAF), v3(10.1, 0.10, 2.05), 1.9, Doing { act: .Fish, far: 0.4 })
+    for i in 0..3 { s.glide(Doing { act: .Duck, dye: if i == 0 { WHITE } else { OCHRE }, side: if i == 0 { -1.0 } else { 1.0 } }, [v3(10.9, -0.3, 0.2 + 0.3 * f(i)), v3(11.4, -0.3, 2.0), v3(11.0 - 0.2 * f(i), -0.3, 3.4), v3(10.9, -0.3, 2.6 - 0.2 * f(i))], 300 + i * 20, 12, 6) }
+    s.animal(.Hen, WHEAT, v3(-1.0, 0.0, 10.8), 0.6)
+    s.animal(.Hen, RUST, v3(-0.9, 0.0, 10.1), 2.2)
+
+    s.butterfly(v3(-6.0, 1.0, 10.0), 1.6, FARM_GOLD)
+    s.butterfly(v3(4.0, 1.6, 4.0), 1.8, FARM_PUMPKIN)
+    s.bird(9.5, 12.0, 2.6, .Flyer, FARM_BRICK)
+    s.bird(-10.5, 10.5, 2.5, .Flyer, WALNUT)
+    s.farm_life()
+    s
+}
+
+fn farm_move(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    if i == 1 { k.farm_wheat(t); return }
+    if i >= 20 { k.farm_tether(i - 20, t); return }
+    if i >= 10 { k.farm_flying_kite(i - 10, t); return }
+    if i != 0 { return }
+    let a = 0.42 * sin(t * TAU)
+    let len: f32 = 2.85
+    let back = k.put(spot(SWING.x, SWING.y, SWING.z, 1.9).then(turn_x(-a)))
+    for m in [-0.28f32, 0.28] { k.wire([v3(m, 0.0, 0.0), v3(m, -len * 0.5, 0.0), v3(m, -len, 0.0)], 2.2, 7, 1.0) }
+    k.use(TIMBER, HONEYWOOD)
+    k.box(-0.34, -len - 0.05, -0.13, 0.34, -len, 0.13)
+    let who = stage.folk[2]
+    let big = who.body.tall / 1.75
+    let seat_y = 0.5
+    let p = seated(t, seat_y / big)
+    let o = p.hips.y
+    let pose = Pose { foot_l: v3(0.1, 0.25 + 0.2 * sin(t * TAU), 0.55), foot_r: v3(-0.1, 0.25 + 0.2 * sin(t * TAU), 0.55), chest: v3(0.0, -0.15 * sin(t * TAU), 0.0), head: v3(0.0, -0.15, 0.0), wind: v3(0.0, 0.05, -0.15 * cos(t * TAU)), ..p.arms(
+        arm_so(0.26 / big, 1.40 + o, 0.02, v3(0.0, 0.3, 1.0), v3(-1.0, 0.0, 0.0), 1), arm_so(-0.26 / big, 1.40 + o, 0.02, v3(0.0, 0.3, 1.0), v3(1.0, 0.0, 0.0), 1)) }
+    let _ = k.person(who, pose, shift(0.0, -len - seat_y, 0.0))
+    k.at = back
+}

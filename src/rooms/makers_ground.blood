@@ -1,0 +1,217 @@
+namespace city
+
+const MAKERS_DEEP: f32 = 4.2
+const MAKERS_SEED: u32 = 12
+const MAKERS_C0: f32 = -3.5
+const MAKERS_C1: f32 = 3.5
+const MAKERS_CFLOOR: f32 = -3.3
+const MAKERS_CROOF: f32 = -0.6
+const MAKERS_CIN: f32 = 1.3
+
+fn makers_paving() -> Vec<V2> {
+    [kept_in(q, 0.7) for q in vloop([(-11.8, -3.0), (-11.0, -5.2), (-6.0, -5.5), (11.0, 0.5), (13.4, 3.0), (11.6, 5.4), (8.6, 8.4), (5.4, 9.8), (1.0, 10.2), (-2.5, 9.8), (-5.6, 8.4), (-8.4, 5.6), (-10.4, 2.4), (-11.2, -1.2)], 6)]
+}
+
+fn makers_in_cellar(p: V3, pad: f32) -> bool { p.z > 11.0 && p.x > MAKERS_C0 - pad && p.x < MAKERS_C1 + pad && p.y > MAKERS_CFLOOR - pad && p.y < MAKERS_CROOF + pad }
+
+fn Kit.makers_ground(mut k: Kit) {
+    let e = Kit.new(77)
+    e.slice(Slice { deep: MAKERS_DEEP, seed: MAKERS_SEED, flowers: [MAKERS_GOLD, MAKERS_CREAM], body: MAKERS_EARTH, soil: TOPSOIL, lip: SOD, stone_dye: MARL, greens: [MAKERS_LEAF2, MAKERS_LEAF3, MAKERS_LEAF4] })
+    let keep: Vec<Tri> = []
+    for t in e.tris {
+        if t.look == MAKERS_EARTH && t.ua.x < 27.0 { continue }
+        let c = t.a.add(t.b).add(t.c).mul(0.3333)
+        if makers_in_cellar(c, 0.0) || makers_in_cellar(t.a, -0.05) || makers_in_cellar(t.b, -0.05) || makers_in_cellar(t.c, -0.05) { continue }
+        keep.push(t)
+    }
+    k.stamp(keep, Xf {})
+    for m in e.marks {
+        let line = [e.dots[(m.from + i.to_u32()).to_u64()] for i in 0..m.count.to_u64()]
+        let hit = false
+        for p in line { if makers_in_cellar(p, 0.3) { hit = true } }
+        if !hit { k.faint_mark(line, m.wide, m.ink, m.strong) }
+    }
+    k.use(MAKERS_GRASS, 0)
+    k.ground(-12.0, -12.0, 12.0, 12.0, 0.0)
+    k.makers_cellar()
+    k.makers_buried()
+
+    let yard = makers_paving()
+    let b = k.put(makers_at())
+    k.loose = true
+    k.use(MAKERS_YARD, 0)
+    k.floor([v2(makers_local(v3(q.x, 0.0, q.y)).x, makers_local(v3(q.x, 0.0, q.y)).z) for q in yard], 0.03)
+    k.loose = false
+    k.at = b
+    k.use(MAKERS_BRICKS, 0)
+    k.sweep([v3(q.x, 0.0, q.y) for q in yard], [v2(-0.18, 0.0), v2(-0.18, 0.08), v2(0.18, 0.08), v2(0.18, 0.0)], UPWARD, true)
+    let lane = [v2(makers_lane(f(i) / 64.0).x, makers_lane(f(i) / 64.0).z) for i in 0..64]
+    k.use(MAKERS_GRAVEL, 0)
+    k.floor(lane, 0.04)
+    k.use(MAKERS_SETTS, 0)
+    k.sweep([v3(q.x, 0.0, q.y) for q in lane], [v2(-0.6, 0.05), v2(0.6, 0.05)], UPWARD, true)
+    k.use(INLAY, MAKERS_CREAM)
+    for o in [-0.62f32, 0.62] { k.sweep([v3(q.x, 0.0, q.y) for q in lane], [v2(o - 0.05, 0.058), v2(o + 0.05, 0.058)], UPWARD, true) }
+}
+
+fn makers_belly(cut: Cut, x: f32) -> f32 {
+    let base = cut.at(x)
+    let off = max(max(MAKERS_C0 - x, x - MAKERS_C1), 0.0)
+    let want = MAKERS_CFLOOR - 1.3 - 0.2 * noise2(x * 0.6, 3.0, 9)
+    min(base, mix(want, base, step(0.5, 5.5, off)))
+}
+
+fn makers_earth_at(cut: Cut, x: f32, y: f32) -> V3 {
+    let v = sat((y - makers_belly(cut, x)) / (-0.02 - makers_belly(cut, x)))
+    let tuck = sq(1.0 - v) * 0.35
+    v3(x - tuck * step(10.0, 12.0, x), y, -tuck + 0.03 * noise2(x * 0.8, y * 1.5, MAKERS_SEED))
+}
+
+fn makers_row(low: f32, j: u64) -> f32 {
+    let foot = max(MAKERS_CFLOOR, mix(low, MAKERS_CROOF, 0.3))
+    if j <= 4 { mix(low, foot, f(j) / 4.0) } else if j <= 10 { mix(foot, MAKERS_CROOF, f(j - 4) / 6.0) } else { mix(MAKERS_CROOF, -0.02, f(j - 10) / 2.0) }
+}
+
+fn Kit.makers_cellar(mut k: Kit) {
+    let b = k.put(near_side(0))
+    let x0 = MAKERS_C0
+    let x1 = MAKERS_C1
+    let y0 = MAKERS_CFLOOR
+    let y1 = MAKERS_CROOF
+    let d = MAKERS_CIN
+    let mid = (x0 + x1) * 0.5
+    let cut = Cut { q: 0, deep: MAKERS_DEEP, s: MAKERS_SEED }
+    let nrm = v3(0.0, 0.0, 1.0)
+    k.use(MAKERS_EARTH, 0)
+    let _ = k.fresh()
+    let n: u64 = 96
+    for i in 0..n {
+        let a = -12.0 + 0.25 * f(i)
+        let c = a + 0.25
+        let la = makers_belly(cut, a)
+        let lc = makers_belly(cut, c)
+        let hole = a > x0 - 0.1 && c < x1 + 0.1
+        let rows: u64 = 12
+        for j in 0..rows {
+            if hole && j >= 4 && j < 10 { continue }
+            let ya0 = makers_row(la, j)
+            let ya1 = makers_row(la, j + 1)
+            let yc0 = makers_row(lc, j)
+            let yc1 = makers_row(lc, j + 1)
+            let p0 = makers_earth_at(cut, a, ya0)
+            let p1 = makers_earth_at(cut, c, yc0)
+            let p2 = makers_earth_at(cut, c, yc1)
+            let p3 = makers_earth_at(cut, a, ya1)
+            k.tri(p0, p1, p2, nrm, nrm, nrm, v2(a + 12.0, ya0), v2(c + 12.0, yc0), v2(c + 12.0, yc1))
+            k.tri(p0, p2, p3, nrm, nrm, nrm, v2(a + 12.0, ya0), v2(c + 12.0, yc1), v2(a + 12.0, ya1))
+        }
+    }
+    k.use(ROCK, MARL)
+    for i in 0..10 {
+        let x = k.dice.span(x0 - 1.0, x1 + 1.0)
+        let r = k.dice.span(0.12, 0.24)
+        let p = makers_earth_at(cut, x, mix(y0 - 0.55, makers_belly(cut, x) + 0.3, k.dice.roll()))
+        k.lump(p, v3(r * 1.3, r * 0.8, r * 0.45), 0.25, i.to_u32() + 3, 10)
+    }
+    let from = k.tris.len()
+    k.use(MAKERS_INBRICK, 0)
+    k.makers_rect(x0, y0, x1, y1, -d)
+    k.flat([v3(x0, y0, 0.0), v3(x0, y0, -d), v3(x0, y1, -d), v3(x0, y1, 0.0)])
+    k.flat([v3(x1, y0, 0.0), v3(x1, y0, -d), v3(x1, y1, -d), v3(x1, y1, 0.0)])
+    k.use(MAKERS_CHECKER, 0)
+    k.makers_mat(x0, -d, x1, 0.0, y0)
+    k.use(MAKERS_INWOOD, MAKERS_OAK)
+    k.makers_mat(x0, -d, x1, 0.05, y1)
+    k.use(MAKERS_CUT, MAKERS_OAK)
+    k.box(x0 - 0.3, y0 - 0.25, -0.4, x1 + 0.3, y0, 0.18)
+    k.use(MAKERS_BRICKS, 0)
+    k.box(x0 - 0.25, y0, -0.4, x0, y1 + 0.2, 0.14)
+    k.box(x1, y0, -0.4, x1 + 0.25, y1 + 0.2, 0.14)
+    k.box(x0 - 0.25, y1, -0.3, x1 + 0.25, y1 + 0.2, 0.14)
+    for i in 0..2 {
+        let c = mix(x0, x1, 0.25 + 0.5 * f(i))
+        let r = (x1 - x0) * 0.25
+        for m in [-1.0f32, 1.0] {
+            let sp: Vec<V2> = [v2(c + m * r, y1 + 0.02)]
+            for j in 0..9 { let a = f(j) / 8.0 * PI * 0.5; sp.push(v2(c + m * cos(a) * r, y1 - 0.8 + sin(a) * 0.78)) }
+            k.use(MAKERS_BRICKS, 0)
+            k.prism(sp, -0.1, 0.14)
+        }
+        for j in 0..13 {
+            let a0 = f(j) / 13.0 * PI + 0.012
+            let a1 = f(j + 1) / 13.0 * PI - 0.012
+            k.use(MAKERS_STUCCO, if j % 2 == 0 { MAKERS_CREAM } else { MAKERS_CLAY })
+            let o: f32 = if j == 6 { 0.3 } else { 0.22 }
+            k.prism([v2(c + cos(a0) * (r - 0.08), y1 - 0.8 + sin(a0) * 0.72), v2(c + cos(a0) * (r - 0.08 + o), y1 - 0.8 + sin(a0) * (0.72 + o)), v2(c + cos(a1) * (r - 0.08 + o), y1 - 0.8 + sin(a1) * (0.72 + o)), v2(c + cos(a1) * (r - 0.08), y1 - 0.8 + sin(a1) * 0.72)], 0.0, 0.2)
+        }
+    }
+    k.use(MAKERS_STUCCO, MAKERS_CREAM)
+    k.block(mid, y0, 0.1, 0.26, y1 - y0 - 0.8, 0.24)
+    k.block(mid, y1 - 0.95, 0.1, 0.4, 0.15, 0.3)
+
+    let w = k.put(shift(0.0, y0, -d))
+    for r in 0..3 {
+        let y = 0.7 + 0.6 * f(r)
+        k.makers_shelf(x0 + 0.3, mid - 0.4, y, 0.4)
+        for i in 0..8 { k.makers_jar(x0 + 0.5 + 0.34 * f(i), y, 0.2, 0.13, 0.36, nth([MAKERS_BRICKRED, MAKERS_GOLD, MAKERS_COPPER, MAKERS_TERRA], r + i / 4), MAKERS_CREAM) }
+    }
+    k.makers_crate(x0 + 0.8, 0.0, 0.85, 1.3, MAKERS_HONEY, ORANGE)
+    k.makers_crate(x0 + 1.8, 0.0, 0.8, 1.3, MAKERS_HONEY, MAKERS_RUST)
+    k.makers_crate(x0 + 1.3, 0.42, 0.82, 1.2, MAKERS_HONEY, MAKERS_GOLD)
+    k.pumpkin(mid - 0.7, 0.0, 0.9, 0.3, 0.4, ORANGE)
+    for i in 0..2 { k.tun(mid + 0.75 + 1.0 * f(i), 0.1, 0.6, 0.45, 0.8, true) }
+    k.use(MAKERS_INWOOD, MAKERS_WALNUT)
+    k.box(mid + 0.3, 0.0, 0.3, mid + 2.2, 0.14, 0.9)
+    k.use(MAKERS_BRASSWORK, MAKERS_COPPER)
+    k.turned(x1 - 0.7, 0.0, 0.6, [v2(0.5, 0.0), v2(0.55, 0.2), v2(0.55, 1.6), v2(0.35, 1.95), v2(0.0, 2.0)], 18)
+    k.makers_pipe([v3(x1 - 0.7, 1.9, 0.6), v3(x1 - 0.7, 2.4, 0.6), v3(mid + 0.4, 2.4, 0.6), v3(mid + 0.4, 2.75, 0.6)], 0.07)
+    k.makers_valve(v3(x1 - 0.7, 1.1, 1.2), 0.18)
+    for i in 0..6 {
+        let p = v3(mid + 0.6 + 0.35 * f(i), 2.3, 1.0)
+        k.wire([p.add(v3(0.0, 0.4, 0.0)), p.add(v3(0.0, -0.6, 0.0))], 1.4, 7, 1.0)
+        k.use(MAKERS_INSIDE, if i % 2 == 0 { MAKERS_CREAM } else { MAKERS_CLAY })
+        for j in 0..3 { k.ball(p.add(v3(0.0, -0.2 - 0.18 * f(j), 0.0)), v3(0.09, 0.09, 0.09), 8) }
+    }
+    k.lamp(v3(mid, 1.8, d + 1.0), 8.0, 0.6, 8.0, v3(1.0, 0.95, 0.88))
+    k.at = w
+    k.makers_indoors(from)
+    k.makers_pipe([v3(x1 + 0.3, y0 + 1.4, 0.12), v3(x1 + 2.0, y0 + 1.4, 0.12), v3(x1 + 2.0, y0 + 2.2, 0.12), v3(x1 + 4.6, y0 + 2.2, 0.12), v3(x1 + 4.6, -0.3, 0.12)], 0.09)
+    k.makers_valve(v3(x1 + 1.2, y0 + 1.4, 0.26), 0.2)
+    k.at = b
+}
+
+fn Kit.makers_buried(mut k: Kit) {
+    let b = k.put(near_side(1))
+    let x: f32 = 2.6
+    k.use(MAKERS_BRICKS, 0)
+    k.prism(doorway(x, -3.3, 1.25, 1.1), -0.4, 0.12)
+    k.use(MAKERS_INFLAT, MAKERS_ABYSS)
+    k.decal(doorway(x, -3.1, 1.05, 0.9), 0.14)
+    k.use(MAKERS_INFLAT, MAKERS_TEAL)
+    k.makers_rect(x - 1.05, -3.1, x + 1.05, -2.0, 0.16)
+    k.use(MAKERS_INFLAT, MAKERS_DEEPTEAL)
+    k.makers_rect(x - 1.05, -3.1, x + 1.05, -2.6, 0.17)
+    k.use(MAKERS_INFLAT, MAKERS_AQUA)
+    k.makers_rect(x - 1.05, -2.06, x + 1.05, -1.98, 0.18)
+    for i in 0..5 { let q = v3(x - 0.8 + 0.35 * f(i), -2.25 - 0.22 * f(i % 3), 0.2); k.faint_mark([q, q.add(v3(0.25, 0.0, 0.0))], 2.5, 1, 0.7) }
+    k.use(MAKERS_INSIDE, MAKERS_BRICKRED)
+    k.ball(v3(x + 0.4, -1.98, 0.2), v3(0.14, 0.12, 0.08), 10)
+    k.wire([v3(x + 0.4, -1.9, 0.2), v3(x + 0.4, -1.3, 0.2)], 1.6, 1, 0.8)
+    k.makers_pipe([v3(x + 5.0, -0.1, 0.1), v3(x + 5.0, -1.2, 0.1), v3(x + 1.6, -1.2, 0.1), v3(x + 1.6, -2.0, 0.1), v3(x + 1.1, -2.0, 0.1)], 0.09)
+    k.makers_pipe([v3(x - 1.1, -2.8, 0.05), v3(x - 3.0, -2.8, 0.05), v3(x - 3.0, -1.0, 0.1), v3(x - 5.0, -1.0, 0.1), v3(x - 5.0, -0.1, 0.1)], 0.09)
+    k.makers_valve(v3(x - 2.1, -2.8, 0.2), 0.2)
+    k.makers_valve(v3(x + 3.3, -1.2, 0.24), 0.2)
+    for i in 0..9 {
+        let rx = -7.4 + 0.5 * f(i)
+        let l = 0.7 + 0.3 * unit(hash(i.to_u32() + 11))
+        if i % 3 == 1 {
+            k.use(MAKERS_INSIDE, MAKERS_RUST)
+            k.ball(v3(rx, -0.8, 0.12), v3(0.22, 0.24, 0.1), 12)
+            k.tube([v3(rx, -1.0, 0.12), v3(rx + 0.05, -1.4, 0.12)], [0.05, 0.01], 5)
+        } else {
+            k.use(MAKERS_INSIDE, MAKERS_COPPER)
+            k.prism([v2(rx - 0.14, -0.5), v2(rx + 0.02, -0.5 - l), v2(rx + 0.14, -0.5)], 0.05, 0.18)
+        }
+    }
+    k.at = b
+}

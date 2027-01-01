@@ -1,0 +1,136 @@
+namespace city
+
+fn grove_skin(n: u32) -> u32 { nth([BRONZE, EBONY, HONEY, BRONZE, EBONY, PEACH, HONEY], hash(n * 3).to_u64()) }
+fn grove_top(n: u32) -> u32 { nth([GROVE_WHITE, GROVE_EMERALD2, GROVE_GOLD, GROVE_MANGO, GROVE_WHITE, GROVE_EMERALD, GROVE_DEEP, GROVE_CREAM, GROVE_WHITE], n.to_u64()) }
+
+fn grove_hand(n: u32) -> (Body, Wear) {
+    let top = grove_top(n)
+    let legs = nth([GROVE_KHAKI, GROVE_UMBER, GROVE_TEAK, GROVE_CREAM, GROVE_INK], (n / 2).to_u64())
+    let skin = grove_skin(n)
+    let (b, w) = if n % 4 == 1 { grower(n, top, legs) } else { casual(n, top, legs) }
+    let hat: Hat = if n % 3 == 0 { .Straw } else if n % 3 == 1 { if b.woman { .Scarf } else { .Cap } } else { .No }
+    (b, Wear { skin, hair: if n % 7 == 0 { CHESTNUT } else { RAVEN }, arms: if n % 2 == 0 { 4 } else { 1 }, shorts: n % 5 == 2 && !w.bib, hat, hat_dye: if n % 3 == 0 { 0 } else { grove_top(n + 4) }, band: grove_top(n + 3), shoes: GROVE_TEAK, ..w })
+}
+
+fn grove_dress(n: u32) -> (Body, Wear) {
+    let (b, w) = sundress(n, grove_top(n), grove_top(n + 5))
+    let skin = grove_skin(n)
+    (b, Wear { skin, hose: skin, hair: RAVEN, long: 4.6, arms: 4, under: if n % 2 == 0 { GROVE_WHITE } else { w.main }, vest: if n % 2 == 0 { w.main } else { 0 },
+        hat: if n % 3 == 0 { .Scarf } else { .No }, hat_dye: grove_top(n + 2), ..w })
+}
+
+fn grove_packer(n: u32) -> (Body, Wear) {
+    let (b, w) = grove_hand(n)
+    (b, Wear { apron: if n % 2 == 0 { GROVE_WHITE } else { GROVE_EMERALD }, bib: false, shorts: false, hat: .Scarf, hat_dye: if n % 2 == 0 { GROVE_MANGO } else { GROVE_WHITE }, ..w })
+}
+
+fn grove_child(n: u32) -> (Body, Wear) {
+    let (b, w) = kid(n, grove_top(n), if n % 2 == 0 { GROVE_KHAKI } else { GROVE_UMBER })
+    let skin = grove_skin(n)
+    (b, Wear { skin, hair: RAVEN, hose: if w.hose > 0 { skin } else { 0 }, ..w })
+}
+
+const GROVE_P_POLE: u32 = 7
+const GROVE_P_PRESS: u32 = 9
+const GROVE_P_TOSS: u32 = 10
+const GROVE_P_PULL: u32 = 11
+
+fn grove_face(p: V3, to: V3) -> Xf { spot(p.x, p.y, p.z, toward(p, to)) }
+
+fn grove_part_at(i: u32) -> Xf {
+    let w = grove_works()
+    if i < 3 { return w.then(shift(-1.8 - 1.8 * i.to_f32(), 0.0, -0.95)) }
+    if i == 3 { return w.then(shift(GROVE_FLUME1 + 2.6, 0.0, 1.75)).then(turn_y(PI)) }
+    if i < 7 { return grove_pack_at((i - 4).to_u64()).then(shift(0.0, 0.0, -0.85)) }
+    if i == 7 { let p = grove_on(-7.4, -1.7); return grove_face(p, p.go(RIGHT, 0.6).go(TOWARD, -1.0)) }
+    if i == 8 { let c = grove_young(); let p = seen_from(c, 2.9, 0.0, 1.0); let g = v3(p.x, grove_h(p.x, p.z), p.z); return grove_face(g, c) }
+    if i == 9 { return grove_press_at() }
+    if i == 10 { return vspot(2.2, 0.0, 0.5, 1.8) }
+    if i == 11 { return spot(7.6, 0.0, 9.0, PI * 0.5 + 0.3) }
+    grove_stall().then(shift(0.2, 0.12, -0.25))
+}
+
+fn grove_pole_tip(i: u32) -> V3 { if i == 7 { v3(0.0, 8.0, 1.2) } else { v3(0.0, 3.2, 1.5) } }
+
+fn grove_move(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    let _ = k.put(grove_part_at(id))
+    let f0 = 3 + i
+    if id < 4 { k.grove_sorter(stage.folk[f0], t, if id == 3 { 0.85 } else { GROVE_BELTY }, if id == 3 { 0.62 } else { 0.6 }, nth([GROVE_MANGO, GROVE_GOLD, GROVE_TANGER], i)) }
+    else if id < 7 { k.grove_sorter(stage.folk[f0], t, 1.15, 0.6, nth([GROVE_MANGO, GROVE_TANGER, GROVE_GOLD], i)) }
+    else if id < 9 { k.grove_poler(stage.folk[f0], t, grove_pole_tip(id)) }
+    else if id == GROVE_P_PRESS { k.grove_presser(stage.folk[f0], t) }
+    else if id == GROVE_P_TOSS { k.grove_toss(stage, f0, t, 3.0) }
+    else if id == GROVE_P_PULL { k.grove_puller(stage.folk[f0 + 1], t) }
+    else { k.grove_slicer(stage.folk[f0 + 1], t, 0.96) }
+}
+
+fn Stage.grove_walk(mut s: Stage, who: u32, d: Doing, legs: [Leg]) {
+    s.tour(who, 0.0, d, legs)
+    s.follow_ground({ x, z => grove_floor(v3(x, 0.0, z)) })
+}
+
+fn grove_go(p: V3) -> Leg { go_to(p.x, p.z) }
+fn grove_stop(p: V3, turn: f32, d: Doing) -> Leg { stop_for(p.x, p.z, turn, d, 12, 2, 1) }
+
+fn grove_folk() -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(300)
+    let _ = s.dress(grove_hand(3))
+    let _ = s.dress(grove_dress(6))
+    let _ = s.dress(grove_hand(8))
+    for i in 0..4 { let _ = s.dress(if i % 2 == 0 { grove_packer(10 + i.to_u32()) } else { grove_dress(11 + i.to_u32()) }) }
+    for i in 0..3 { let _ = s.dress(grove_packer(15 + i.to_u32())) }
+    let _ = s.dress(grove_hand(21))
+    let _ = s.dress(grove_hand(24))
+    let _ = s.dress(grove_hand(26))
+    let _ = s.dress(grove_hand(27))
+    let _ = s.dress(grove_dress(29))
+    let _ = s.dress(grove_hand(30))
+    let _ = s.dress(grove_packer(32))
+
+    s.grove_traffic()
+    for i in 0..13 {
+        let id = i.to_u32()
+        let at = grove_part_at(id)
+        if id == GROVE_P_POLE { s.part(id, at.o, 12, 3, 80.0) }
+        else if id == GROVE_P_TOSS { s.part(id, at.point(v3(0.0, 0.0, 1.5)), 16, 2, 110.0) }
+        else { s.part(id, at.o, 12, 2, 120.0) }
+    }
+
+    let lp = grove_ladder(0.5)
+    let c1 = grove_young()
+    s.here(grove_hand(40), lp.go(TOWARD, 0.12), toward(lp, c1), Doing { act: .Pick, far: 1.9, dye: GROVE_MANGO })
+    let g1 = seen_from(c1, -0.6, 0.0, 2.0)
+    let g1p = v3(g1.x, grove_h(g1.x, g1.z), g1.z)
+    s.here(grove_dress(44), g1p, TO_US + 0.6, Doing { act: .Plant, dye: GROVE_MANGO })
+
+    let h = grove_hall().then(shift(0.0, GROVE_DECKY, 0.0))
+    s.here_in(grove_hand(47), h, -4.2, 1.25, 0.0, Doing { act: .Knead, far: 0.85 })
+    s.here_in(grove_dress(50), h.then(shift(0.0, GROVE_LOFT - GROVE_DECKY, 0.0)), 1.2, -1.2, 0.2, doing(.Wave))
+    s.grove_walk(s.dress(grove_hand(52)), holding(.Stroll, .Crate, GROVE_MANGO), [grove_stop(grove_in_hall(2.6, 0.0, 1.8), h.turn() + 0.5, holding(.Stand, .Crate, GROVE_MANGO)), grove_go(grove_in_hall(0.4, 0.0, 2.6)), grove_stop(grove_in_hall(-2.6, 0.0, 2.2), h.turn() - 0.8, holding(.Stand, .Crate, GROVE_MANGO)), grove_go(grove_in_hall(0.4, 0.0, 2.6))])
+
+    let tw = grove_tower()
+    s.here_in(grove_hand(54), tw, 2.2, 1.5, PI, Doing { act: .Knead, far: 0.95 })
+    s.here_in(grove_hand(55), tw.then(shift(0.0, GROVE_TOWERY + 0.06, 0.0)), 0.9, 1.25, 0.2, doing(.Wave))
+
+    let w = grove_works()
+    s.grove_walk(s.dress(grove_hand(57)), holding(.Stroll, .Crate, GROVE_MANGO), [grove_stop(grove_in_works(-6.6, 0.0, 1.6), w.turn() + 2.6, holding(.Stand, .Crate, GROVE_MANGO)), grove_go(grove_in_works(-3.0, 0.0, 2.3)), grove_stop(grove_in_works(1.0, 0.0, 2.2), w.turn() + 0.4, holding(.Stand, .Crate, GROVE_MANGO)), grove_go(grove_in_works(-3.0, 0.0, 2.3))])
+
+    s.here_in(grove_dress(60), grove_rack_at(0), 0.2, -1.05, 0.0, Doing { act: .Knead, far: 1.05 })
+
+    let st = grove_stall()
+    s.here_in(grove_dress(63), st.then(shift(0.0, 0.12, 0.0)), -0.9, -0.3, 0.0, holding(.Sell, .Fruit, GROVE_MANGO))
+    s.here_in(grove_hand(64), st, -0.7, 1.5, PI + 0.5, doing(.Chat))
+    s.here(grove_child(66), vat(-8.6, 0.0, 6.4), TO_US + 0.3, Doing { act: .Juggle, dye: GROVE_MANGO })
+
+    s.tour(s.dress(grove_child(68)), 0.0, doing(.Dash), [vgo(-2.6, 9.9), vgo(0.0, 9.7), vgo(2.2, 9.8), vgo(0.6, 10.6), vgo(-1.8, 10.7)])
+    s.chase(s.dress(grove_child(69)), 10, doing(.Dash))
+    s.chase(0, 12, Doing { act: .Dog, dye: GROVE_OCHRE })
+
+    s.animal(.Hen, GROVE_WHITE, vat(3.6, 0.0, 9.3), 0.4)
+    s.animal(.Hen, GROVE_RUST, vat(4.6, 0.0, 8.9), 2.0)
+    s.animal(.Hen, GROVE_OCHRE, vat(-4.0, 0.0, 9.6), 1.0)
+    s.butterfly(v3(10.0, 1.6, 10.0), 1.6, GROVE_CREAM)
+    s.butterfly(vat(-5.0, 1.8, 11.0), 1.4, GROVE_BANANA)
+    s
+}

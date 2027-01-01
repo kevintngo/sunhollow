@@ -1,0 +1,264 @@
+namespace city
+
+const VINEYARD_PICKERS: u64 = 4
+
+fn vineyard_picker(i: u64) -> (u64, f32) {
+    let list: [(u64, f32); 4] = [(0, -1.6), (2, -6.0), (2, 6.6), (2, 8.6)]
+    list[i]
+}
+
+fn vineyard_picker_at(i: u64) -> Xf {
+    let (tier, r) = vineyard_picker(i)
+    let p = vineyard_along(tier, r, vineyard_back_row(tier, r) - 1.15)
+    let o = vineyard_out(tier, r)
+    let face = std.f32.atan2(-o.x, -o.z)
+    spot(p.x, p.y, p.z, face + (if i % 2 == 0 { 0.7 } else { -0.7 }))
+}
+
+fn vineyard_walk(i: u64) -> (u64, f32, f32) {
+    let list: [(u64, f32, f32); 3] = [(2, -4.4, -1.2), (0, 1.2, 3.8), (2, -12.4, -9.6)]
+    list[i]
+}
+
+fn vineyard_lane(i: u64, r: f32) -> bool {
+    for j in 0..VINEYARD_PICKERS { let (t, q) = vineyard_picker(j); if t == i && abs(r - q) < 1.0 { return true } }
+    for j in 0..3 { let (t, a, b) = vineyard_walk(j); if t == i && r > a - 0.6 && r < b + 0.6 { return true } }
+    false
+}
+
+fn vineyard_trees() -> Vec<(f32, f32, f32, u64)> {
+    [(-14.0, 0.2, 1.05, 0), (-5.6, 6.6, 1.0, 0), (12.6, 1.6, 1.05, 0),
+     (-1.6, -13.6, 8.0, 1), (-0.3, -14.8, 9.5, 1), (1.1, -14.0, 7.0, 1), (-2.6, -12.4, 6.0, 1),
+     (-12.4, -3.0, 6.0, 1), (-11.3, -4.2, 7.2, 1), (-8.0, -7.6, 0.0, 2)]
+}
+
+fn vineyard_free(p: V3) -> bool {
+    let v = in_view(p.x, p.z)
+    if vineyard_under_house(p, 0.7) { return false }
+    if vineyard_off_rail(v.x, v.y) < 1.0 { return false }
+    if abs(p.y - VINEYARD_YARD) < 0.01 && v.x > -6.0 && v.x < 11.5 { return false }
+    if abs(p.y - VINEYARD_LAWN_Y) < 0.01 && v.x > -4.6 && v.x < 3.6 { return false }
+    let q = vineyard_local(v.x, v.y)
+    if q.x > -8.4 && q.x < -5.0 && q.y > -5.3 && q.y < -2.0 { return false }
+    if q.x > -8.0 && q.x < -6.0 && q.y >= -2.0 && q.y < 1.5 { return false }
+    if q.x > 4.0 && q.x < 8.6 && q.y > -2.6 && q.y < 2.5 { return false }
+    if p.y == 0.0 { return false }
+    if vineyard_on_stair(v.x, v.y, 0.8) { return false }
+    for tr in vineyard_trees() { if v2(tr.0 - v.x, tr.1 - v.y).len() < (if tr.3 == 1 { 0.8 } else { 0.9 }) { return false } }
+    true
+}
+
+const VINEYARD_STAIRS: u64 = 2
+
+fn vineyard_stair(i: u64) -> (u64, f32) {
+    let list: [(u64, f32); 2] = [(2, 4.3), (3, 3.6)]
+    list[i]
+}
+
+fn vineyard_stair_at(i: u64) -> Xf {
+    let (tier, r) = vineyard_stair(i)
+    let p = vineyard_along(tier, r, 0.0)
+    let o = vineyard_out(tier, r)
+    spot(p.x, vineyard_foot(tier), p.z, std.f32.atan2(o.x, o.z))
+}
+
+fn vineyard_on_stair(r: f32, t: f32, pad: f32) -> bool {
+    for i in 0..VINEYARD_STAIRS {
+        let (tier, sr) = vineyard_stair(i)
+        if abs(r - sr) > 3.0 { continue }
+        let e = vineyard_edge(tier, sr)
+        if abs(r - sr) < pad && t > e - 3.2 && t < e + 1.9 { return true }
+    }
+    false
+}
+
+fn Kit.vineyard_stairs(mut k: Kit) {
+    for i in 0..VINEYARD_STAIRS {
+        let b = k.put(vineyard_stair_at(i))
+        k.use(VINEYARD_TRIM, VINEYARD_STONE3)
+        for s in 0..6 { k.box(-0.55, -0.1, -0.2, 0.55, 1.25 * f(6 - s) / 6.0 + 0.01, 0.26 * f(s + 1)) }
+        k.use(VINEYARD_DRYSTONE, 0)
+        for m in [1.0f32, -1.0] { k.box(m * 0.65 - 0.1, -0.1, -0.2, m * 0.65 + 0.1, 0.6, 1.2) }
+        k.at = b
+    }
+}
+
+fn Kit.vineyard_grounds(mut k: Kit) {
+    k.vineyard_stairs()
+    let n: u32 = 5
+    for tr in vineyard_trees() {
+        n += 7
+        let p = vineyard_on(tr.0, tr.1)
+        if tr.3 == 0 { k.vineyard_olive(p, tr.2, n) } else if tr.3 == 1 { k.vineyard_cypress(p, tr.2, tr.2 * 0.105) } else { k.vineyard_windpump(p, 8.5) }
+    }
+    for i in 0..VINEYARD_PICKERS {
+        let (tier, r) = vineyard_picker(i)
+        let q = r + (if i % 2 == 0 { -0.8 } else { 0.8 })
+        k.vineyard_tub(vineyard_along(tier, q, vineyard_back_row(tier, q) - 1.2), 0.26, VINEYARD_CREAM)
+    }
+    let foot = vat(-8.7, 0.0, 6.5)
+    k.vineyard_stack(foot.x, 0.0, foot.z, 0.6, 3)
+    k.vineyard_stack(foot.x + 0.5, 0.0, foot.z + 0.8, 0.8, 2)
+    k.vineyard_crate(foot.x + 1.1, 0.0, foot.z - 0.1, 0.4, VINEYARD_CRIMSON, true)
+
+    let spots: [(u64, f32, f32); 4] = [(1, -7.2, 0.7), (1, -6.8, 0.6), (0, -8.3, 0.9), (0, -8.0, 1.5)]
+    for s in spots { k.vineyard_hod(vineyard_along(s.0, s.1, s.2), 1.1) }
+
+    let d = dice(91)
+    for i in 0..1400 {
+        let r = d.span(-16.5, 16.5)
+        let t = d.span(-16.5, 16.5)
+        if vineyard_room(r, t) < 0.3 { continue }
+        let p = vineyard_on(r, t)
+        if !vineyard_free(p) { continue }
+        k.vineyard_grass(p, d.span(0.2, 0.4))
+        if d.roll() < 0.18 { k.bloom(p.add(v3(0.0, 0.25, 0.0)), v3(0.3, 1.0, 0.3).norm(), d.span(0.14, 0.22), d.any([VINEYARD_CREAM, VINEYARD_ROSE, VINEYARD_CREAM, VINEYARD_CREAM]), VINEYARD_OCHRE, 5) }
+    }
+    for i in 0..VINEYARD_TIERS {
+        let r = -15.0 + d.span(0.0, 2.0)
+        while r < 16.0 {
+            let p = vineyard_along(i, r, 0.0)
+            let v = in_view(p.x, p.z)
+            if vineyard_room(v.x, v.y) > 0.6 && !vineyard_under_house(p, 0.5) && vineyard_off_rail(v.x, v.y) > 1.0 && !vineyard_on_stair(v.x, v.y, 1.2) {
+                let o = vineyard_out(i, r)
+                let colors = vineyard_leaves(if d.roll() < 0.7 { vineyard_kind(i * 4, p) } else { 2 })
+                for j in 0..6 {
+                    let q = p.go(v3(o.z, 0.0, -o.x), f(j) * 0.2 - 0.5).go(o, 0.14)
+                    let b = k.put(spot(q.x, q.y + 0.1, q.z, std.f32.atan2(o.x, o.z)))
+                    k.trailer(d.span(0.4, 1.1) * (1.0 - 0.12 * abs(f(j) - 2.5)), [colors[0], colors[1], colors[3]], 0, 0.0)
+                    k.at = b
+                }
+            }
+            r += d.span(2.2, 4.5)
+        }
+    }
+    k.vineyard_foot_lane()
+    k.vineyard_roots()
+}
+
+fn Kit.vineyard_grass(mut k: Kit, p: V3, tall: f32) {
+    for b in 0..4 {
+        let h = tall * k.dice.span(0.5, 1.2)
+        let s = f(b) - 1.5
+        let o = p.go(RIGHT, s * 0.04)
+        let lean = s * 0.22 * h + k.dice.sway(0.1) * h
+        k.mark([o, o.go(RIGHT, lean * 0.35).add(v3(0.0, h * 0.6, 0.0)), o.go(RIGHT, lean).add(v3(0.0, h, 0.0))], k.dice.span(1.6, 2.6), hard(if b % 2 == 0 { P_OLIVE } else { P_OCHRE }))
+    }
+}
+
+fn Kit.vineyard_roots(mut k: Kit) {
+    let d = dice(55)
+    for q in 0..2 {
+        let m = near_side(q)
+        let b = k.put(m.then(shift(0.0, 0.0, 0.24)))
+        let x: f32 = -11.5
+        while x < 11.5 {
+            let w = m.point(v3(x, 0.0, -0.3))
+            let h = vineyard_height(w.x, w.z)
+            if h > 0.5 {
+                let len = min(h + 0.6, d.span(1.2, 2.6))
+                let p = v3(x, h - 0.15, 0.0)
+                let line: Vec<V3> = [p]
+                for j in 0..6 { p = p.add(v3(d.sway(0.18), -len / 6.0, 0.0)); line.push(p) }
+                k.use(BARK, VINEYARD_HONEY)
+                k.tube(line, [0.07, 0.06, 0.05, 0.04, 0.03, 0.02, 0.01], 5)
+                for j in 1..5 {
+                    let s: f32 = if j % 2 == 0 { 1.0 } else { -1.0 }
+                    let a = line[j]
+                    k.tube([a, a.add(v3(s * 0.25, -0.2, 0.0)), a.add(v3(s * d.span(0.35, 0.6), -d.span(0.4, 0.7), 0.0))], [0.03, 0.02, 0.008], 4)
+                }
+                for j in 0..(2.0 + h * 1.5).to_u64() {
+                    let y = d.span(0.2, max(h - 0.4, 0.3))
+                    k.use(ROCK, nth([VINEYARD_STONE4, VINEYARD_STONE2, VINEYARD_EARTH3], d.among(3)))
+                    let c = k.put(shift(x + d.sway(0.6), y, -0.02).then(turn_z(0.35)))
+                    k.ball(V3 {}, v3(d.span(0.2, 0.45), d.span(0.07, 0.13), 0.08), 8)
+                    k.at = c
+                }
+            }
+            x += d.span(1.1, 1.8)
+        }
+        k.at = b
+    }
+}
+
+fn Kit.vineyard_windpump(mut k: Kit, p: V3, tall: f32) {
+    let b = k.put(spot(p.x, p.y, p.z, TO_US - 0.35))
+    k.use(VINEYARD_ASHLAR, 0)
+    k.block(0.0, -0.5, 0.0, 2.0, 0.8, 2.0)
+    let cs: [V2; 4] = [v2(1.0, 1.0), v2(-1.0, 1.0), v2(-1.0, -1.0), v2(1.0, -1.0)]
+    k.use(VINEYARD_WOOD, VINEYARD_DARKWOOD)
+    for i in 0..4 {
+        let c = cs[i]
+        let e = cs[(i + 1) % 4]
+        k.beam(v3(c.x * 0.85, 0.2, c.y * 0.85), v3(c.x * 0.2, tall, c.y * 0.2), 0.14, 0.14)
+        for j in 0..5 {
+            let u0 = f(j) / 5.0
+            let u1 = f(j + 1) / 5.0
+            let w0 = mix(0.85, 0.2, u0)
+            let w1 = mix(0.85, 0.2, u1)
+            k.beam(v3(c.x * w0, tall * u0 + 0.2, c.y * w0), v3(e.x * w1, tall * u1, e.y * w1), 0.06, 0.06)
+            k.beam(v3(c.x * w1, tall * u1, c.y * w1), v3(e.x * w1, tall * u1, e.y * w1), 0.07, 0.07)
+        }
+    }
+    k.use(DECK, 0)
+    k.block(0.0, tall - 2.4, 0.0, 1.5, 0.1, 1.5)
+    k.use(VINEYARD_PAINT, VINEYARD_BURGUNDY)
+    k.block(0.0, tall - 0.1, 0.0, 0.5, 0.5, 0.9)
+    k.rod(v3(0.0, tall + 0.15, 0.0), v3(0.0, tall + 0.15, -2.2), 0.05, 5)
+    k.use(VINEYARD_PAINT, VINEYARD_BURGUNDY)
+    let q = k.put(shift(0.0, tall + 0.15, 0.0).then(turn_y(PI * 0.5)))
+    k.prism([v2(1.2, -0.1), v2(2.6, -0.6), v2(2.6, 0.7), v2(1.2, 0.15)], -0.03, 0.03)
+    k.at = q
+    k.moving(VINEYARD_M_ROTOR, shift(0.0, tall + 0.15, 0.6), 2.0, 0.0, VINEYARD_OCHRE, VINEYARD_BURGUNDY, 12, 1, 80.0)
+    k.stands_on(p.y)
+    k.at = b
+}
+
+fn vineyard_lane_at(r: f32) -> V3 {
+    let e = vineyard_edge(0, r)
+    let l = vineyard_limit(r)
+    vat(r, 0.0, mix(e, l, 0.55))
+}
+
+fn Kit.vineyard_foot_lane(mut k: Kit) {
+    let line = [vineyard_lane_at(mix(-9.5, 2.6, f(i) / 40.0)) for i in 0..41]
+    let plan_ = [kept_in(v2(p.x, p.z), 0.5) for p in line]
+    k.use(DIRT, VINEYARD_STRAW)
+    let (l, r) = edges_of(plan_, 0.6, 0.15, 4)
+    let _ = k.fresh()
+    for i in 0..40 {
+        let a = kept_in(l[i], 0.05)
+        let b = kept_in(r[i], 0.05)
+        let c = kept_in(r[i + 1], 0.05)
+        let d = kept_in(l[i + 1], 0.05)
+        k.vineyard_quad(v3(a.x, 0.02, a.y), v3(b.x, 0.02, b.y), v3(c.x, 0.02, c.y), v3(d.x, 0.02, d.y), UPWARD, a, b, c, d)
+    }
+    let d = dice(12)
+    let x: f32 = -6.6
+    while x < 2.0 {
+        let e = vineyard_edge(0, x)
+        let gap = vineyard_limit(x) - e
+        if gap > 3.0 {
+            let p = vat(x, 0.0, e + 0.6)
+            k.vineyard_clump(p.add(v3(0.0, 0.25, 0.0)), v3(0.38, 0.28, 0.38), 0.16, VINEYARD_GREENLEAF, [VINEYARD_SAGE, VINEYARD_SAGE2, VINEYARD_MOSS], 0.8)
+            k.use(PETAL, 0)
+            for j in 0..14 {
+                let o = heading(d.roll() * TAU)
+                let q = p.go(o, d.span(0.05, 0.32)).add(v3(0.0, d.span(0.45, 0.7), 0.0))
+                k.dye = d.any([VINEYARD_DAMSON, VINEYARD_MULBERRY, VINEYARD_DAMSON])
+                let dir = o.mul(0.4).add(UPWARD).norm()
+                k.leaf(q, dir, square(TOWARD.add(UPWARD), dir), 0.2, 0.08)
+            }
+        }
+        x += 0.85
+    }
+    for i in 0..500 {
+        let r = d.span(-11.0, 3.0)
+        let t = d.span(4.0, 17.0)
+        if vineyard_room(r, t) < 0.2 || vineyard_level(r, t) > 0.0 { continue }
+        let p = vat(r, 0.0, t)
+        if off_path(plan_, p.x, p.z) < 0.75 { continue }
+        k.vineyard_grass(p, d.span(0.2, 0.4))
+        if d.roll() < 0.3 { k.bloom(p.add(v3(0.0, 0.25, 0.0)), v3(0.3, 1.0, 0.3).norm(), d.span(0.15, 0.24), d.any([VINEYARD_CREAM, VINEYARD_ROSE, VINEYARD_CREAM]), VINEYARD_OCHRE, 5) }
+    }
+}

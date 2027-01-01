@@ -1,0 +1,265 @@
+namespace city
+
+const CALDERA_P_RIDER: u32 = 0
+const CALDERA_P_DANCE: u32 = 1
+const CALDERA_P_DIVE: u32 = 4
+const CALDERA_P_LAP: u32 = 5
+const CALDERA_P_FLOAT: u32 = 7
+const CALDERA_P_LEAD: u32 = 8
+const CALDERA_P_BOUZOUKI: u32 = 9
+const CALDERA_P_KITE: u32 = 10
+const CALDERA_P_BOULES: u32 = 11
+const CALDERA_P_SUN: u32 = 12
+const CALDERA_P_BALL: u32 = 13
+const CALDERA_P_CART: u32 = 15
+const CALDERA_P_SEA: u32 = 16
+
+fn caldera_turn(a: f32) -> f32 { 0.785398 + a }
+
+fn caldera_sirtaki(t: f32, reach_: f32, high: f32) -> Pose {
+    let a = sin(t * TAU)
+    let c = cos(t * TAU)
+    let kick = max(sin(t * TAU), 0.0)
+    let kick2 = max(-sin(t * TAU), 0.0)
+    Pose {
+        hips: v3(0.06 * c, -0.05 + 0.04 * cos(t * TAU * 2.0), 0.0), hip_turn: v3(0.1 * a, 0.0, 0.05 * c), chest: v3(0.0, -0.06, -0.06 * c), head: v3(0.25, -0.08, 0.05 * c),
+        foot_l: v3(mix(0.16, -0.02, kick), 0.085 + 0.28 * kick, 0.30 * kick), foot_r: v3(mix(-0.16, 0.0, kick2), 0.085 + 0.22 * kick2, 0.22 * kick2),
+        tip: v2(-0.4 * kick, -0.4 * kick2), knees: v3(0.1, 0.3, 1.0), beat: t * TAU, wind: v3(0.08, 0.02, 0.0),
+        left: reach(v3(reach_, high, 0.12), v3(0.3, -1.0, -0.2), V3 {}, V3 {}, 1),
+        right: reach(v3(-reach_, high, 0.12), v3(0.3, -1.0, -0.2), V3 {}, V3 {}, 1),
+    }
+}
+
+const CALDERA_RING: f32 = 1.25
+const CALDERA_DANCERS: u64 = 6
+
+fn Kit.caldera_dancer(mut k: Kit, who: Who, t: f32, inward: f32) {
+    let big = who.body.tall / 1.75
+    let gap = CALDERA_RING * sin(PI / f(CALDERA_DANCERS))
+    let p = caldera_sirtaki(t, min(gap / big, 0.62), 1.42 / big)
+    let _ = k.person(who, p, turn_y(inward))
+}
+
+fn Kit.caldera_diver(mut k: Kit, who: Who, t: f32) {
+    let drop = CALDERA_DIVE_HIGH - CALDERA_POOLY
+    let far = CALDERA_DIVE_FAR
+    if t < 0.18 {
+        let c = step(0.0, 0.16, t)
+        let p = Pose { hips: v3(0.0, -0.25 * c, -0.05), chest: v3(0.0, 0.6 * c, 0.0), head: v3(0.0, -0.3 * c, 0.0), knees: v3(0.1, 0.2, 1.0),
+            left: arm_to(0.2, mix(0.9, 1.0, c), mix(0.1, -0.35, c), 2), right: arm_to(-0.2, mix(0.9, 1.0, c), mix(0.1, -0.35, c), 2) }
+        let _ = k.person(who, p, Xf {})
+    } else if t < 0.5 {
+        let u = (t - 0.18) / 0.32
+        let z = far * u
+        let y = 0.9 + 3.6 * u - (3.6 + drop + 0.6) * u * u
+        let pitch = mix(0.3, 2.6, u)
+        let p = Pose { foot_l: v3(0.06, 0.1, 0.0), foot_r: v3(-0.06, 0.1, 0.0), tip: v2(-1.0, -1.0), head: v3(0.0, -0.2, 0.0),
+            left: arm_to(0.08, 2.0, 0.05, 2), right: arm_to(-0.08, 2.0, 0.05, 2) }
+        let _ = k.person(who, p, shift(0.0, y, z).then(turn_x(pitch)).then(shift(0.0, -0.9, 0.0)))
+    } else if t > 0.64 {
+        let u = step(0.64, 0.74, t) * step(1.0, 0.93, t)
+        let p = Pose { left: arm_to(0.45, 1.25, 0.2, 2), ..waving(fract(t * 3.0), 1.0) }
+        let _ = k.person(who, p, spot(0.0, -drop - 1.9 + 0.7 * u, far + 0.2, -CALDERA_DIVE_TURN))
+        let b = k.put(shift(0.0, -drop, far + 0.2))
+        k.caldera_rings(fract(t * 3.0), 0.3, 0.3)
+        k.at = b
+    }
+    k.caldera_splash(v3(0.0, -drop, far), 0.9, (t - 0.46) / 0.26)
+}
+
+fn Kit.caldera_rings(mut k: Kit, t: f32, rx: f32, rz: f32) {
+    for i in 0..3 {
+        let u = (f(i) + t) / 3.0
+        for s in 0..3 {
+            let a0 = f(s) * 2.1 + f(i)
+            k.faint_mark([v3(cos(a0 + f(j) * 0.22) * (rx + 0.6 * u), 0.03, sin(a0 + f(j) * 0.22) * (rz + 0.6 * u)) for j in 0..8], 3.2 * (1.0 - 0.5 * u), 1, 0.9 * (1.0 - 0.8 * u))
+        }
+    }
+}
+
+fn Kit.caldera_floater(mut k: Kit, who: Who, t: f32) {
+    let w = sin(t * TAU)
+    let b = k.put(shift(0.0, 0.04 * w, 0.0).then(turn_y(0.25 * w)))
+    for j in 0..8 {
+        k.use(CALDERA_PAINT, if j % 2 == 0 { CALDERA_BLOOM2 } else { CALDERA_WHITE })
+        k.tube([v3(cos((f(j) + f(e) / 4.0) / 8.0 * TAU) * 0.55, 0.1, sin((f(j) + f(e) / 4.0) / 8.0 * TAU) * 0.55) for e in 0..5], [0.2], 10)
+    }
+    let p = Pose { hips: v3(0.0, -0.72, -0.12), hip_turn: v3(0.0, -0.75, 0.0), chest: v3(0.0, 0.15, 0.0), head: v3(0.2 * w, 0.35, 0.0),
+        foot_l: v3(0.16, 0.22 + 0.08 * w, 0.78), foot_r: v3(-0.16, 0.22 - 0.08 * w, 0.78), knees: v3(0.1, 1.0, 0.3),
+        left: arm_to(0.55, 0.36, -0.05, 0), right: arm_to(-0.55, 0.36, -0.05, 0) }
+    let _ = k.person(who, p, Xf {})
+    k.at = b
+    k.caldera_rings(t, 0.85, 0.85)
+}
+
+fn Kit.caldera_submerge(mut k: Kit, from: u64, dots: u64, y: f32) {
+    let n = from
+    for i in from..k.tris.len() {
+        let q = k.tris[i]
+        if q.a.y < y && q.b.y < y && q.c.y < y { continue }
+        k.tris[n] = Tri { a: v3(q.a.x, max(q.a.y, y), q.a.z), b: v3(q.b.x, max(q.b.y, y), q.b.z), c: v3(q.c.x, max(q.c.y, y), q.c.z), ..q }
+        n += 1
+    }
+    k.tris.truncate(n)
+    for i in dots..k.dots.len() { if k.dots[i].y < y { k.dots[i] = v3(k.dots[i].x, y, k.dots[i].z) } }
+}
+
+fn Kit.caldera_crawl(mut k: Kit, who: Who, t: f32, cap: u32) {
+    let big = who.body.tall / 1.75
+    let w = sin(t * TAU)
+    let kick = sin(t * TAU * 3.0)
+    let arms: [Arm2; 2] = [Arm2 {}; 2]
+    for i in 0..2 {
+        let s: f32 = if i == 0 { 1.0 } else { -1.0 }
+        let a = (t + 0.5 * f(i)) * TAU
+        let to = v3(s * (0.24 + 0.12 * max(-sin(a), 0.0)), 1.38 + 0.55 * cos(a), if sin(a) < 0.0 { 0.55 * sin(a) } else { 0.4 * sin(a) })
+        arms[i] = reach(to, v3(0.8, 0.0, -0.6), V3 {}, V3 {}, 2)
+    }
+    let p = Pose { foot_l: v3(0.1, 0.1, 0.16 * kick), foot_r: v3(-0.1, 0.1, -0.16 * kick), tip: v2(-1.0, -1.0), head: v3(0.5 * w, -0.35, 0.0), chest: v3(0.25 * w, 0.0, 0.0), left: arms[0], right: arms[1], beat: t * TAU }
+    let from = k.tris.len()
+    let dots = k.dots.len()
+    let place = shift(0.0, 0.0, -0.95 * big).then(turn_x(PI * 0.5 - 0.08))
+    let q = k.person(who, p, place)
+    k.use(CALDERA_PAINT, cap)
+    let h = place.point(q.head.point(v3(0.0, 0.05, -0.03)).mul(big))
+    k.orb(h, 0.125 * big)
+    k.caldera_submerge(from, dots, k.at.o.y - 0.05)
+    for i in 0..6 {
+        let u = fract(t * 2.0 + f(i) / 6.0)
+        let x = sway(hash(i.to_u32() + 5)) * 0.25
+        let y = 0.3 * sin(u * PI)
+        k.mark([v3(x, y, -0.9 - 0.2 * u), v3(x, y + 0.1, -0.95 - 0.2 * u)], 5.0, 1)
+    }
+    k.use(CALDERA_SPRAY, 0)
+    k.ball(v3(0.0, 0.03, -0.95), v3(0.22, 0.08 + 0.04 * kick, 0.25), 8)
+    k.ball(v3(0.3 * (if w > 0.0 { 1.0 } else { -1.0 }), 0.03, 0.9), v3(0.12, 0.06 + 0.06 * abs(w), 0.14), 8)
+    for m in [1.0f32, -1.0] {
+        for i in 0..3 {
+            let u = (f(i) + t) / 3.0
+            let z = 0.8 - u * 2.4
+            let x = m * (0.3 + 0.35 * u)
+            k.faint_mark([v3(x, 0.03, z), v3(x + m * 0.08, 0.03, z - 0.5)], 4.5, 1, 0.95 * (1.0 - u))
+        }
+    }
+}
+
+fn Kit.caldera_sunbathe(mut k: Kit, who: Who, t: f32, lively: bool) {
+    let w = sin(t * TAU)
+    let base_ = seated(t, 0.3)
+    let o = base_.hips.y
+    let right = if lively { arm_to(-0.3 - 0.06 * sin(t * TAU * 2.0), 1.7 + o, 0.15, 2) } else { arm_to(-0.22, 1.62 + o, -0.08, 0) }
+    let p = Pose { foot_l: v3(0.12, 0.36, 0.85), foot_r: v3(-0.12, 0.36, 0.7), knees: v3(0.1, 1.0, 0.2), head: v3(0.35 * w, 0.1, 0.0),
+        left: arm_to(0.24, 1.62 + o, -0.08, 0), right, ..base_ }
+    let _ = k.person(who, p, shift(0.0, 0.42, -0.15).then(turn_x(-0.6)).then(shift(0.0, -0.4, 0.0)))
+}
+
+fn Kit.caldera_boules(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let swing = if t < 0.3 { -step(0.0, 0.3, t) } else if t < 0.42 { mix(-1.0, 1.0, step(0.3, 0.42, t)) } else { 1.0 - step(0.6, 0.95, t) }
+    let hand = v3(-0.22, 0.75 + 0.35 * max(swing, 0.0) + 0.1 * max(-swing, 0.0), 0.1 + 0.5 * swing)
+    let p = Pose { hips: v3(0.0, -0.14, -0.05), chest: v3(0.0, 0.45, 0.0), head: v3(0.0, -0.35, 0.0), foot_l: v3(0.14, 0.085, 0.25), foot_r: v3(-0.14, 0.085, -0.2), knees: v3(0.1, 0.2, 1.0),
+        left: arm_to(0.25, 0.85, 0.35, 0), right: arm_to(hand.x, hand.y, hand.z, 1), beat: t * TAU }
+    let q = k.person(who, p, Xf {})
+    let held = grip_at(q, 1).mul(big)
+    k.use(CALDERA_PAINT, CALDERA_GOLD)
+    if t < 0.4 { k.orb(held, 0.12) }
+    else if t > 0.9 { k.orb(held, 0.12 * step(0.9, 1.0, t) + 0.01) }
+    if t >= 0.4 {
+        let u = sat((t - 0.4) / 0.25)
+        let roll = step(0.65, 0.8, t)
+        let a = v3(-0.22, 1.0, 0.55).mul(big)
+        let e = v3(0.2, 0.12, 2.5)
+        let at_ = a.lerp(e, u).add(v3(0.0, 3.2 * u * (1.0 - u), 0.5 * roll))
+        let r = 0.12 * step(1.0, 0.9, t)
+        if r > 0.02 { k.orb(at_, r) }
+    }
+}
+
+fn Kit.caldera_bats(mut k: Kit, one: Who, two: Who, gap: f32, t: f32) {
+    let half = gap * 0.5
+    for i in 0..2 {
+        let s: f32 = if i == 0 { -1.0 } else { 1.0 }
+        let who = if i == 0 { one } else { two }
+        let big = who.body.tall / 1.75
+        let ph = fract(t + 0.5 * f(i))
+        let hit = max(step(0.85, 1.0, ph), step(0.2, 0.0, ph))
+        let hand = v3(-0.45, 1.05 + 0.2 * hit, mix(-0.1, 0.45, hit))
+        let p = Pose { hips: v3(0.0, -0.08, 0.0), chest: v3(mix(-0.4, 0.3, hit), 0.12, 0.0), head: v3(0.0, -0.1, 0.0), foot_l: v3(0.2, 0.085, 0.15), foot_r: v3(-0.2, 0.085, -0.15),
+            left: arm_to(0.35, 1.1, 0.3, 0), right: arm_to(hand.x, hand.y, hand.z, 1), beat: t * TAU }
+        let place = spot(s * half, 0.0, 0.0, -s * PI * 0.5)
+        let q = k.person(who, p, place)
+        let g = place.point(grip_at(q, 1).mul(big))
+        let c = g.add(v3(-s * 0.05, 0.28, s * 0.12))
+        k.use(TIMBER, CALDERA_WOOD)
+        k.rod(g, c, 0.025, 5)
+        k.use(CALDERA_PAINT, if i == 0 { CALDERA_RED } else { CALDERA_COBALT })
+        k.ball(c, v3(0.025, 0.17, 0.15), 10)
+    }
+    let u = fract(t * 2.0)
+    let way: f32 = if t < 0.5 { 1.0 } else { -1.0 }
+    k.use(CALDERA_PAINT, CALDERA_ORANGE)
+    k.orb(v3(way * mix(-half + 0.5, half - 0.5, u), 1.45 + 3.6 * u * (1.0 - u), way * mix(0.55, -0.55, u)), 0.14)
+}
+
+fn Kit.caldera_bouzouki(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let pose = pose_of(Doing { act: .Lute, high: 0.45, far: 1.0 }, t, who.body)
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    let up = q.hips.o.y - HIPS * who.body.leg()
+    let a = v3(-0.26, 1.03 + up, 0.23)
+    let e = v3(0.445, 1.30 + up, 0.27)
+    let m = k.put(bone(a, e, v3(0.0, 0.10, 1.0), 1.0))
+    k.use(CALDERA_PAINT, CALDERA_RUST)
+    k.ball(v3(0.0, 0.16, -0.03), v3(0.17, 0.2, 0.1), 14)
+    k.use(CALDERA_PAINT, CALDERA_ROPE)
+    k.prism([v2(0.17 * sin(g) * (1.0 - 0.35 * max(-cos(g), 0.0)), 0.17 - 0.21 * cos(g)) for g in [f(i) * TAU / 20.0 for i in 0..20]], 0.0, 0.06)
+    k.use(CALDERA_PAINT, CHARCOAL)
+    k.prism(ring2(0.0, 0.24, 0.045, 12), 0.06, 0.066)
+    k.box(-0.03, 0.34, 0.02, 0.03, 1.0, 0.06)
+    k.use(CALDERA_PAINT, CALDERA_RUST)
+    k.box(-0.045, 1.0, 0.0, 0.045, 1.16, 0.05)
+    k.wire([v3(0.0, 0.06, 0.07), v3(0.0, 1.0, 0.07)], 1.2, 1, 0.9)
+    k.at = m
+    k.at = b
+}
+
+fn caldera_kiter_at() -> V3 { vat(10.6, CALDERA_QUAY, 5.05) }
+fn caldera_kite_at() -> V3 { aloft(14.6, 8.0, 2.0) }
+fn caldera_kite_knot() -> V3 { caldera_kite_at().go(UP, -0.9).go(RIGHT, -0.3) }
+
+fn Kit.caldera_kiter(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let w = sin(t * TAU)
+    let pose = Pose { right: arm_so(-0.230, 1.500 + 0.03 * w, 0.330, v3(0.05, 0.75, 0.35), v3(0.6, 0.0, 0.0), 1), left: arm_to(0.05, 1.2 + 0.03 * w, 0.3, 1), head: v3(0.0, -0.3, 0.0), ..stand(t, 1.0) }
+    let q = k.person(who, pose, Xf {})
+    let hand = k.at.point(grip_at(q, 1).mul(big))
+    let back = k.at
+    k.at = Xf {}
+    k.wire([hand, caldera_kite_tie()], 1.6, 11, 0.8)
+    k.at = back
+}
+
+fn caldera_kite_tie() -> V3 { let a = caldera_kiter_at().add(v3(0.0, 1.05, 0.0)); a.lerp(caldera_kite_knot(), 0.06) }
+
+fn Kit.caldera_kite(mut k: Kit, t: f32) {
+    let w = sin(t * TAU)
+    let c = v3(0.3, 0.9, 0.0).add(v3(0.3 * w, 0.18 * sin(t * TAU * 2.0), 0.0))
+    k.wire([V3 {}, c.add(v3(0.0, -0.1, 0.0))], 1.6, 11, 0.8)
+    let b = k.put(shift(c.x, c.y, 0.0).then(turn_z(0.22 * sin(t * TAU + 1.0) - 0.2)).then(sized(2.4)))
+    let e: [V3; 5] = [v3(0.0, 0.36, 0.0), v3(0.28, 0.05, 0.0), v3(0.0, -0.46, 0.0), v3(-0.28, 0.05, 0.0), v3(0.0, 0.36, 0.0)]
+    for i in 0..4 {
+        k.use(CALDERA_CLOTH, if i % 2 == 0 { CALDERA_BLOOM2 } else { CALDERA_LEMON })
+        k.flat([v3(0.0, 0.05, 0.06), e[i], e[i + 1]])
+    }
+    k.wire([e[0].add(v3(0.0, 0.0, 0.07)), e[2].add(v3(0.0, 0.0, 0.07))], 1.4, 11, 0.8)
+    k.wire([e[1].add(v3(0.0, 0.0, 0.07)), e[3].add(v3(0.0, 0.0, 0.07))], 1.4, 11, 0.8)
+    let tail = [v3(0.1 * sin(f(i) * 0.9 - t * TAU * 2.0) * f(i) / 8.0 + 0.03 * f(i), -0.46 - 0.1 * f(i), 0.0) for i in 0..11]
+    k.wire(tail, 1.8, 11, 0.9)
+    for i in 1..6 {
+        let p = tail[i * 2]
+        k.use(CALDERA_CLOTH, if i % 2 == 0 { CALDERA_BLOOM2 } else { CALDERA_COBALT })
+        for s in [1.0f32, -1.0] { k.flat([p, p.add(v3(0.08 * s, 0.045, 0.0)), p.add(v3(0.08 * s, -0.045, 0.0))]) }
+    }
+    k.at = b
+}

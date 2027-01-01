@@ -1,0 +1,310 @@
+namespace city
+
+pub fn Kit.blade(mut k: Kit, p: V3, d: V3, long: f32, wide: f32, color: u32) {
+    let look = k.look
+    let dye = k.dye
+    k.use(LEAF, color)
+    let e = d.norm()
+    k.leaf(p, e, square(v3(0.0, 1.0, 0.0).go(TOWARD, 0.35), e), long, wide)
+    k.use(look, dye)
+}
+
+pub fn Kit.broad_leaf(mut k: Kit, p: V3, way: V3, long: f32, wide: f32, rise: f32, droop: f32, color: u32) {
+    let o = v3(way.x, 0.0, way.z).norm()
+    let side = v3(-o.z, 0.0, o.x)
+    let lf = Arch { p, o, side, long, wide, rise, droop }
+    k.cloth(4, 7, 1.0, 0, { _, _ => (BIGLEAF, color) }, { u, v => lf.at(u * 2.0 - 1.0, v) })
+    k.faint_mark([lf.at(0.0, f(i) / 6.0).add(v3(0.0, 0.012, 0.0)) for i in 0..7], 1.6, 6, 0.8)
+    if long > 0.6 {
+        for i in 1..5 { for m in [1.0f32, -1.0] {
+            let v = f(i) / 6.0
+            k.faint_mark([lf.at(0.0, v).add(v3(0.0, 0.012, 0.0)), lf.at(m * 0.8, v + 0.12).add(v3(0.0, 0.012, 0.0))], 1.1, 6, 0.55)
+        } }
+    }
+}
+
+@derive(Copy)
+struct Arch { p: V3, o: V3, side: V3, long: f32, wide: f32, rise: f32, droop: f32 }
+
+fn Arch.at(a: Arch, s: f32, v: f32) -> V3 {
+    let w = a.wide * power(sin(PI * min(v * 0.96 + 0.03, 1.0)), 0.7)
+    a.p.go(a.o, a.long * v).add(v3(0.0, a.long * (a.rise * v - a.droop * v * v) + abs(s) * w * 0.25, 0.0)).go(a.side, s * w)
+}
+
+pub fn Kit.cabbage(mut k: Kit, p: V3, r: f32, inner: u32, outer: u32) {
+    let look = k.look
+    let dye = k.dye
+    k.use(FRUIT, inner)
+    k.ball(p.add(v3(0.0, r * 0.6, 0.0)), v3(r * 0.62, r * 0.58, r * 0.62), 10)
+    for i in 0..8 {
+        let o = heading(f(i) * 0.785 + k.dice.sway(0.3))
+        k.blade(p.go(o, r * 0.3).add(v3(0.0, r * 0.25, 0.0)), o.add(v3(0.0, if i % 2 == 0 { 0.9 } else { 0.45 }, 0.0)), r * 1.15, r * 0.95, if i % 3 == 0 { inner } else { outer })
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.tops(mut k: Kit, p: V3, h: f32, color: u32, root: u32) {
+    let look = k.look
+    let dye = k.dye
+    k.use(FRUIT, root)
+    k.ball(p.add(v3(0.0, 0.02, 0.0)), v3(0.06, 0.05, 0.06), 7)
+    for i in 0..8 { k.blade(p, heading(f(i) * 0.785 + k.dice.roll()).mul(0.6).add(UPWARD), h * k.dice.span(0.7, 1.15), h * 0.36, color) }
+    k.use(look, dye)
+}
+
+pub fn Kit.staked(mut k: Kit, p: V3, h: f32, fruit: u32) {
+    let look = k.look
+    let dye = k.dye
+    k.use(TIMBER, BAMBOO)
+    k.rod(p, p.add(v3(0.03, h + 0.15, 0.0)), 0.018, 5)
+    let n = (h * 30.0).to_u64()
+    for i in 0..n {
+        let t = f(i) / f(n)
+        let o = heading(f(i) * 2.4)
+        let q = p.add(v3(0.0, 0.15 + h * 0.85 * t, 0.0)).go(o, 0.05)
+        k.blade(q, o.add(v3(0.0, 0.1, 0.0)), 0.32 * (1.1 - 0.5 * t), 0.17, k.dice.pick([GRASS, SPRING, FERN]))
+        if i % 5 == 1 && t < 0.8 {
+            k.use(FRUIT, if k.dice.roll() < 0.2 { LIME } else { fruit })
+            k.orb(q.go(o, 0.22).add(v3(0.0, -0.06, 0.0)), 0.07)
+        }
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.sunflower(mut k: Kit, p: V3, h: f32, r: f32, face: V3) {
+    let look = k.look
+    let dye = k.dye
+    let top = p.add(v3(k.dice.sway(0.12), h, k.dice.sway(0.12)))
+    k.use(BIGLEAF, GRASS)
+    k.bough([p, p.lerp(top, 0.5).add(v3(0.05, 0.0, 0.0)), top], 0.03, 0.02, 5)
+    for i in 0..5 {
+        let t = 0.25 + 0.14 * f(i)
+        k.blade(p.lerp(top, t), heading(f(i) * 2.4 + h * 9.0).add(v3(0.0, 0.15, 0.0)), 0.36, 0.24, if i % 2 == 0 { GRASS } else { FERN })
+    }
+    let n = face.norm()
+    let s = any_square(n)
+    let u = n.cross(s)
+    k.look = PETAL
+    for i in 0..16 {
+        let a = f(i) / 16.0 * TAU
+        let o = s.mul(cos(a)).go(u, sin(a))
+        k.dye = if i % 2 == 0 { SUNFLOWER } else { MARIGOLD }
+        k.leaf(top.go(o, r * 0.35).go(n, -0.01 * f(i % 2)), o.go(n, 0.15).norm(), n, r * 0.72, r * 0.30)
+    }
+    let back = k.put(along_y(top, top.add(n)))
+    k.use(FRUIT, WALNUT)
+    k.ball(V3 {}, v3(r * 0.48, r * 0.14, r * 0.48), 12)
+    k.at = back
+    k.use(look, dye)
+}
+
+pub fn Kit.spike(mut k: Kit, p: V3, h: f32, r: f32, colors: [u32]) {
+    let look = k.look
+    let dye = k.dye
+    let lean = v3(k.dice.sway(0.1), 0.0, k.dice.sway(0.1))
+    k.mark([p, p.add(v3(0.0, h * 0.5, 0.0)).add(lean.mul(0.5)), p.add(v3(0.0, h, 0.0)).add(lean)], 2.2, 6)
+    let n = (h * 22.0).to_u64()
+    k.look = PETAL
+    for i in 0..n {
+        let t = f(i) / f(n)
+        let o = heading(f(i) * 2.4)
+        let q = p.add(v3(0.0, h * (0.45 + 0.55 * t), 0.0)).add(lean.mul(0.45 + 0.55 * t))
+        k.dye = colors[umin((t * f(colors.len())).to_u64(), colors.len() - 1)]
+        let s = r * (1.0 - 0.65 * t)
+        let d = o.add(v3(0.0, 0.2, 0.0)).norm()
+        k.leaf(q, d, square(UPWARD.add(o), d), s * 1.3, s)
+    }
+    for i in 0..4 { k.blade(p, heading(f(i) * 1.6).add(v3(0.0, 0.8, 0.0)), h * 0.35, h * 0.1, GRASS) }
+    k.use(look, dye)
+}
+
+pub fn Kit.maize(mut k: Kit, p: V3, h: f32) {
+    let look = k.look
+    let dye = k.dye
+    k.wire([p, p.add(v3(0.02, h * 0.5, 0.0)), p.add(v3(0.0, h, 0.02))], 3.5, 6, 1.0)
+    for i in 0..10 {
+        let t = 0.15 + 0.08 * f(i)
+        let o = heading(f(i) * 2.6 + p.x)
+        let q = p.add(v3(0.0, h * t, 0.0))
+        k.blade(q, o.add(v3(0.0, 0.9, 0.0)), 0.46, 0.13, if i % 2 == 0 { SPRING } else { GRASS })
+        k.blade(q.go(o, 0.28).add(v3(0.0, 0.28, 0.0)), o.add(v3(0.0, -0.5, 0.0)), 0.34, 0.11, GRASS)
+    }
+    k.use(FRUIT, SUNFLOWER)
+    k.ball(p.add(v3(0.07, h * 0.55, 0.05)), v3(0.045, 0.12, 0.045), 7)
+    for i in 0..4 { k.mark([p.add(v3(0.0, h, 0.0)), p.add(v3(0.0, h + 0.12, 0.0)).go(heading(f(i) * 1.6), 0.06), p.add(v3(0.0, h + 0.2, 0.0)).go(heading(f(i) * 1.6), 0.14)], 2.2, hard(P_OCHRE)) }
+    k.use(look, dye)
+}
+
+pub fn Kit.grain(mut k: Kit, cx: f32, cz: f32, rx: f32, rz: f32, y: f32, h: f32) {
+    let look = k.look
+    let dye = k.dye
+    let lumps = umax((rx / rz * 1.5).to_u64(), 1)
+    for i in 0..lumps {
+        k.use(CANOPY, if i % 2 == 0 { OCHRE } else { MARIGOLD })
+        k.lump(v3(cx + (f(i) + 0.5 - f(lumps) * 0.5) / f(lumps) * rx * 1.7, y + h * 0.3, cz), v3(rx / f(lumps) * 1.3, h * 0.68, rz * 0.9), 0.2, 5 + i.to_u32(), 14)
+    }
+    let rows = umax((rz * 2.0 / 0.12).to_u64(), 1)
+    let cols = (rx * 2.0 / 0.09).to_u64()
+    for j in 0..rows { for i in 0..cols {
+        let ex = (f(i) + k.dice.roll()) / f(cols) * 2.0 - 1.0
+        let ez = (f(j) + k.dice.roll()) / f(rows) * 2.0 - 1.0
+        let edge = power(abs(ex), 4.0) + power(abs(ez), 4.0) + 0.35 * noise2(ex * 5.0, ez * 3.0, 12)
+        if edge > 1.0 + k.dice.sway(0.3) { continue }
+        let x = cx + ex * rx
+        let z = cz + ez * rz
+        let wave = sin(x * 1.1 + z * 0.7) * 0.5 + noise2(x * 0.8, z * 0.8, 3)
+        let top = y + h * (0.95 + 0.12 * wave + k.dice.sway(0.1)) * (1.0 - 0.25 * step(0.6, 1.1, edge))
+        let lean = 0.12 + 0.08 * wave
+        let base = v3(x, y, z)
+        let tip = v3(x + lean, top, z - lean * 0.4)
+        if k.dice.roll() < 0.55 { k.faint_mark([base, v3(x + lean * 0.3, mix(y, top, 0.6), z), tip], 1.7, if k.dice.roll() < 0.35 { 7 } else { hard(P_OCHRE) }, 0.8) }
+        let d = v3(0.5 + lean * 2.0, 1.0, -0.2).norm()
+        k.use(PETAL, if wave > 0.3 { k.dice.pick([SUNFLOWER, BUTTER, MARIGOLD]) } else { k.dice.pick([MARIGOLD, WHEAT, OCHRE, SUNFLOWER]) })
+        k.leaf(tip.go(d, -0.18), d, square(TOWARD.add(UPWARD), d), 0.30, 0.11)
+        if k.dice.roll() < 0.3 { k.blade(v3(x, y + h * 0.4, z), v3(k.dice.sway(1.0), 0.8, k.dice.sway(1.0)), 0.3, 0.05, if k.dice.roll() < 0.5 { OCHRE } else { OLIVE }) }
+    } }
+    k.use(look, dye)
+}
+
+pub fn Kit.wildflowers(mut k: Kit, x0: f32, z0: f32, x1: f32, z1: f32, y: f32, count: u64, colors: [u32], keep: (f32, f32) -> bool) {
+    let seed = k.dice.seed()
+    for i in 0..count {
+        let x = k.dice.span(x0, x1)
+        let z = k.dice.span(z0, z1)
+        if !keep(x, z) { continue }
+        let which = (sat(noise2(x * 0.35, z * 0.35, seed) * 1.3 + 0.5 + k.dice.sway(0.25)) * f(colors.len()) * 0.999).to_u64()
+        let c = colors[which]
+        let h = k.dice.span(0.10, 0.32)
+        let p = v3(x, y, z)
+        k.mark([p, p.add(v3(0.02, h * 0.5, 0.0)), p.add(v3(0.03, h, 0.01))], 1.6, 6)
+        k.bloom(p.add(v3(0.03, h, 0.01)), v3(k.dice.sway(0.4) + 0.3, 1.0, k.dice.sway(0.4) + 0.3).norm(), k.dice.span(0.13, 0.22), c, if c == SUNFLOWER || c == MARIGOLD { WALNUT } else { SUNFLOWER }, 5)
+    }
+}
+
+pub fn Kit.tufts(mut k: Kit, x0: f32, z0: f32, x1: f32, z1: f32, y: f32, thick: f32, tall: f32, keep: (f32, f32) -> bool) {
+    let n = ((x1 - x0) * (z1 - z0) * thick).to_u64()
+    for i in 0..n {
+        let x = k.dice.span(x0, x1)
+        let z = k.dice.span(z0, z1)
+        if noise2(x * 0.5, z * 0.5, 401) + k.dice.sway(0.4) < -0.05 || !keep(x, z) { continue }
+        k.tuft(v3(x, y, z), tall)
+    }
+}
+
+pub fn Kit.tuft(mut k: Kit, p: V3, tall: f32) {
+    let blades: u64 = 3 + k.dice.among(3)
+    for b in 0..blades {
+        let h = tall * k.dice.span(0.5, 1.2)
+        let s = f(b) - f(blades - 1) * 0.5
+        let o = p.go(RIGHT, s * 0.04)
+        let lean = s * 0.22 * h + k.dice.sway(0.1) * h
+        k.mark([o, o.go(RIGHT, lean * 0.35).add(v3(0.0, h * 0.6, 0.0)), o.go(RIGHT, lean).add(v3(0.0, h, 0.0))], k.dice.span(1.6, 2.6), 5)
+    }
+}
+
+pub fn Kit.bed(mut k: Kit, long: f32, wide: f32, high: f32, kind: u64) {
+    let look = k.look
+    let dye = k.dye
+    let a = long * 0.5
+    let b = wide * 0.5
+    if high > 0.05 {
+        k.use(SIDING, HONEYWOOD)
+        k.box(-a, 0.0, -b, a, high, -b + 0.07)
+        k.box(-a, 0.0, b - 0.07, a, high, b)
+        k.box(-a, 0.0, -b, -a + 0.07, high, b)
+        k.box(a - 0.07, 0.0, -b, a, high, b)
+        k.use(TIMBER, CEDAR)
+        for sx in [-a, a] { for sz in [-b, b] { k.block(sx, 0.0, sz, 0.11, high + 0.05, 0.11) } }
+    }
+    k.use(BEDSOIL, 0)
+    k.sheet(umax((long * 3.0).to_u64(), 2), 4, { u, v => v3(mix(-a + 0.05, a - 0.05, u), high - 0.06 + 0.07 * sin(v * PI) + 0.02 * sin(u * 40.0), mix(b - 0.05, -b + 0.05, v)) })
+    k.sow(-a + 0.15, -b + 0.12, a - 0.15, b - 0.12, high - 0.02, kind)
+    k.use(look, dye)
+}
+
+pub fn Kit.sow(mut k: Kit, x0: f32, z0: f32, x1: f32, z1: f32, y: f32, kind: u64) {
+    let gap: f32 = match kind { 0 => 0.46, 1 => 0.22, 2 => 0.50, 3 => 0.34, 4 => 0.28, 5 => 0.32, _ => 0.75 }
+    let nx = umax(((x1 - x0) / gap).to_u64(), 1)
+    let nz = umax(((z1 - z0) / (gap * 1.1)).to_u64(), 1)
+    let bloom_ = k.dice.any([POPPY, MAGENTA, MARIGOLD, VIOLET, CORAL])
+    for j in 0..nz { for i in 0..nx {
+        let p = v3(mix(x0, x1, (f(i) + 0.5) / f(nx)) + k.dice.sway(0.04), y, mix(z0, z1, (f(j) + 0.5) / f(nz)) + k.dice.sway(0.04))
+        match kind {
+            0 => k.cabbage(p, 0.24, if (i + j) % 4 == 0 { LILAC } else { MINT }, if (i + j) % 4 == 0 { WISTERIA } else { JADE })
+            1 => k.tops(p, 0.32, k.dice.pick([SPRING, GRASS]), ORANGE)
+            2 => k.staked(p, k.dice.span(1.0, 1.4), POPPY)
+            3 => k.cabbage(p, 0.18, LIME, SPRING)
+            4 => {
+                for q in 0..5 { k.blade(p, heading(f(q) * 1.26).add(v3(0.0, 0.7, 0.0)), 0.26, 0.12, GRASS) }
+                for q in 0..3 { k.bloom(p.add(v3(k.dice.sway(0.1), k.dice.span(0.25, 0.42), k.dice.sway(0.1))), v3(0.3, 1.0, 0.3).norm(), 0.2, if q == 2 { WHITE } else { bloom_ }, SUNFLOWER, 6) }
+            }
+            5 => k.tops(p, 0.40, k.dice.pick([FERN, GRASS]), if i % 2 == 0 { MAGENTA } else { MARIGOLD })
+            _ => {
+                for q in 0..6 { k.broad_leaf(p, heading(f(q) * 1.05 + k.dice.roll()), 0.5, 0.17, 0.9, 0.8, if q % 2 == 0 { GRASS } else { FERN }) }
+                k.pumpkin(p.x + 0.2, p.y, p.z + 0.18, k.dice.span(0.14, 0.22), k.dice.roll() * 3.0, k.dice.pick([ORANGE, TANGERINE, MARIGOLD]))
+            }
+        }
+    } }
+}
+
+pub fn Kit.bean_poles(mut k: Kit, p: V3, h: f32, flower: u32) {
+    let look = k.look
+    let dye = k.dye
+    let top = p.add(v3(0.0, h, 0.0))
+    for i in 0..6 {
+        let o = heading(f(i) / 6.0 * TAU)
+        let foot = p.go(o, h * 0.28)
+        k.use(TIMBER, BAMBOO)
+        k.rod(foot, top.go(top.sub(foot).norm(), 0.25), 0.02, 5)
+        for j in 0..16 {
+            let t = f(j) / 16.0 * 0.92
+            let q = foot.lerp(top, t).go(heading(f(j) * 1.9), 0.06)
+            k.blade(q, o.add(heading(f(j) * 2.3)).add(v3(0.0, -0.2, 0.0)), 0.2, 0.15, k.dice.pick([GRASS, SPRING, FERN]))
+            if j % 4 == 2 { k.bloom(q.go(o, 0.1), o.add(UPWARD).norm(), 0.13, flower, WHITE, 5) }
+        }
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.banana(mut k: Kit, p: V3, h: f32, n: u64) {
+    let look = k.look
+    let dye = k.dye
+    k.use(BIGLEAF, MOSS)
+    k.tube([p, p.add(v3(0.0, h * 0.5, 0.0))], [h * 0.07, h * 0.045], 8)
+    for i in 0..n {
+        let o = heading(f(i) * 2.4)
+        k.broad_leaf(p.add(v3(0.0, h * (0.42 + 0.1 * k.dice.roll()), 0.0)), o, h * k.dice.span(0.6, 0.8), h * 0.13, k.dice.span(1.0, 1.5), 1.1, k.dice.pick([SPRING, GRASS, GRASS, FERN]))
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.garland(mut k: Kit, line: [V3], thick: f32, per_meter: f32, colors: [u32], flower: u32, share: f32) {
+    let look = k.look
+    let dye = k.dye
+    for i in 0..line.len() - 1 {
+        let l = line[i + 1].sub(line[i]).len()
+        let n = (l * per_meter + k.dice.roll()).to_u64()
+        for j in 0..n {
+            let o = k.dice.ball()
+            let p = line[i].lerp(line[i + 1], k.dice.roll()).go(o, thick * k.dice.roll())
+            let d = k.dice.ball().add(v3(0.0, -0.5, 0.0)).norm()
+            k.use(LEAF, k.dice.pick(colors))
+            let s = k.dice.span(0.14, 0.24)
+            k.leaf(p, d, square(o.add(v3(0.0, 0.6, 0.0)), d), s, s * 0.62)
+            if flower > 0 && k.dice.roll() < share { k.bloom(p.go(o, 0.08), o.add(v3(0.2, 0.6, 0.2)).norm(), k.dice.span(0.15, 0.24), flower, MARIGOLD, 5) }
+        }
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.spillover(mut k: Kit, a: V3, b: V3, out: V3, every: f32, long: f32, flower: u32) {
+    let n = umax((b.sub(a).len() / every).to_u64(), 1)
+    let turn = std.f32.atan2(out.x, out.z)
+    for i in 0..n {
+        if k.dice.roll() < 0.25 { continue }
+        let p = a.lerp(b, (f(i) + k.dice.roll()) / f(n))
+        let back = k.put(spot(p.x, p.y, p.z, turn))
+        k.trailer(long * k.dice.span(0.35, 1.0), [SPRING, GRASS, FERN], flower, if flower > 0 { 0.22 } else { 0.0 })
+        k.at = back
+    }
+}

@@ -1,0 +1,145 @@
+namespace city
+
+const VINEYARD_PRESS_R: f32 = 1.25
+const VINEYARD_BED: f32 = 1.0
+const VINEYARD_BASKET: f32 = 1.2
+const VINEYARD_WHEEL_Y: f32 = 3.3
+const VINEYARD_HEAD: f32 = 4.75
+const VINEYARD_SPOUT: V3 = V3 { x: 1.4, y: 1.02, z: 0.65 }
+
+fn Kit.vineyard_inside(mut k: Kit) {
+    let from = k.tris.len()
+    let wall = -VINEYARD_DEEP + 0.34
+    let x0 = VINEYARD_HALL_X0 + 0.24
+    k.use(VINEYARD_WOOD, VINEYARD_DARKWOOD)
+    for z in [wall + 0.35, wall + 1.05] { k.box(x0 + 0.1, 0.0, z - 0.08, 4.0, 0.2, z + 0.08) }
+    for row in 0..3 {
+        let n: u64 = 5 - row
+        for i in 0..n {
+            let x = x0 + 0.65 + f(i) * 1.02 + f(row) * 0.51
+            k.vineyard_cask_at(x, 0.18 + f(row) * 0.86, wall + 0.7, 0.5, 0.0, if (i + row) % 3 == 0 { VINEYARD_BURGUNDY } else { VINEYARD_HONEY })
+        }
+    }
+    k.use(VINEYARD_WOOD, VINEYARD_DARKWOOD)
+    k.box(x0, 2.95, wall, 4.1, 3.1, wall + 1.4)
+    for x in [x0 + 0.2, 1.4, 3.9] { k.block(x, 0.0, wall + 1.35, 0.16, 2.95, 0.16) }
+    for i in 0..3 {
+        let x = x0 + 1.0 + f(i) * 1.75
+        k.vineyard_cask_at(x, 3.1, wall + 0.75, 0.78, 0.0, VINEYARD_BURGUNDY)
+        k.use(VINEYARD_PAINT, VINEYARD_OCHRE)
+        let q = k.put(shift(x, 3.88, wall + 0.75 + 0.97))
+        k.prism_ring(0.36, 0.46, 0.0, 0.03, 20)
+        k.prism(ring2(0.0, 0.0, 0.16, 12), 0.0, 0.03)
+        k.at = q
+    }
+    let s = k.put(shift(x0, 0.0, -1.6).then(turn_y(PI * 0.5)))
+    for r in 0..3 {
+        let y = 1.2 + 0.6 * f(r)
+        k.use(VINEYARD_WOOD, VINEYARD_OAK)
+        k.box(-0.9, y - 0.05, 0.0, 0.9, y, 0.3)
+        for i in 0..9 { k.vineyard_bottle(-0.8 + 0.2 * f(i), y, 0.16, nth([VINEYARD_BOTTLEGREEN, VINEYARD_CLARET], i + r)) }
+    }
+    k.at = s
+
+    let p = VINEYARD_PRESS
+    let r = VINEYARD_PRESS_R
+    let bed = VINEYARD_BED
+    let bh = VINEYARD_BASKET
+    k.use(VINEYARD_WOOD, VINEYARD_DARKWOOD)
+    for i in 0..4 { let o = heading(f(i) * PI * 0.5 + 0.785).mul(1.0); k.block(p.x + o.x, 0.0, p.z + o.z, 0.4, bed - 0.2, 0.4) }
+    k.use(VINEYARD_INWALL, VINEYARD_STONE3)
+    k.turned(p.x, bed - 0.25, p.z, [v2(0.0, 0.0), v2(r + 0.3, 0.0), v2(r + 0.32, 0.32), v2(r + 0.2, 0.32), v2(r + 0.18, 0.25), v2(0.0, 0.25)], 28)
+    k.use(VINEYARD_JUICE, VINEYARD_CRIMSON)
+    k.turned(p.x, bed, p.z, [v2(r + 0.19, 0.03), v2(0.0, 0.03)], 28)
+    k.use(VINEYARD_INWALL, VINEYARD_STONE3)
+    k.box(p.x - 0.16, bed - 0.1, p.z + r + 0.2, p.x + 0.16, bed, VINEYARD_SPOUT.z)
+    k.use(VINEYARD_JUICE, VINEYARD_CRIMSON)
+    k.box(p.x - 0.1, bed, p.z + r + 0.1, p.x + 0.1, bed + 0.03, VINEYARD_SPOUT.z)
+    k.use(VINEYARD_JUICE, VINEYARD_CRIMSON)
+    k.turned(p.x, bed, p.z, [v2(r - 0.06, 0.0), v2(r - 0.06, bh - 0.15), v2(0.0, bh - 0.15)], 24)
+    k.use(VINEYARD_WOOD, VINEYARD_HONEY)
+    for i in 0..22 {
+        let a = f(i) / 22.0 * TAU
+        let q = k.put(spot(p.x + sin(a) * r, bed, p.z + cos(a) * r, a))
+        k.box(-0.1, 0.0, -0.05, 0.1, bh, 0.05)
+        k.at = q
+    }
+    k.use(METAL, VINEYARD_IRON)
+    for y in [0.2f32, bh * 0.5, bh - 0.25] { k.turned(p.x, bed + y, p.z, [v2(r + 0.07, 0.0), v2(r + 0.07, 0.09)], 28) }
+    k.use(VINEYARD_WOOD, VINEYARD_OAK)
+    k.drum(p.x, bed + bh - 0.15, p.z, r - 0.1, 0.14)
+    for i in 0..3 { k.block(p.x + (f(i) - 1.0) * 0.6, bed + bh - 0.01, p.z, 0.25, 0.22, 1.6) }
+    k.use(VINEYARD_WOOD, VINEYARD_BURGUNDY)
+    k.block(p.x, bed + bh + 0.21, p.z, 1.8, 0.25, 0.45)
+    let top = VINEYARD_HEAD
+    k.use(VINEYARD_WOOD, VINEYARD_SIENNA)
+    for m in [1.0f32, -1.0] {
+        k.block(p.x + m * 1.9, 0.0, p.z, 0.34, top + 0.3, 0.4)
+        k.beam(v3(p.x + m * 1.9, top - 0.8, p.z), v3(p.x + m * 1.2, top - 0.05, p.z), 0.16, 0.2)
+    }
+    k.box(p.x - 2.2, top, p.z - 0.28, p.x + 2.2, top + 0.45, p.z + 0.28)
+    k.use(METAL, VINEYARD_IRON)
+    for m in [1.0f32, -1.0] { k.box(p.x + m * 1.9 - 0.2, top - 0.1, p.z - 0.3, p.x + m * 1.9 + 0.2, top + 0.05, p.z + 0.3) }
+
+    k.vineyard_vat(p.x, -0.1, VINEYARD_SPOUT.z + 0.45, 0.55, 0.62, VINEYARD_CRIMSON)
+    k.vineyard_keg(3.7, 0.0, -2.5, 0.34, 0.95)
+    k.vineyard_keg(-0.95, 0.0, -2.6, 0.36, 0.95)
+    k.vineyard_indoors(from)
+
+    k.lamp(v3(1.4, 4.2, 0.8), 5.0, 0.8, 9.0, v3(1.0, 0.92, 0.82))
+    k.moving(VINEYARD_M_SCREW, shift(p.x, 0.0, p.z), 1.0, 0.0, 0, 0, 12, 1, 90.0)
+    k.stands_on(VINEYARD_FLOOR)
+    k.moving(VINEYARD_M_POUR, shift(VINEYARD_SPOUT.x, VINEYARD_SPOUT.y, VINEYARD_SPOUT.z), VINEYARD_SPOUT.y - 0.4, 0.3, VINEYARD_CRIMSON, 0, 8, 1, 110.0)
+    k.stands_on(VINEYARD_FLOOR)
+}
+
+fn Kit.vineyard_screw(mut k: Kit, t: f32) {
+    let y0 = VINEYARD_BED + VINEYARD_BASKET + 0.46
+    let y1 = VINEYARD_HEAD + 0.8
+    k.use(VINEYARD_BRASS, 0)
+    k.post(0.0, y0, 0.0, 0.17, y1 - y0)
+    k.use(VINEYARD_INSIDE, VINEYARD_IRON)
+    let pitch: f32 = 0.36
+    let turns = ((y1 - y0) / pitch).to_u64()
+    let n = turns * 12
+    for j in 0..2 {
+        let spin = t * PI + f(j) * PI
+        k.tube([v3(cos(f(i) / 12.0 * TAU + spin) * 0.21, y0 + f(i) / 12.0 * pitch, sin(f(i) / 12.0 * TAU + spin) * 0.21) for i in 0..n + 1], [0.06], 5)
+    }
+    let b = k.put(shift(0.0, VINEYARD_WHEEL_Y, 0.0).then(turn_y(-t * PI)))
+    k.use(VINEYARD_INSIDE, VINEYARD_CRIMSON)
+    k.turned(0.0, -0.28, 0.0, [v2(0.25, 0.0), v2(0.45, 0.1), v2(0.45, 0.46), v2(0.25, 0.56)], 16)
+    k.use(VINEYARD_INSIDE, VINEYARD_CRIMSON)
+    k.hoop_level(V3 {}, 1.15, 0.09)
+    for i in 0..6 {
+        let o = heading(f(i) / 6.0 * TAU)
+        k.use(VINEYARD_INWOOD, VINEYARD_HONEY)
+        k.rod(o.mul(0.4), o.mul(1.6), 0.09, 6)
+        k.use(VINEYARD_INSIDE, if i % 3 == 0 { VINEYARD_OCHRE } else { VINEYARD_BURGUNDY })
+        k.rod(o.mul(1.5).add(v3(0.0, 0.05, 0.0)), o.mul(1.5).add(v3(0.0, -0.55, 0.0)), 0.09, 6)
+        k.orb(o.mul(1.65), 0.16)
+    }
+    k.at = b
+}
+
+fn Kit.vineyard_pour(mut k: Kit, drop: f32, out: f32, color: u32, t: f32) {
+    k.use(VINEYARD_JUICE, color)
+    let n: u64 = 10
+    let line = [v3(0.0, -drop * sq(f(i) / f(n)), out * f(i) / f(n)) for i in 0..n + 1]
+    k.tube(line, [0.075 + 0.02 * sin(f(i) * 1.6 - t * TAU) for i in 0..n + 1], 8)
+    for i in 0..4 {
+        let u = fract(t + f(i) / 4.0)
+        let v = min(u + 0.2, 1.0)
+        k.faint_mark([v3(0.06, -drop * u * u, out * u + 0.04), v3(0.06, -drop * v * v, out * v + 0.04)], 3.0, hard(P_PINK), 0.9)
+    }
+    let c = v3(0.0, -drop, out)
+    k.use(VINEYARD_JUICE, VINEYARD_FOAM)
+    for i in 0..6 {
+        let u = fract(t + f(i) / 6.0)
+        let o = heading(f(i) * 2.4)
+        let r = 0.05 * sin(u * PI)
+        if r > 0.012 { k.ball(c.go(o, 0.1 + 0.2 * u).add(v3(0.0, 0.25 * sin(u * PI), 0.0)), v3(r, r, r), 6) }
+    }
+    let rr = 0.15 + 0.25 * t
+    k.faint_mark([c.add(v3(cos(f(j) / 12.0 * TAU) * rr, 0.02, sin(f(j) / 12.0 * TAU) * rr)) for j in 0..13], 2.5, hard(P_PINK), 0.8 * (1.0 - t))
+}

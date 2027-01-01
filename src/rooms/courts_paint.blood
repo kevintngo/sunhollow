@@ -1,0 +1,107 @@
+namespace city
+
+const COURTS_CREAM: u32 = 161
+const COURTS_STONE: u32 = 162
+const COURTS_WOOD: u32 = 163
+const COURTS_WOOD2: u32 = 164
+const COURTS_E0: u32 = 165
+const COURTS_E1: u32 = 166
+const COURTS_E2: u32 = 167
+const COURTS_TRACK: u32 = 168
+const COURTS_TRACK2: u32 = 169
+const COURTS_CLAY: u32 = 170
+const COURTS_WHITE: u32 = 184
+const COURTS_CONCRETE: u32 = 185
+const COURTS_STEEL: u32 = 186
+const COURTS_INK: u32 = 187
+const COURTS_SLATE: u32 = 188
+const COURTS_PINE: u32 = 192
+const COURTS_DEEP: u32 = 193
+const COURTS_COURT: u32 = 194
+const COURTS_SAGE: u32 = 195
+const COURTS_MINT: u32 = 196
+const COURTS_WATER: u32 = 197
+const COURTS_LEAF4: u32 = 198
+const COURTS_TURF: u32 = 200
+const COURTS_TURF2: u32 = 201
+const COURTS_TURF3: u32 = 202
+const COURTS_G0: u32 = 203
+const COURTS_G1: u32 = 204
+const COURTS_G2: u32 = 205
+const COURTS_LEAF0: u32 = 206
+const COURTS_LEAF1: u32 = 207
+const COURTS_LEAF2: u32 = 178
+const COURTS_LEAF3: u32 = 179
+const COURTS_LAWN: u32 = 140
+const COURTS_EARTH: u32 = 141
+const COURTS_PAINT: u32 = 142
+const COURTS_CLOTH: u32 = 143
+const COURTS_FIELD: u32 = 144
+const COURTS_RUBBER: u32 = 145
+const COURTS_LINE: u32 = 146
+const COURTS_CAST: u32 = 147
+const COURTS_PAVING: u32 = 148
+const COURTS_TIMBER: u32 = 149
+const COURTS_SLATS: u32 = 150
+const COURTS_MURAL: u32 = 151
+const COURTS_CELLS: u32 = 152
+const COURTS_GLASS: u32 = 153
+const COURTS_INSIDE: u32 = 155
+const COURTS_LIP: u32 = 157
+const COURTS_GILT: u32 = 161
+
+fn courts_paints() -> Vec<V3> {
+    let p = sun_paints()
+    mix_row(mut p, OWN_WARM, [v3(0.96, 0.70, 0.30), v3(0.99, 0.94, 0.84), v3(0.90, 0.80, 0.66), v3(0.88, 0.64, 0.40), v3(0.64, 0.42, 0.27), v3(0.64, 0.44, 0.31), v3(0.88, 0.68, 0.48), v3(0.78, 0.54, 0.38)])
+    mix_row(mut p, OWN_RED, [v3(0.90, 0.40, 0.20), v3(0.84, 0.35, 0.18), v3(0.94, 0.56, 0.36), v3(0.66, 0.24, 0.14), v3(0.97, 0.76, 0.60)])
+    mix_row(mut p, OWN_BLUE, [v3(1.0, 0.99, 0.96), v3(0.90, 0.86, 0.80), v3(0.40, 0.42, 0.40), v3(0.22, 0.25, 0.24), v3(0.26, 0.38, 0.40)])
+    mix_row(mut p, OWN_TEAL, [v3(0.10, 0.32, 0.26), v3(0.12, 0.42, 0.32), v3(0.18, 0.50, 0.38), v3(0.52, 0.68, 0.52), v3(0.74, 0.84, 0.70), v3(0.30, 0.58, 0.56), v3(0.12, 0.38, 0.25)])
+    mix_row(mut p, OWN_GREEN, [v3(0.14, 0.58, 0.32), v3(0.22, 0.65, 0.36), v3(0.10, 0.48, 0.30), v3(0.20, 0.48, 0.24), v3(0.42, 0.66, 0.26), v3(0.54, 0.70, 0.30), v3(0.60, 0.76, 0.28), v3(0.44, 0.68, 0.24)])
+    mix_row(mut p, COURTS_LEAF2, [v3(0.28, 0.58, 0.24), v3(0.18, 0.48, 0.24)])
+    for c in [CRIMSON, SCARLET, POPPY, RUBY, BARN, TERRACOTTA, MAGENTA, CORAL] { remix(mut p, c, v3(0.88, 0.40, 0.20)) }
+    for c in [ORANGE, TANGERINE] { remix(mut p, c, v3(0.92, 0.50, 0.26)) }
+    for c in [YELLOW, SUNFLOWER, LEMON, TILE_GOLD, MARIGOLD, AMBER, MUSTARD] { remix(mut p, c, v3(0.96, 0.70, 0.30)) }
+    remix(mut p, BUTTER, v3(1.0, 0.88, 0.62))
+    for c in [COBALT, CERULEAN, TILE_BLUE, ULTRAMARINE, TURQUOISE, TILE_TEAL, JADE, DENIM, TEAL] { remix(mut p, c, v3(0.16, 0.48, 0.38)) }
+    remix(mut p, LIME, v3(0.60, 0.76, 0.28))
+    remix(mut p, SPRING, v3(0.44, 0.68, 0.24))
+    remix(mut p, GRASS, v3(0.28, 0.58, 0.24))
+    remix(mut p, FERN, v3(0.18, 0.48, 0.24))
+    remix(mut p, TOPSOIL, v3(0.54, 0.38, 0.28))
+    p
+}
+
+fn courts_looks() -> Vec<Look> {
+    let l = sun_looks()
+    let warm = v3(0.06, 0.26, 0.30)
+    set_look(mut l, COURTS_LAWN, Look { w: 3.5, wash: v3(0.30, 0.58, 0.24), pair: COURTS_G0, net: COURTS_G1, spot: COURTS_G2, cool: v3(0.50, 0.28, 0.14), most: 0.45, ..look_of(l, MEADOW) })
+    set_look(mut l, COURTS_EARTH, Look { h: 0.6, pale: 1.05, wash: v3(0.82, 0.56, 0.36), pair: COURTS_E0, net: COURTS_E1, spot: COURTS_E2, ink: 7, most: 0.5, cool: v3(0.22, 0.30, 0.22), ..look_of(l, LOAMY) })
+    set_look(mut l, COURTS_LIP, Look { wash: v3(0.30, 0.58, 0.24), ..look_of(l, SOD) })
+    set_look(mut l, COURTS_PAINT, Look { pale: 1.15, rough: 0.0, wash: v3(1.0, 0.96, 0.88), pitch: 8.0, ink: 11, tinted: true, most: 0.42, line: 0.85, pencil: 0.4, ember: warm })
+    set_look(mut l, COURTS_CLOTH, Look { pale: 1.2, rough: 0.0, wash: v3(1.0, 0.96, 0.88), pitch: 8.0, line: 0.8, crease: 0.35, ink: 11, thin: 0.8, tinted: true, most: 0.4, pencil: 0.5, ember: warm })
+    set_look(mut l, COURTS_FIELD, Look { pale: 1.1, rough: 0.0, wash: v3(0.14, 0.58, 0.32), lined: false, ink: 6, edge: 6, line: 0.5, dabbed: true, pencil: 0.3, cool: v3(0.46, 0.26, 0.12), most: 0.4 })
+    set_look(mut l, COURTS_RUBBER, Look { pale: 1.15, rough: 0.0, wash: v3(0.90, 0.40, 0.20), lined: false, ink: 10, edge: 10, line: 0.5, pencil: 0.45, most: 0.35, ember: warm })
+    set_look(mut l, COURTS_LINE, Look { pale: 1.6, rough: 0.0, wash: v3(1.0, 1.0, 0.98), lined: false, ink: 11, line: 0.2, pencil: 0.0, most: 0.1 })
+    set_look(mut l, COURTS_CAST, Look { pale: 1.1, rough: 0.05, wash: v3(0.94, 0.88, 0.80), pitch: 11.0, ink: 11, tinted: true, most: 0.5, line: 0.85, pencil: 0.6 })
+    set_look(mut l, COURTS_PAVING, Look { w: 1.0, h: 0.7, pale: 1.2, wash: v3(0.98, 0.88, 0.74), motley: 0.35, most: 0.25, ink: 7, edge: 7, pencil: 0.35, cool: v3(0.20, 0.26, 0.16), ..look_of(l, PAVING) })
+    set_look(mut l, COURTS_TIMBER, Look { pale: 1.1, rough: 0.03, wash: v3(0.92, 0.64, 0.36), pitch: 8.0, ink: 7, edge: 7, tinted: true, most: 0.5, line: 0.85, pencil: 0.5, cool: v3(0.10, 0.28, 0.28) })
+    set_look(mut l, COURTS_SLATS, Look { lay: .Boards, w: 0.22, h: 4.0, pale: 1.1, wash: v3(0.92, 0.64, 0.36), most: 0.5, pencil: 0.5, cool: v3(0.10, 0.28, 0.28), ..look_of(l, BOARDS) })
+    set_look(mut l, COURTS_MURAL, Look { pale: 1.3, rough: 0.0, wash: v3(1.0, 0.95, 0.85), lined: false, ink: 11, line: 0.4, most: 0.3, pencil: 0.35, ember: warm })
+    set_look(mut l, COURTS_CELLS, Look { w: 0.5, h: 0.5, pale: 1.05, wash: v3(0.16, 0.27, 0.30), pair: COURTS_SLATE, ..look_of(l, SOLAR) })
+    set_look(mut l, COURTS_GLASS, Look { w: 1.2, h: 1.6, pale: 1.1, wash: v3(0.56, 0.72, 0.68), ..look_of(l, WINDOW) })
+    set_look(mut l, COURTS_INSIDE, Look { pale: 1.8, rough: 0.0, wash: v3(0.96, 0.80, 0.60), pitch: 9.0, ink: 7, tinted: true, most: 0.35, line: 0.7, cool: v3(0.10, 0.22, 0.24) })
+    set_look(mut l, COURTS_GILT, Look { pale: 1.4, rough: 0.0, wash: v3(0.98, 0.74, 0.30), pitch: 7.0, ink: 7, edge: 7, line: 0.8, most: 0.3, pencil: 0.3, cool: v3(0.02, 0.24, 0.36) })
+    set_look(mut l, ENAMEL, Look { pale: 1.15, most: 0.45, ember: warm, ..look_of(l, ENAMEL) })
+    set_look(mut l, CANVAS, look_of(l, COURTS_CLOTH))
+    set_look(mut l, SAIL, Look { pale: 1.2, tinted: true, most: 0.35, ember: warm, ..look_of(l, SAIL) })
+    set_look(mut l, CLOTH, Look { pale: 1.1, most: 0.45, ember: warm, ..look_of(l, CLOTH) })
+    set_look(mut l, PAINTED, Look { pale: 1.15, ember: warm, ..look_of(l, PAINTED) })
+    set_look(mut l, FABRIC, Look { pale: 1.15, most: 0.5, ember: warm, ..look_of(l, FABRIC) })
+    set_look(mut l, INLAY, Look { pale: 1.2, ember: warm, ..look_of(l, INLAY) })
+    set_look(mut l, PETAL, Look { pale: 1.2, ember: warm, ..look_of(l, PETAL) })
+    set_look(mut l, TIMBER, Look { pale: 1.05, cool: v3(0.12, 0.28, 0.26), ..look_of(l, TIMBER) })
+    l
+}
+
+fn courts_hue(i: u64) -> u32 { nth([COURTS_TRACK, COURTS_CREAM, COURTS_DEEP], i) }
+fn courts_greens() -> Vec<u32> { [COURTS_LEAF0, COURTS_LEAF1, COURTS_LEAF2, COURTS_LEAF2, COURTS_LEAF3, COURTS_LEAF4] }

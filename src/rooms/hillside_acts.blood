@@ -1,0 +1,218 @@
+namespace city
+
+fn hillside_groove(t: f32, amount: f32) -> Pose {
+    let w = sin(t * TAU)
+    let bob = abs(sin(t * TAU * 2.0))
+    Pose { hips: v3(0.05 * w * amount, -0.03 - 0.04 * bob, 0.0), hip_turn: v3(0.15 * w * amount, 0.0, 0.05 * w), chest: v3(0.2 * w * amount, -0.06 + 0.08 * bob, -0.06 * w),
+        head: v3(0.0, -0.1, 0.0), foot_l: v3(0.15, 0.085, 0.05), foot_r: v3(-0.15, 0.085, -0.05), knees: v3(0.3, 0.0, 1.0), beat: t * TAU }
+}
+
+fn Kit.hillside_flounce(mut k: Kit, c: V3, spin: f32, flare: f32, one: u32, two: u32) {
+    k.cloth(32, 6, 1.0, 0, { u, v => (HILLSIDE_CLOTH, if v > 0.66 { two } else { one }) }, { u, v =>
+        let a = u * TAU + spin
+        let r = 0.19 + flare * power(v, 1.3) * (1.0 + 0.12 * sin(a * 8.0))
+        c.add(v3(cos(a) * r, -v * (0.62 - 0.3 * flare) + 0.04 * v * sin(a * 4.0 + spin), -sin(a) * r)) })
+}
+
+fn Kit.hillside_salsa(mut k: Kit, man: Who, lady: Who, t: f32, one: u32, two: u32) {
+    let orbit = 0.5 * sin(t * TAU)
+    let b = k.put(turn_y(orbit))
+    let turning = between_(t, 0.5, 0.95, 0.08)
+    let spin = TAU * gently((t - 0.55) / 0.35)
+    let ph = t * 4.0
+    let st = sin(ph * TAU)
+    let gap = 0.36 + 0.12 * turning
+    let rock = 0.10 * st * (1.0 - turning)
+    let mb = man.body.tall / 1.75
+    let lb = lady.body.tall / 1.75
+    let hold = v3(0.0, mix(1.3, 1.95, turning), mix(0.28, 0.0, turning))
+    let hx = mix(0.0, gap, turning)
+    let mp = Pose { hips: v3(0.04 * st, -0.04 - 0.02 * abs(st), 0.0), hip_turn: v3(0.15 * st, 0.0, 0.06 * st), chest: v3(-0.1 * st, 0.03, -0.05 * st), head: v3(0.0, 0.05, 0.0),
+        foot_l: v3(0.12, 0.085 + 0.05 * max(st, 0.0), 0.22 * max(st, 0.0)), foot_r: v3(-0.12, 0.085 + 0.05 * max(-st, 0.0), -0.2 * max(-st, 0.0)), knees: v3(0.2, 0.0, 1.0), beat: t * TAU,
+        left: arm_to(hold.z / mb, hold.y / mb, (gap + rock + hx) / mb, 1),
+        right: arm_to(mix(-0.12, -0.3, turning), mix(1.2, 1.05, turning), mix(0.5, 0.2, turning), 2) }
+    let _ = k.person(man, mp, spot(-gap - rock, 0.0, 0.0, PI * 0.5))
+    let lp = Pose { hips: v3(-0.05 * st, -0.03 - 0.02 * abs(st), 0.0), hip_turn: v3(-0.2 * st, 0.0, -0.1 * st), chest: v3(0.15 * st, -0.04, 0.08 * st), head: v3(0.1, -0.05, 0.0),
+        foot_l: v3(0.1, 0.085 + 0.05 * max(-st, 0.0), -0.2 * max(-st, 0.0)), foot_r: v3(-0.1, 0.085 + 0.05 * max(st, 0.0), 0.2 * max(st, 0.0)), knees: v3(0.2, 0.0, 1.0), beat: t * TAU * 2.0, wind: v3(0.1, 0.03, 0.0),
+        right: arm_to(mix(-hold.z / lb, -0.05, turning), hold.y / lb, mix((gap + rock) / lb, 0.05, turning), 1),
+        left: arm_to(mix(0.2, 0.45, turning), mix(1.35, 1.15, turning), mix(0.45, 0.1, turning), 2) }
+    let place = spot(gap + rock, 0.0, 0.0, -PI * 0.5 + spin)
+    let _ = k.person(lady, lp, place)
+    let c = k.put(place.then(sized(lb)))
+    k.hillside_flounce(v3(0.0, 1.02, 0.0), spin, 0.16 + 0.2 * turning + 0.03 * st, one, two)
+    k.at = c
+    k.at = b
+}
+
+fn Kit.hillside_cumbia(mut k: Kit, who: Who, t: f32, one: u32, two: u32) {
+    let big = who.body.tall / 1.75
+    let a = t * TAU
+    let w = sin(a)
+    let b = k.put(shift(0.25 * w, 0.0, 0.0).then(turn_y(0.5 * w)))
+    let hl = v3(0.55, 1.05 + 0.25 * w, 0.25)
+    let hr = v3(-0.55, 1.05 - 0.25 * w, 0.25)
+    let st = sin(a * 2.0)
+    let p = Pose { hips: v3(0.05 * st, -0.04, 0.0), hip_turn: v3(0.2 * w, 0.0, 0.08 * st), chest: v3(-0.15 * w, -0.05, -0.08 * w), head: v3(0.2 * w, -0.05, 0.05),
+        foot_l: v3(0.13, 0.085 + 0.06 * max(st, 0.0), 0.1 * st), foot_r: v3(-0.13, 0.085 + 0.06 * max(-st, 0.0), -0.1 * st), beat: a,
+        left: arm_to(hl.x, hl.y, hl.z, 1), right: arm_to(hr.x, hr.y, hr.z, 1) }
+    let _ = k.person(who, p, Xf {})
+    let _ = k.put(sized(big))
+    k.cloth(40, 8, 1.0, 0, { u, v => (HILLSIDE_CLOTH, if v > 0.87 { two } else if v > 0.5 && v < 0.62 { two } else { one }) }, { u, v =>
+        let th = u * TAU
+        let side = cos(th)
+        let held = side * side
+        let lift_ = (0.42 + 0.3 * side * w) * held
+        let r = 0.17 + power(v, 1.1) * (0.40 + 0.22 * held) * (1.0 + 0.07 * sin(th * 12.0 + a * 2.0))
+        v3(cos(th) * r, 1.02 - v * 0.86 + lift_ * v * v + 0.03 * sin(th * 6.0 - a * 2.0) * v, -sin(th) * r * 0.85 + 0.08 * v * held) })
+    k.at = b
+}
+
+fn Kit.hillside_trumpet(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let p = hillside_groove(t, 1.0)
+    let q0 = stand_up(who.body, p)
+    let m = q0.head.point(v3(0.0, -0.06, 0.11))
+    let d = q0.chest.dir(v3(0.0, 0.2 + 0.4 * to_and_fro(t), 1.0)).norm()
+    let h1 = m.go(d, 0.22).add(v3(0.04, -0.08, 0.0))
+    let h2 = m.go(d, 0.28).add(v3(-0.04, -0.06, 0.0))
+    let _ = k.person(who, p.arms(arm_to(h1.x, h1.y, h1.z, 1), arm_to(h2.x, h2.y, h2.z, 1)), Xf {})
+    let b = k.put(sized(big))
+    k.use(HILLSIDE_GILT, 0)
+    let down = v3(0.0, -0.12, 0.0)
+    k.rod(m, m.go(d, 0.6), 0.028, 6)
+    k.tube([m.go(d, 0.15), m.go(d, 0.15).add(down), m.go(d, 0.42).add(down), m.go(d, 0.42)], [0.025], 5)
+    let c = k.put(along_y(m.go(d, 0.45), m.go(d, 1.0)))
+    k.lathe([v2(0.03, 0.0), v2(0.04, 0.18), v2(0.08, 0.28), v2(0.17, 0.35), v2(0.15, 0.34), v2(0.03, 0.24)], 16)
+    k.at = c
+    k.at = b
+}
+
+fn Kit.hillside_accordion(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let p = hillside_groove(t, 0.8)
+    let open = 0.16 + 0.16 * to_and_fro(fract(t * 2.0))
+    let y = 1.15 + p.hips.y
+    let _ = k.person(who, p.arms(arm_to(open + 0.12, y, 0.32, 1), arm_to(-open - 0.12, y + 0.03, 0.32, 1)), Xf {})
+    let b = k.put(sized(big).then(shift(0.0, y, 0.34)))
+    k.use(HILLSIDE_PAINT, HILLSIDE_VERMILION)
+    for m in [-1.0f32, 1.0] { k.block(m * (open + 0.05), -0.2, 0.0, 0.1, 0.42, 0.24) }
+    k.use(HILLSIDE_PAINT, HILLSIDE_WHITE)
+    k.box(-open - 0.1, -0.17, 0.12, -open - 0.02, 0.19, 0.14)
+    k.cloth(12, 1, 1.0, 0, { u, _ => (HILLSIDE_PAINT, if (u * 12.0).to_u64() % 2 == 0 { HILLSIDE_IRON } else { HILLSIDE_CREAM }) }, { u, v =>
+        let fold = 0.03 * sin(u * TAU * 6.0)
+        v3(mix(-open, open, u), mix(-0.18, 0.2, v) + 0.05 * sin(u * PI), 0.1 + fold) })
+    k.use(HILLSIDE_PAINT, HILLSIDE_IRON)
+    k.box(-open, 0.17, -0.1, open, 0.2, 0.1)
+    k.at = b
+}
+
+fn Kit.hillside_congas(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let a = max(sin(t * TAU * 4.0), 0.0)
+    let c = max(-sin(t * TAU * 4.0), 0.0)
+    let p = Pose { chest: v3(0.1 * sin(t * TAU), 0.15, 0.0), ..hillside_groove(t, 0.7) }
+    let _ = k.person(who, p.arms(arm_to(0.22, 0.98 + 0.2 * a, 0.42, 2), arm_to(-0.22, 0.98 + 0.2 * c, 0.42, 2)), Xf {})
+    let b = k.put(sized(big))
+    for m in [-1.0f32, 1.0] {
+        k.use(HILLSIDE_PAINT, HILLSIDE_OCHRE)
+        k.turned(m * 0.24, 0.0, 0.52, [v2(0.13, 0.0), v2(0.2, 0.5), v2(0.21, 0.7), v2(0.18, 0.92)], 16)
+        k.use(HILLSIDE_PAINT, HILLSIDE_CREAM)
+        k.drum(m * 0.24, 0.92, 0.52, 0.185, 0.03)
+        k.use(HILLSIDE_GILT, 0)
+        k.hoop_level(v3(m * 0.24, 0.86, 0.52), 0.2, 0.02)
+    }
+    k.at = b
+}
+
+fn Kit.hillside_ball(mut k: Kit, c: V3, r: f32, spin: f32) {
+    k.use(HILLSIDE_PAINT, HILLSIDE_WHITE)
+    k.ball(c, v3(r, r, r), 12)
+    k.use(HILLSIDE_PAINT, HILLSIDE_IRON)
+    for i in 0..6 {
+        let a = spin + f(i) * 2.4
+        let o = v3(cos(a) * 0.8, sin(a) * 0.8, 0.6 * sin(f(i) * 1.7 + 1.0)).norm()
+        k.ball(c.go(o, r * 0.86), v3(r, r, r).mul(0.3), 6)
+    }
+}
+
+fn hillside_kick(u: f32) -> Pose {
+    let s = fract(u + 0.5) - 0.5
+    let swing = if s < 0.0 { mix(0.0, -0.35, step(-0.4, -0.12, s)) * (1.0 - step(-0.12, 0.0, s)) + 0.3 * step(-0.12, 0.0, s) } else { 0.3 + 0.25 * sin(min(s / 0.3, 1.0) * PI) - 0.3 * step(0.15, 0.4, s) }
+    let up = abs(swing) * 0.7
+    Pose { hips: v3(0.0, -0.06, 0.0), chest: v3(0.2 * swing, 0.1 - 0.3 * swing, 0.0), head: v3(0.0, 0.25, 0.0),
+        foot_l: v3(0.12, 0.085, 0.0), foot_r: v3(-0.1, 0.1 + up, swing), knees: v3(0.1, 0.3, 1.0), tip: v2(0.0, -0.5 * sat(up * 3.0)),
+        left: hang(0.3 + swing, 0.7, 0.4), right: hang(-swing, 0.6, 0.4), beat: u * TAU }
+}
+
+fn hillside_passer(i: u64) -> V3 {
+    match i % 3 { 0 => v3(-1.5, 0.03, 0.7), 1 => v3(0.2, 0.03, -1.0), _ => v3(1.5, 0.03, 0.6) }
+}
+
+fn Kit.hillside_football(mut k: Kit, stage: Stage, first: u32, t: f32) {
+    let seg = t * 3.0
+    let i = umin(seg.to_u64(), 2)
+    let u = seg - f(i)
+    for j in 0..3 {
+        let me = hillside_passer(j)
+        let next = hillside_passer(j + 1)
+        let prev = hillside_passer(j + 2)
+        let since = fract((seg - f(j)) / 3.0) * 3.0
+        let face_out = toward(me, next)
+        let face_in = toward(me, prev)
+        let turn = face_in + round_to(face_in, face_out) * (if since < 1.5 { 1.0 - step(0.6, 1.4, since) } else { step(2.75, 3.0, since) })
+        let ph = if since < 1.5 { since * 0.5 } else { (since - 3.0) * 0.5 }
+        let _ = k.person(stage.folk[first.to_u64() + j], hillside_kick(ph), spot(me.x, me.y, me.z, turn))
+    }
+    let a = hillside_passer(i)
+    let b = hillside_passer(i + 1)
+    let d = b.sub(a).norm()
+    let from = a.go(d, 0.35)
+    let to = b.go(d, -0.35)
+    let hop = if i == 1 { 1.1 * 4.0 * u * (1.0 - u) } else { 0.12 * abs(sin(u * PI * 2.0)) * (1.0 - u) }
+    k.hillside_ball(from.lerp(to, u).add(v3(0.0, 0.17 + hop, 0.0)), 0.17, t * TAU * 4.0)
+}
+
+fn Kit.hillside_keeper(mut k: Kit, who: Who, t: f32) {
+    let w = sin(t * TAU)
+    let jump = max(sin(t * TAU * 2.0), 0.0)
+    let p = Pose { hips: v3(0.0, -0.14 + 0.08 * jump, 0.0), chest: v3(0.0, 0.25, 0.1 * w), head: v3(0.0, -0.2, 0.0),
+        foot_l: v3(0.28, 0.085, 0.0), foot_r: v3(-0.28, 0.085, 0.0), knees: v3(0.5, 0.0, 1.0),
+        left: arm_to(0.5, 1.15 + 0.5 * jump, 0.25, 2), right: arm_to(-0.5, 1.15 + 0.5 * jump, 0.25, 2), beat: t * TAU }
+    let _ = k.person(who, p, shift(0.45 * w, 0.1 * jump, 0.0))
+}
+
+fn Kit.hillside_cart(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let p = stroll(t, 1.0).carry(holding(.Stroll, .Push, 0), t)
+    let _ = k.person(who, p, Xf {})
+    let hy = 0.97 * big
+    let hz = 0.34 * big
+    k.use(TIMBER, HILLSIDE_WOOD)
+    for m in [-1.0f32, 1.0] { k.rod(v3(m * 0.22, hy, hz - 0.05), v3(m * 0.36, 0.72, hz + 0.5), 0.03, 6) }
+    let z0 = hz + 0.45
+    let z1 = z0 + 1.3
+    k.use(HILLSIDE_PAINT, HILLSIDE_TEAL)
+    k.box(-0.42, 0.62, z0, 0.42, 0.95, z1)
+    k.use(HILLSIDE_PAINT, HILLSIDE_CREAM)
+    k.box(-0.44, 0.9, z0 - 0.02, 0.44, 0.98, z1 + 0.02)
+    k.box(-0.43, 0.7, z0 - 0.01, 0.43, 0.76, z1 + 0.01)
+    for m in [-1.0f32, 1.0] {
+        let b = k.put(shift(m * 0.5, 0.38, z0 + 0.7).then(turn_y(PI * 0.5)).then(turn_z(-t * TAU / 4.0)))
+        k.use(HILLSIDE_PAINT, HILLSIDE_WOOD)
+        k.cart_wheel(0.0, 0.0, 0.0, 0.38, 8)
+        k.at = b
+    }
+    let d = dice(5)
+    for i in 0..4 {
+        let cx = if i % 2 == 0 { -0.2f32 } else { 0.2 }
+        let cz = z0 + 0.33 + 0.64 * f(i / 2)
+        k.use(FRUIT, nth([HILLSIDE_MARIGOLD, HILLSIDE_VERMILION, HILLSIDE_LEAF1, HILLSIDE_SUN], i))
+        for j in 0..7 {
+            let o = heading(f(j) * 2.4).mul(if j == 6 { 0.0 } else { 0.13 })
+            k.ball(v3(cx + o.x, 1.04 + (if j == 6 { 0.12 } else { d.span(0.0, 0.04) }), cz + o.z * 1.5), v3(0.1, 0.1, 0.1), 8)
+        }
+    }
+    k.use(TIMBER, HILLSIDE_WOOD)
+    for x in [-0.4f32, 0.4] { for z in [z0 + 0.05, z1 - 0.05] { k.post(x, 0.95, z, 0.02, 0.95) } }
+    k.cloth(6, 12, 1.0, 0, { _, v => (HILLSIDE_CLOTH, if (v * 6.0).to_u64() % 2 == 0 { HILLSIDE_TEAL } else { HILLSIDE_CREAM }) }, { u, v => v3(mix(-0.55, 0.55, u), 1.88 + 0.15 * sin(u * PI), mix(z0 - 0.1, z1 + 0.1, v)) })
+}

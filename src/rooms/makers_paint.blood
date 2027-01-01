@@ -1,0 +1,155 @@
+namespace city
+
+const MAKERS_MUSTARD: u32 = 160
+const MAKERS_GOLD: u32 = 161
+const MAKERS_HONEY: u32 = 162
+const MAKERS_PLY: u32 = 163
+const MAKERS_OAK: u32 = 164
+const MAKERS_WALNUT: u32 = 165
+const MAKERS_CREAM: u32 = 166
+const MAKERS_COPPER: u32 = 167
+const MAKERS_BRICKRED: u32 = 168
+const MAKERS_RUST: u32 = 169
+const MAKERS_TERRA: u32 = 170
+const MAKERS_OCHRE: u32 = 171
+const MAKERS_UMBER: u32 = 172
+const MAKERS_CLAY: u32 = 173
+const MAKERS_STRAW: u32 = 174
+const MAKERS_SAND: u32 = 175
+const MAKERS_BUFF: u32 = 176
+const MAKERS_TAUPE: u32 = 177
+const MAKERS_SACKING: u32 = 180
+const MAKERS_SLATE: u32 = 184
+const MAKERS_CHAR: u32 = 185
+const MAKERS_SLATE2: u32 = 186
+const MAKERS_GLASS: u32 = 187
+const MAKERS_STEEL: u32 = 188
+const MAKERS_IRON: u32 = 189
+const MAKERS_PAPER: u32 = 190
+const MAKERS_PETROL: u32 = 192
+const MAKERS_DEEPTEAL: u32 = 193
+const MAKERS_TEAL: u32 = 194
+const MAKERS_AQUA: u32 = 195
+const MAKERS_ABYSS: u32 = 198
+const MAKERS_LEAF1: u32 = 202
+const MAKERS_LEAF2: u32 = 203
+const MAKERS_LEAF3: u32 = 204
+const MAKERS_LEAF4: u32 = 205
+const MAKERS_LEAF5: u32 = 206
+const MAKERS_WALL: u32 = 140
+const MAKERS_FLOOR: u32 = 141
+const MAKERS_BRICKS: u32 = 142
+const MAKERS_ROOFING: u32 = 143
+const MAKERS_BRASSWORK: u32 = 144
+const MAKERS_INSIDE: u32 = 145
+const MAKERS_INWOOD: u32 = 146
+const MAKERS_YARD: u32 = 147
+const MAKERS_GRASS: u32 = 148
+const MAKERS_EARTH: u32 = 149
+const MAKERS_STUCCO: u32 = 150
+const MAKERS_CLAD: u32 = 151
+const MAKERS_CHECKER: u32 = 152
+const MAKERS_CHECKER2: u32 = 153
+const MAKERS_INCLOTH: u32 = 154
+const MAKERS_STEAMY: u32 = 155
+const MAKERS_SIDING: u32 = 156
+const MAKERS_GILTLEAF: u32 = 157
+const MAKERS_CUT: u32 = 158
+const MAKERS_GLAZING: u32 = 159
+const MAKERS_GRAVEL: u32 = 160
+const MAKERS_INFLAT: u32 = 161
+const MAKERS_INBRICK: u32 = 162
+const MAKERS_TILEWORK: u32 = 163
+const MAKERS_SETTS: u32 = COBBLES
+const MAKERS_STAVES: u32 = BOARDS
+
+fn makers_paints() -> Vec<V3> {
+    let p = sun_paints()
+    mix_row(mut p, OWN_WARM, [v3(0.93, 0.62, 0.08), v3(0.99, 0.75, 0.18), v3(0.90, 0.60, 0.28), v3(0.97, 0.76, 0.48), v3(0.62, 0.38, 0.20), v3(0.38, 0.24, 0.16), v3(1.00, 0.94, 0.80), v3(0.86, 0.48, 0.20)])
+    mix_row(mut p, OWN_RED, [v3(0.72, 0.30, 0.16), v3(0.56, 0.25, 0.14), v3(0.82, 0.42, 0.22), v3(0.80, 0.52, 0.14), v3(0.36, 0.20, 0.13), v3(0.84, 0.58, 0.38), v3(0.99, 0.82, 0.50), v3(0.93, 0.76, 0.56)])
+    mix_row(mut p, OWN_VIOLET, [v3(0.88, 0.72, 0.50), v3(0.62, 0.52, 0.42), v3(0.8, 0.7, 0.6), v3(0.5, 0.4, 0.3), v3(0.86, 0.70, 0.46)])
+    mix_row(mut p, OWN_BLUE, [v3(0.17, 0.21, 0.23), v3(0.30, 0.29, 0.28), v3(0.24, 0.29, 0.31), v3(0.88, 0.88, 0.82), v3(0.70, 0.71, 0.71), v3(0.28, 0.29, 0.31), v3(1.00, 0.98, 0.93)])
+    mix_row(mut p, OWN_TEAL, [v3(0.06, 0.36, 0.40), v3(0.05, 0.28, 0.32), v3(0.14, 0.50, 0.50), v3(0.42, 0.68, 0.66), v3(0.6, 0.8, 0.78), v3(0.3, 0.6, 0.55), v3(0.08, 0.20, 0.24)])
+    mix_row(mut p, OWN_GREEN, [v3(0.6, 0.7, 0.5), v3(0.5, 0.52, 0.24), v3(0.80, 0.78, 0.32), v3(0.62, 0.68, 0.26), v3(0.44, 0.58, 0.26), v3(0.28, 0.47, 0.28), v3(0.18, 0.36, 0.28)])
+    remix(mut p, LIME, v3(0.80, 0.78, 0.36))
+    remix(mut p, SPRING, v3(0.62, 0.68, 0.28))
+    remix(mut p, GRASS, v3(0.46, 0.58, 0.28))
+    remix(mut p, FERN, v3(0.30, 0.48, 0.30))
+    remix(mut p, PINE, v3(0.20, 0.38, 0.30))
+    remix(mut p, FOREST, v3(0.16, 0.32, 0.28))
+    remix(mut p, GREEN, v3(0.46, 0.58, 0.28))
+    remix(mut p, DEEP_GREEN, v3(0.26, 0.42, 0.30))
+    remix(mut p, MEADOW_A, v3(0.50, 0.58, 0.26))
+    remix(mut p, MEADOW_B, v3(0.80, 0.74, 0.34))
+    remix(mut p, MEADOW_C, v3(0.90, 0.68, 0.30))
+    remix(mut p, LOAM, v3(0.60, 0.38, 0.26))
+    remix(mut p, TOPSOIL, v3(0.50, 0.34, 0.26))
+    remix(mut p, SUBSOIL, v3(0.82, 0.56, 0.34))
+    remix(mut p, MARL, v3(0.94, 0.78, 0.54))
+    remix(mut p, PANEL, v3(0.32, 0.35, 0.36))
+    remix(mut p, TILE_TEAL, v3(0.12, 0.46, 0.48))
+    remix(mut p, TILE_BLUE, v3(0.08, 0.34, 0.38))
+    remix(mut p, TILE_GOLD, v3(0.96, 0.70, 0.16))
+    remix(mut p, HONEYWOOD, v3(0.90, 0.64, 0.36))
+    remix(mut p, CEDAR, v3(0.72, 0.45, 0.26))
+    remix(mut p, WALNUT, v3(0.48, 0.30, 0.20))
+    remix(mut p, COPPER, v3(0.86, 0.50, 0.26))
+    remix(mut p, BRASS, v3(0.98, 0.76, 0.30))
+    for c in [CRIMSON, SCARLET, POPPY, RUBY, BARN, TERRACOTTA, MAGENTA, AUBERGINE] { remix(mut p, c, v3(0.74, 0.32, 0.17)) }
+    for c in [CORAL, ROSE, PINK, BLOSSOM, ORANGE, TANGERINE, PEACHY, APRICOT] { remix(mut p, c, v3(0.88, 0.52, 0.22)) }
+    for c in [YELLOW, SUNFLOWER, LEMON, MARIGOLD, AMBER, MUSTARD] { remix(mut p, c, v3(0.95, 0.68, 0.16)) }
+    for c in [COBALT, CERULEAN, ULTRAMARINE, TURQUOISE, JADE, DENIM, TEAL, EMERALD, VIOLET, WISTERIA, SKYBLUE] { remix(mut p, c, v3(0.12, 0.46, 0.48)) }
+    for c in [LILAC, PERIWINKLE, AQUA, MINT] { remix(mut p, c, v3(0.62, 0.74, 0.68)) }
+    remix(mut p, INDIGO, v3(0.10, 0.28, 0.32))
+    remix(mut p, SLATEBLUE, v3(0.34, 0.40, 0.42))
+    p
+}
+
+fn makers_looks() -> Vec<Look> {
+    let l = sun_looks()
+    let warm = v3(0.12, 0.24, 0.26)
+    set_look(mut l, MAKERS_WALL, Look { pale: 2.6, rough: 0.04, wash: v3(1.0, 0.94, 0.82), pitch: 11.0, ink: 7, tinted: true, most: 0.22, pencil: 0.6, cool: v3(0.14, 0.20, 0.18), line: 0.7 })
+    set_look(mut l, MAKERS_FLOOR, Look { lay: .Plank, w: 3.0, h: 0.32, bevel: 0.012, pale: 2.4, rough: 0.03, motley: 0.35, wash: v3(0.96, 0.70, 0.40), pitch: 10.0, ink: 7, tinted: true, most: 0.3, pencil: 0.6, cool: warm })
+    set_look(mut l, MAKERS_INSIDE, Look { pale: 2.2, rough: 0.0, wash: v3(0.98, 0.96, 0.90), pitch: 8.0, ink: 11, tinted: true, most: 0.35, line: 0.85, pencil: 0.4, cool: v3(0.16, 0.20, 0.18) })
+    set_look(mut l, MAKERS_INWOOD, Look { pale: 2.2, rough: 0.03, wash: v3(0.93, 0.68, 0.40), pitch: 8.0, ink: 7, tinted: true, most: 0.38, line: 0.85, pencil: 0.5, cool: warm })
+    set_look(mut l, MAKERS_INCLOTH, Look { pale: 2.4, rough: 0.0, wash: v3(0.99, 0.95, 0.86), pitch: 7.5, line: 0.8, ink: 7, tinted: true, most: 0.3, pencil: 0.5, cool: v3(0.16, 0.20, 0.18) })
+    set_look(mut l, MAKERS_INFLAT, Look { pale: 2.6, rough: 0.0, wash: v3(0.95, 0.9, 0.8), lined: false, ink: 11, line: 0.55, most: 0.25, pencil: 0.3, cool: v3(0.12, 0.16, 0.14) })
+    set_look(mut l, MAKERS_CHECKER, Look { lay: .Tiles, w: 0.6, h: 0.6, bevel: 0.015, pale: 2.4, rough: 0.02, wash: v3(0.98, 0.88, 0.72), pair: MAKERS_SAND, ink: 7, most: 0.3, cool: warm, pencil: 0.5 })
+    set_look(mut l, MAKERS_CHECKER2, Look { lay: .Tiles, w: 0.6, h: 0.6, bevel: 0.015, pale: 2.4, rough: 0.02, wash: v3(0.97, 0.90, 0.76), pair: MAKERS_BUFF, ink: 7, most: 0.3, cool: warm, pencil: 0.5 })
+    set_look(mut l, MAKERS_INBRICK, Look { lay: .Ashlar, w: 0.5, h: 0.22, pale: 2.4, bevel: 0.015, motley: 0.6, wash: v3(0.84, 0.48, 0.30), pitch: 9.0, ink: 10, most: 0.3, cool: warm, pencil: 0.6 })
+    set_look(mut l, MAKERS_TILEWORK, Look { pale: 2.4, most: 0.25, wash: v3(1.0, 0.95, 0.84), pair: MAKERS_MUSTARD, net: MAKERS_STRAW, spot: MAKERS_TERRA, cool: warm, ..look_of(l, ZELLIGE) })
+
+    set_look(mut l, MAKERS_BRICKS, Look { lay: .Ashlar, w: 0.62, h: 0.26, pale: 1.05, bevel: 0.02, motley: 0.8, wash: v3(0.76, 0.34, 0.19), pitch: 9.0, ink: 10, edge: 10, most: 0.55, cool: v3(0.22, 0.34, 0.22) })
+    set_look(mut l, MAKERS_ROOFING, Look { lay: .Scale, w: 0.5, h: 0.44, bevel: 0.03, pale: 1.05, rough: 0.03, motley: 0.4, wash: v3(0.10, 0.42, 0.46), pitch: 9.0, ink: 9, edge: 9, most: 0.55, cool: v3(0.34, 0.26, 0.10), tinted: true })
+    set_look(mut l, MAKERS_BRASSWORK, Look { pale: 1.6, rough: 0.0, wash: v3(1.0, 0.76, 0.24), pitch: 7.0, ink: 7, edge: 7, line: 0.9, most: 0.35, pencil: 0.3, cool: v3(0.06, 0.30, 0.40), tinted: true })
+    set_look(mut l, MAKERS_YARD, Look { lay: .Ashlar, w: 0.8, h: 0.4, bevel: 0.02, pale: 1.25, rough: 0.02, motley: 0.8, mixed: 0.12, wash: v3(0.94, 0.72, 0.48), pitch: 12.0, ink: 7, most: 0.22, pencil: 0.6, cool: v3(0.24, 0.28, 0.20) })
+    set_look(mut l, MAKERS_GRASS, Look { w: 4.0, wash: v3(0.68, 0.68, 0.30), cool: v3(0.40, 0.30, 0.16), ink: 6, edge: 6, most: 0.45, ..look_of(l, MEADOW) })
+    set_look(mut l, MAKERS_EARTH, Look { h: 0.7, pale: 1.05, wash: v3(0.78, 0.48, 0.30), pair: LOAM, net: SUBSOIL, spot: MARL, most: 0.5, cool: v3(0.24, 0.30, 0.22), ..look_of(l, LOAMY) })
+    set_look(mut l, MAKERS_STUCCO, Look { pale: 1.1, wash: v3(1.0, 0.78, 0.30), most: 0.5, cool: v3(0.14, 0.28, 0.30), ..look_of(l, LIMEWASH) })
+    set_look(mut l, MAKERS_CLAD, Look { pale: 1.05, wash: v3(0.10, 0.40, 0.43), most: 0.55, ink: 9, ..look_of(l, BOARDS) })
+    set_look(mut l, MAKERS_SIDING, Look { pale: 1.05, wash: v3(0.98, 0.74, 0.24), most: 0.5, cool: v3(0.14, 0.28, 0.30), ..look_of(l, SIDING) })
+    set_look(mut l, MAKERS_STEAMY, Look { pale: 3.0, thin: 0.8, rough: 0.0, wash: v3(1.0, 0.98, 0.95), lined: false, ink: 9, edge: 9, line: 0.35, most: 0.05, pencil: 0.0, cool: v3(0.10, 0.08, 0.05) })
+    set_look(mut l, MAKERS_GILTLEAF, Look { pale: 1.3, cool: v3(0.02, 0.26, 0.40), ember: v3(0.02, 0.26, 0.40), most: 0.3, ink: 7, edge: 7, pencil: 0.6, ..look_of(l, CANOPY) })
+    set_look(mut l, MAKERS_CUT, Look { pale: 1.3, rough: 0.03, wash: v3(0.62, 0.38, 0.22), pitch: 8.0, ink: 7, tinted: true, most: 0.5, line: 1.0, cool: warm })
+    set_look(mut l, MAKERS_GLAZING, Look { lay: .Mullion, w: 0.6, h: 0.7, bevel: 0.0, pale: 2.0, rough: 0.0, mixed: 0.15, wash: v3(0.80, 0.86, 0.82), ink: 11, edge: 11, line: 0.8, most: 0.15, crisp: true, pencil: 0.4 })
+    set_look(mut l, MAKERS_GRAVEL, Look { wash: v3(0.98, 0.84, 0.58), cool: v3(0.24, 0.28, 0.22), ..look_of(l, DIRT) })
+
+    set_look(mut l, MAKERS_SETTS, Look { lay: .Ashlar, w: 0.5, h: 0.4, bevel: 0.02, pale: 1.25, rough: 0.02, motley: 0.5, wash: v3(0.70, 0.58, 0.46), pitch: 12.0, ink: 7, most: 0.22, pencil: 0.5, cool: v3(0.24, 0.26, 0.20) })
+    set_look(mut l, MAKERS_STAVES, Look { lay: .Plank, w: 6.0, h: 0.3, bevel: 0.015, pale: 1.05, rough: 0.03, motley: 0.4, wash: v3(0.98, 0.68, 0.12), pitch: 9.0, ink: 7, most: 0.5, cool: v3(0.14, 0.28, 0.30) })
+    set_look(mut l, SOLAR, Look { wash: v3(0.22, 0.25, 0.26), ink: 11, edge: 11, ..look_of(l, SOLAR) })
+    set_look(mut l, SOLAR_LEAF, Look { wash: v3(0.24, 0.30, 0.33), ..look_of(l, SOLAR_LEAF) })
+    set_look(mut l, MEADOW, look_of(l, MAKERS_GRASS))
+    set_look(mut l, SOD, Look { wash: v3(0.58, 0.62, 0.28), ..look_of(l, SOD) })
+    set_look(mut l, DIRT, look_of(l, MAKERS_GRAVEL))
+    set_look(mut l, HEART, Look { wash: v3(0.20, 0.34, 0.28), ..look_of(l, HEART) })
+    for m in [TIMBER, ENAMEL, CANVAS, METAL, PAINTED, FRUIT, INLAY, DECK, WOOD, WICKER, CASK, CLOTH] {
+        let o = look_of(l, m)
+        set_look(mut l, m, Look { pale: o.pale * 1.35, most: min(o.most, 0.55), ..o })
+    }
+    set_look(mut l, FABRIC, Look { pale: 1.5, most: 0.5, ..look_of(l, FABRIC) })
+    set_look(mut l, FLESH, Look { pale: 1.5, ..look_of(l, FLESH) })
+    set_look(mut l, LOCKS, Look { pale: 1.3, ..look_of(l, LOCKS) })
+    set_look(mut l, STONE, Look { wash: v3(0.92, 0.82, 0.68), cool: v3(0.22, 0.26, 0.22), ..look_of(l, STONE) })
+    set_look(mut l, WATER, Look { wash: v3(0.18, 0.52, 0.54), ..look_of(l, WATER) })
+    l
+}

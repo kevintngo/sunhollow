@@ -1,0 +1,122 @@
+namespace city
+
+fn Kit.dyeworks_bud(mut k: Kit, p: V3, r: f32, h: f32, c: u32) {
+    k.use(dyeworks_bloom(c), c)
+    let _ = k.fresh()
+    let o = v2(0.0, 0.0)
+    let top = p.add(v3(0.0, h, 0.0))
+    let n: u64 = 6
+    for i in 0..n {
+        let a0 = f(i) / f(n) * TAU + p.x
+        let a1 = a0 + TAU / f(n)
+        let d0 = heading(a0)
+        let d1 = heading(a1)
+        let m0 = p.go(d0, r).add(v3(0.0, h * 0.45, 0.0))
+        let m1 = p.go(d1, r).add(v3(0.0, h * 0.45, 0.0))
+        let n0 = d0.go(UPWARD, 0.8).norm()
+        let n1 = d1.go(UPWARD, 0.8).norm()
+        k.tri(m0, top, m1, n0, UPWARD, n1, o, o, o)
+        k.tri(m0, m1, p.add(v3(0.0, -h * 0.2, 0.0)), n0, n1, d0, o, o, o)
+    }
+}
+
+fn Kit.dyeworks_spire(mut k: Kit, p: V3, h: f32, r: f32, c: u32, tip: u32, lean: V3) {
+    let o = v2(0.0, 0.0)
+    let mid = p.add(v3(0.0, h * 0.55, 0.0)).add(lean.mul(0.5))
+    let top = p.add(v3(0.0, h, 0.0)).add(lean)
+    let low = p.add(v3(0.0, h * 0.3, 0.0))
+    for part in 0..2 {
+        let cc = if part == 0 { c } else { tip }
+        k.use(dyeworks_bloom(cc), cc)
+        let _ = k.fresh()
+        for i in 0..5 {
+            let d0 = heading(f(i) * 1.2566 + p.z)
+            let d1 = heading(f(i + 1) * 1.2566 + p.z)
+            if part == 0 {
+                k.tri(low.go(d0, r), mid.go(d0, r * 0.75), mid.go(d1, r * 0.75), d0, d0, d1, o, o, o)
+                k.tri(low.go(d0, r), mid.go(d1, r * 0.75), low.go(d1, r), d0, d1, d1, o, o, o)
+            } else {
+                k.tri(mid.go(d0, r * 0.75), top, mid.go(d1, r * 0.75), d0.go(UPWARD, 0.4).norm(), UPWARD, d1.go(UPWARD, 0.4).norm(), o, o, o)
+            }
+        }
+    }
+}
+
+fn dyeworks_crop(kind: u64) -> (u32, u32, u32) {
+    match kind % 6 {
+        0 => (DYEWORKS_INDIGO, DYEWORKS_ULTRA, DYEWORKS_NAVY)
+        1 => (DYEWORKS_SAFFRON, DYEWORKS_STRAW, DYEWORKS_AMBER)
+        2 => (DYEWORKS_SAFFRON, DYEWORKS_STRAW, DYEWORKS_AMBER)
+        3 => (DYEWORKS_MIST, DYEWORKS_PERI, DYEWORKS_AI)
+        4 => (DYEWORKS_AI, DYEWORKS_PERI, DYEWORKS_COBALT)
+        _ => (DYEWORKS_MIST, DYEWORKS_WHITE, DYEWORKS_PERI)
+    }
+}
+
+fn Kit.dyeworks_bed(mut k: Kit, line: [V3], half: f32, kind: u64) {
+    let n = line.len() - 1
+    if n < 2 { return }
+    let (c1, c2, c3) = dyeworks_crop(kind)
+    let sides: Vec<V3> = []
+    for i in 0..n + 1 {
+        let d = line[umin(i + 1, n)].sub(line[if i > 0 { i - 1 } else { 0 }]).norm()
+        sides.push(v3(-d.z, 0.0, d.x))
+    }
+    let len = line[n].sub(line[0]).len()
+    let tall: f32 = 0.42
+    k.cloth(6, n, 1.0, 0, { u, v => (if abs(u - 0.5) > 0.4 { DYEWORKS_BED } else { dyeworks_bloom(c3) }, if abs(u - 0.5) > 0.4 { DYEWORKS_LEAF3 } else { c3 }) }, { u, v =>
+        let i = umin((v * f(n) + 0.5).to_u64(), n)
+        let w = u * 2.0 - 1.0
+        let endk = min(min(f(i), f(n - i)) / 1.5, 1.0)
+        line[i].go(sides[i], w * half * (0.6 + 0.4 * endk)).add(v3(0.0, tall * sqrt(max(1.0 - w * w, 0.0)) * (0.4 + 0.6 * endk) - 0.02, 0.0))
+    })
+    let count = (len * half * 2.0 * 26.0).to_u64()
+    let spiky = kind % 6 == 0 || kind % 6 == 1 || kind % 6 == 4
+    for j in 0..count {
+        let q = k.dice.roll() * f(n)
+        let i = umin(q.to_u64(), n - 1)
+        let w = k.dice.sway(0.92)
+        let p = line[i].lerp(line[i + 1], q - f(i)).go(sides[i], w * half).add(v3(0.0, tall * sqrt(max(1.0 - w * w, 0.0)) - 0.06, 0.0))
+        let c = if k.dice.roll() < 0.6 { c1 } else { c2 }
+        if spiky {
+            k.dyeworks_spire(p.add(v3(0.0, -0.15, 0.0)), k.dice.span(0.5, 0.85), 0.1, c, if c == c1 { dyeworks_light(c) } else { c1 }, v3(k.dice.sway(0.08), 0.0, k.dice.sway(0.08)))
+        } else {
+            k.dyeworks_bud(p.add(v3(0.0, k.dice.span(0.02, 0.14), 0.0)), k.dice.span(0.11, 0.15), 0.13, c)
+        }
+        if j % 3 == 0 {
+            let o = heading(k.dice.roll() * TAU)
+            k.blade(p, o.add(v3(0.0, 0.7, 0.0)), 0.3, 0.12, if j % 2 == 0 { DYEWORKS_LEAF2 } else { DYEWORKS_LEAF3 })
+        }
+    }
+}
+
+fn Kit.dyeworks_beds_along(mut k: Kit, path: [V3], half: f32, kind: u64, keep: (f32, f32) -> bool) {
+    let run: Vec<V3> = []
+    for i in 0..path.len() + 1 {
+        if i < path.len() && keep(path[i].x, path[i].z) { run.push(path[i]) } else {
+            if run.len() > 3 { k.dyeworks_bed(run, half, kind) }
+            run.clear()
+        }
+    }
+}
+
+fn dyeworks_field_ok(shore: Shore, x: f32, z: f32) -> bool {
+    let b = dyeworks_in_bank(x, z)
+    abs(x) < 11.6 && abs(z) < 11.6 && b.y > 0.0 && shore.at(x, z) < -0.8
+}
+
+fn Kit.dyeworks_fields(mut k: Kit, shore: Shore) {
+    let kinds: [u64; 8] = [0, 3, 2, 0, 4, 5, 0, 3]
+    for i in 0..8 {
+        let v = 2.6 + 0.95 * f(i)
+        let path: Vec<V3> = []
+        for j in 0..101 { let u = mix(-11.0, 11.0, f(j) / 100.0); path.push(dyeworks_bank_at(u, v - 0.03 * u * u * (if u > 0.0 { 1.6 } else { 0.8 }))) }
+        k.dyeworks_beds_along(path, 0.46, kinds[i], { x, z => dyeworks_field_ok(shore, x, z) })
+    }
+}
+
+fn Kit.dyeworks_tree(mut k: Kit, p: V3, tall: f32, wide: f32, seed: u32, violet: bool) {
+    let colors: Vec<u32> = if violet { [DYEWORKS_MIST, DYEWORKS_PERI, DYEWORKS_AI, DYEWORKS_AI, DYEWORKS_COBALT, DYEWORKS_ULTRA] } else { [DYEWORKS_LEAF1, DYEWORKS_LEAF2, DYEWORKS_LEAF2, DYEWORKS_LEAF3, DYEWORKS_LEAF3, DYEWORKS_LEAF4] }
+    let fruit: Vec<u32> = if violet { [DYEWORKS_MIST, DYEWORKS_PERI] } else { [DYEWORKS_LEAF1, DYEWORKS_LEAF2] }
+    let _ = k.broadleaf(p.x, p.y, p.z, Treeish { tall, wide, clear: tall * 0.36, thick: 0.05 * tall, colors, fruit, fruits: if violet { 10 } else { 5 }, bark: DYEWORKS_TIMBER, seed })
+}

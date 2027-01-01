@@ -1,0 +1,186 @@
+namespace city
+
+fn dyeworks_pattern(kind: u64, one: u32, two: u32, x: f32, y: f32, w: f32, l: f32) -> u32 {
+    let e = min(x, w - x)
+    let end = l - y
+    let cx = x - w * 0.5
+    match kind % 8 {
+        0 => {
+            if e < w * 0.1 || (end > 0.25 && end < 0.6) || (end > 0.8 && end < 0.95) { two } else { one }
+        }
+        1 => {
+            let q = fract(y / 1.2)
+            if q < 0.22 { two } else if q > 0.5 && q < 0.6 { dyeworks_light(one) } else { one }
+        }
+        2 => {
+            let q = y / l + 0.04 * sin(x * 5.0)
+            let band = fract(y / 1.6 + 0.12 * abs(sin(x * 3.0)))
+            if band < 0.1 && q > 0.15 { DYEWORKS_WHITE } else if q < 0.2 { DYEWORKS_WHITE } else if q < 0.38 { two } else if q < 0.75 { one } else { dyeworks_deep(one) }
+        }
+        3 => {
+            let q = fract((y + abs(fract(x / 0.9) - 0.5) * 0.9) / 1.0)
+            if e < 0.1 { two } else if q < 0.3 { two } else { one }
+        }
+        4 => {
+            let s = w * 0.5
+            let gx = abs(fract(x / s) - 0.5)
+            let gy = abs(fract(y / (s * 1.2)) - 0.5)
+            let d = gx + gy
+            if e < 0.1 || end < 0.3 { two } else if d < 0.16 { dyeworks_light(one) } else if d < 0.34 { two } else { one }
+        }
+        5 => {
+            let gx = fract(x / 0.6) < 0.4
+            let gy = fract(y / 0.6) < 0.4
+            if gx && gy { two } else if gx || gy { dyeworks_light(one) } else { one }
+        }
+        6 => {
+            let row = std.f32.floor(y / 0.5)
+            let gx = fract(x / 0.5 + 0.5 * row) - 0.5
+            let gy = fract(y / 0.5) - 0.5
+            if e < 0.14 || end < 0.35 { two } else if gx * gx + gy * gy < 0.07 { DYEWORKS_WHITE } else { one }
+        }
+        _ => {
+            let cy = y - min(l * 0.4, 2.6)
+            let big = w * 0.4
+            if e < 0.12 || (end > 0.2 && end < 0.55) || (y > 0.2 && y < 0.35) { two } else if cy > big * 1.5 && fract((cy - abs(cx) * 0.6) / 1.2) < 0.25 { two } else { one }
+        }
+    }
+}
+
+@derive(Copy)
+struct DyeworksHang { w: f32, l: f32, blow: f32, amp: f32, ph: f32, t: f32, out: f32 = 0.3, folds: f32 = 1.0 }
+
+fn DyeworksHang.at(h: DyeworksHang, u: f32, v: f32) -> V3 {
+    let y = v * h.l
+    let g = power(v, 1.3)
+    let wave = sin(y * 1.25 - h.t * TAU + h.ph + u * 1.2)
+    let wave2 = sin(y * 2.3 - h.t * TAU * 2.0 + h.ph * 2.0 - u * 2.0)
+    let gust = 0.8 + 0.2 * sin(h.t * TAU + h.ph)
+    let side = h.blow * g * gust + h.amp * 0.5 * wave * g
+    let fold = 0.10 * h.folds * sin(u * h.w * 7.0 + h.ph + y * 0.4) * (0.4 + 0.6 * v)
+    let belly = h.out * sin(min(v * 1.2, 1.0) * PI * 0.8) * (0.6 + 0.4 * sin(u * PI))
+    let z = belly + h.amp * (wave + 0.35 * wave2) * (0.15 + 0.85 * g) * min(v * 6.0, 1.0) + fold
+    let twist = 0.5 * h.amp * sin(y * 0.8 - h.t * TAU + h.ph) * g
+    let x = (u - 0.5) * h.w * (1.0 - 0.06 * v)
+    v3(x + side, -y * (1.0 - 0.5 * sq(h.blow / h.l) * g) + 0.06 * wave * g, z + x * twist)
+}
+
+fn Kit.dyeworks_hang(mut k: Kit, h: DyeworksHang, kind: u64, one: u32, two: u32, fine: f32) {
+    let nu = umax((h.w * fine).to_u64(), 4)
+    let nv = umax((h.l * fine).to_u64(), 6)
+    k.cloth(nu, nv, 1.0, 0, { u, v => let c = dyeworks_pattern(kind, one, two, u * h.w, v * h.l, h.w, h.l); (dyeworks_silk(c), c) }, { u, v => h.at(u, v) })
+    if kind % 8 == 7 {
+        let big = h.w * 0.4
+        let cy = min(h.l * 0.4, 2.6)
+        k.use(dyeworks_silk(two), two)
+        let _ = k.fresh()
+        let o = v3(0.0, 0.0, 0.05)
+        let mid = h.at(0.5, cy / h.l).add(o)
+        for i in 0..24 {
+            let a0 = f(i) / 24.0 * TAU
+            let a1 = f(i + 1) / 24.0 * TAU
+            k.flat3(mid, dyeworks_on_hang(h, cos(a1) * big * 0.5, cy + sin(a1) * big * 0.5), dyeworks_on_hang(h, cos(a0) * big * 0.5, cy + sin(a0) * big * 0.5))
+        }
+        for i in 0..12 {
+            let a = f(i) / 12.0 * TAU
+            let l = if i % 2 == 0 { big * 1.05 } else { big * 0.85 }
+            k.flat3(dyeworks_on_hang(h, cos(a - 0.16) * big * 0.62, cy + sin(a - 0.16) * big * 0.62), dyeworks_on_hang(h, cos(a) * l, cy + sin(a) * l), dyeworks_on_hang(h, cos(a + 0.16) * big * 0.62, cy + sin(a + 0.16) * big * 0.62))
+        }
+    }
+}
+
+fn dyeworks_on_hang(h: DyeworksHang, x: f32, y: f32) -> V3 { h.at(0.5 + x / h.w, y / h.l).add(v3(0.0, 0.0, 0.06)) }
+
+fn Kit.dyeworks_spread(mut k: Kit, w: f32, l: f32, kind: u64, one: u32, two: u32, seed: f32) {
+    let nu = umax((w * 10.0).to_u64(), 6)
+    let nv = umax((l * 10.0).to_u64(), 6)
+    k.cloth(nu, nv, 1.0, 0, { u, v => let c = dyeworks_pattern(kind, one, two, u * w, v * l, w, l); (dyeworks_silk(c), c) }, { u, v =>
+        v3((u - 0.5) * w + 0.05 * sin(v * 5.0 + seed), 0.04 + 0.025 * sin(u * 9.0 + v * 7.0 + seed) + 0.02 * sin(v * 23.0 + u * 3.0), v * l)
+    })
+}
+
+fn Kit.dyeworks_bolt(mut k: Kit, a: V3, b: V3, r: f32, c: u32, band: u32) {
+    let d = b.sub(a)
+    let back = k.put(along_y(a, b))
+    let l = d.len()
+    k.use(dyeworks_silk(c), c)
+    k.lathe([v2(0.0, 0.0), v2(r * 0.9, 0.0), v2(r, 0.03), v2(r, l - 0.03), v2(r * 0.9, l), v2(0.0, l)], 14)
+    k.use(dyeworks_silk(band), band)
+    for q in [0.22f32, 0.72] { k.lathe([v2(r * 1.04, l * q), v2(r * 1.04, l * q + 0.07)], 14) }
+    k.use(DYEWORKS_FLAT, dyeworks_deep(c))
+    k.lathe([v2(r * 0.5, l + 0.005), v2(r * 0.3, l + 0.005)], 14)
+    k.lathe([v2(r * 0.3, -0.005), v2(r * 0.5, -0.005)], 14)
+    k.at = back
+}
+
+fn Kit.dyeworks_folds(mut k: Kit, p: V3, turn: f32, n: u64, seed: u64) {
+    let b = k.put(spot(p.x, p.y, p.z, turn))
+    for i in 0..n {
+        let c = dyeworks_hue(seed + i)
+        let m = k.put(shift(0.03 * sway(hash((seed * 7 + i).to_u32())), f(i) * 0.11, 0.0).then(turn_y(0.12 * sway(hash((seed + i * 5).to_u32())))))
+        k.use(dyeworks_silk(c), c)
+        k.box(-0.3, 0.0, -0.22, 0.3, 0.11, 0.22)
+        k.use(DYEWORKS_FLAT, dyeworks_light(c))
+        k.box(-0.305, 0.04, 0.215, 0.305, 0.065, 0.225)
+        k.at = m
+    }
+    k.at = b
+}
+
+fn Kit.dyeworks_bale(mut k: Kit, s: f32, c: u32) {
+    let b = k.put(sized(s))
+    for i in 0..4 {
+        let d = if i == 1 { dyeworks_light(c) } else if i == 3 { dyeworks_deep(c) } else { c }
+        k.use(dyeworks_silk(d), d)
+        let y = 0.08 + 0.15 * f(i)
+        k.box(-0.42, y - 0.075, -0.3, 0.42, y + 0.075, 0.3)
+        for m in [-1.0f32, 1.0] { k.rod(v3(m * 0.42, y, -0.3), v3(m * 0.42, y, 0.3), 0.078, 8) }
+    }
+    k.use(DYEWORKS_ROPE, 0)
+    for x in [-0.22f32, 0.22] {
+        k.tube([v3(x, 0.0, 0.31), v3(x, 0.62, 0.31), v3(x, 0.62, -0.31), v3(x, 0.0, -0.31)], [0.022], 5)
+    }
+    k.at = b
+}
+
+fn Kit.dyeworks_hank(mut k: Kit, p: V3, l: f32, c: u32, sw: f32) {
+    k.use(DYEWORKS_WOOL, c)
+    k.tube([p.add(v3(0.0, -l, 0.05 + sw)), p.add(v3(0.0, -l * 0.5, 0.07 + sw * 0.4)), p.add(v3(0.0, 0.0, 0.06)), p.add(v3(0.0, 0.07, 0.0)), p.add(v3(0.0, 0.0, -0.06)), p.add(v3(0.0, -l * 0.5, -0.07 + sw * 0.4)), p.add(v3(0.0, -l, -0.05 + sw))],
+        [0.07, 0.06, 0.06, 0.06, 0.06, 0.06, 0.07], 7)
+    k.ball(p.add(v3(0.0, -l, sw)), v3(0.08, 0.09, 0.12), 8)
+}
+
+@derive(Copy)
+struct DyeworksRiver { d: V3, side: V3, up: V3, w: f32, sag: f32, ph: f32, t: f32 }
+
+fn dyeworks_river_of(d: V3, w: f32, sag: f32, tilt: f32, ph: f32, t: f32) -> DyeworksRiver {
+    let e = d.norm()
+    let flat = UPWARD.cross(e).norm()
+    if flat.dot(TOWARD) < 0.0 { flat = flat.mul(-1.0) }
+    let up0 = e.cross(flat).norm()
+    if up0.y < 0.0 { up0 = up0.mul(-1.0) }
+    let side = up0.mul(cos(tilt)).go(flat, -sin(tilt)).norm()
+    DyeworksRiver { d, side, up: e.cross(side).norm(), w, sag, ph, t }
+}
+
+fn DyeworksRiver.at(r: DyeworksRiver, u: f32, v: f32) -> V3 {
+    let len = r.d.len()
+    let hold = sin(v * PI)
+    let env = power(hold, 0.7)
+    let s = v * len
+    let wave = sin(s * 0.9 - r.t * TAU + r.ph)
+    let wave2 = sin(s * 1.7 - r.t * TAU * 2.0 + r.ph + u * 2.0)
+    let roll = 0.45 * sin(s * 0.55 - r.t * TAU + r.ph * 1.3) * env
+    let across = r.side.mul(cos(roll)).go(r.up, sin(roll))
+    let c = r.d.mul(v).add(v3(0.0, -4.0 * r.sag * v * (1.0 - v) + 0.25 * wave * env, 0.0)).go(r.up, 0.35 * wave * env)
+    let x = (u - 0.5) * r.w * (0.8 + 0.2 * env)
+    c.go(across, x).go(r.up, (0.10 * wave2 + 0.12 * sin(u * PI)) * env + 0.04 * sin(u * 10.0 + s))
+}
+
+fn Kit.dyeworks_river_cloth(mut k: Kit, r: DyeworksRiver, kind: u64, one: u32, two: u32) {
+    let len = r.d.len()
+    k.cloth(10, umax((len * 5.0).to_u64(), 20), 1.0, 0, { u, v =>
+        let c = dyeworks_pattern(kind, one, two, u * r.w, v * len + 1.0, r.w, len + 3.0)
+        (dyeworks_silk(c), c)
+    }, { u, v => r.at(u, v) })
+}

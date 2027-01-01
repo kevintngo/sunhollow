@@ -1,0 +1,121 @@
+namespace city
+
+fn tulip_loop(x0: f32, x1: f32) -> Vec<V3> {
+    let z = TULIP_TOW_Z
+    let d: f32 = 0.4
+    let n = umax(((x1 - x0) / 2.5).to_u64(), 2)
+    let out: Vec<V3> = []
+    for i in 0..n + 1 { out.push(v3(mix(x0, x1, f(i) / f(n)), 0.02, z + d)) }
+    out.push(v3(x1 + 0.65, 0.02, z))
+    for i in 0..n + 1 { out.push(v3(mix(x1, x0, f(i) / f(n)), 0.02, z - d)) }
+    out.push(v3(x0 - 0.65, 0.02, z))
+    out
+}
+
+fn Kit.tulip_wheel(mut k: Kit, c: V3, r: f32, spin: f32, rim: u32) {
+    let b = k.put(shift(c.x, c.y, c.z).then(turn_y(-PI * 0.5)).then(turn_z(-spin)))
+    k.use(TULIP_TRIM, CHARCOAL)
+    k.prism_ring(r * 0.78, r, -0.05, 0.05, 20)
+    k.use(TULIP_TRIM, rim)
+    k.prism(ring2(0.0, 0.0, r * 0.3, 10), -0.06, 0.06)
+    for i in 0..6 {
+        let a = f(i) / 6.0 * TAU
+        k.rod(v3(cos(a) * r * 0.2, sin(a) * r * 0.2, 0.0), v3(cos(a) * r * 0.82, sin(a) * r * 0.82, 0.0), 0.025, 4)
+    }
+    k.at = b
+}
+
+fn Kit.tulip_handcart(mut k: Kit, stage: Stage, t: f32) {
+    let who = stage.folk[9]
+    let big = who.body.tall / 1.75
+    let at: f32 = -0.75
+    let q = k.person(who, pose_of(Doing { act: .Stroll, hold: .Push, gait: 1.22 }, t, who.body), shift(0.0, 0.0, at))
+    let g = grip_at(q, 0).mul(big).add(v3(0.0, 0.0, at))
+    let gx = abs(g.x)
+    k.use(TULIP_TRIM, WALNUT)
+    for m in [-1.0f32, 1.0] { k.tube([v3(m * gx, g.y, g.z - 0.08), v3(m * 0.3, 0.62, 0.05), v3(m * 0.3, 0.6, 1.0)], [0.025, 0.03, 0.03], 6) }
+    k.use(TULIP_TRIM, TULIP_DELFT)
+    k.box(-0.36, 0.58, 0.0, 0.36, 0.88, 1.05)
+    k.use(TULIP_TRIM, TULIP_CREAM)
+    k.box(-0.375, 0.7, -0.015, 0.375, 0.77, 1.065)
+    k.use(TULIP_TRIM, CHARCOAL)
+    k.rod(v3(-0.42, 0.34, 0.55), v3(0.42, 0.34, 0.55), 0.03, 5)
+    for m in [-1.0f32, 1.0] { k.tulip_wheel(v3(m * 0.42, 0.34, 0.55), 0.34, t * TAU * 4.0 / 6.0, TULIP_CREAM) }
+    k.tulip_bunch(v3(0.0, 0.92, 0.28), 0.34, 0.26, 0.26, 0.075, [TULIP_SCARLET, TULIP_SCARLET, TULIP_CORAL], 16)
+    k.tulip_bunch(v3(0.0, 0.92, 0.78), 0.34, 0.26, 0.26, 0.075, [TULIP_GOLDEN, TULIP_GOLDEN, TULIP_TANGERINE], 16)
+}
+
+fn tulip_driving(t: f32, high: f32, far: f32) -> Pose {
+    let w = sin(t * TAU)
+    Pose { head: v3(0.25 * w, 0.0, 0.0), ..seated(t, high).arms(arm_to(0.15, high + 0.42, far, 1), arm_to(-0.15, high + 0.42, far, 1)) }
+}
+
+fn Kit.tulip_hauler(mut k: Kit, stage: Stage, t: f32) {
+    for m in [-1.0f32, 1.0] { for z in [-0.62f32, 0.62] { k.tulip_wheel(v3(m * 0.4, 0.22, z), 0.22, t * TAU, TULIP_CREAM) } }
+    k.use(TULIP_TRIM, TULIP_SCARLET)
+    k.slab(rounded(-0.42, -1.08, 0.42, 1.0, 0.15), 0.26, 0.46)
+    k.slab(rounded(-0.42, 0.62, 0.42, 1.02, 0.18), 0.46, 0.92)
+    k.use(TULIP_TRIM, TULIP_CREAM)
+    k.slab(rounded(-0.435, -1.095, 0.435, 1.035, 0.18), 0.36, 0.43)
+    k.use(TULIP_TRIM, CHARCOAL)
+    k.rod(v3(0.0, 0.7, 0.68), v3(0.0, 1.12, 0.5), 0.03, 5)
+    k.rod(v3(-0.18, 1.12, 0.5), v3(0.18, 1.12, 0.5), 0.03, 5)
+    k.box(-0.25, 0.46, -0.05, 0.25, 0.72, 0.3)
+    k.box(-0.25, 0.72, -0.1, 0.25, 1.15, -0.03)
+    let b = k.put(turn_y(PI * 0.5))
+    k.tulip_crate(v3(0.38, 0.46, 0.0), 0.0, TULIP_TANGERINE, HONEYWOOD)
+    k.tulip_crate(v3(0.82, 0.46, 0.0), 0.0, TULIP_IVORY, HONEYWOOD)
+    k.tulip_crate(v3(0.6, 0.9, 0.0), 0.0, TULIP_GOLDEN, TULIP_MIDBLUE)
+    k.at = b
+    k.use(TULIP_TRIM, TULIP_NAVY)
+    for m in [-0.4f32, 0.4] { k.rod(v3(m, 0.75, -1.05), v3(m, 0.75, -0.12), 0.025, 4); k.rod(v3(m, 0.46, -1.05), v3(m, 0.75, -1.05), 0.025, 4) }
+    k.use(TULIP_CELLS, 0)
+    k.panel(v3(-0.34, 0.935, 0.98), v3(0.34, 0.935, 0.98), v3(0.34, 0.935, 0.7), v3(-0.34, 0.935, 0.7))
+    let who = stage.folk[10]
+    let s = 1.75 / who.body.tall
+    let _ = k.person(who, tulip_driving(t, 0.42 * s, 0.36 * s), shift(0.0, 0.30, 0.12))
+}
+
+fn tulip_skate_at(p: f32, m: f32) -> V3 {
+    let u = fract(p)
+    let lift: f32 = 0.19
+    if u < 0.6 {
+        let q = u / 0.6
+        return v3(m * mix(0.08, 0.42, q), lift, mix(0.16, -0.26, q))
+    }
+    let q = (u - 0.6) / 0.4
+    let e = gently(q)
+    v3(m * mix(0.42, 0.08, e), lift + 0.14 * sin(q * PI), mix(-0.26, 0.16, e))
+}
+
+fn Kit.tulip_skater(mut k: Kit, stage: Stage, i: u64, t: f32) {
+    let who = stage.folk[11 + i]
+    let c = cos(t * TAU)
+    let s = sin(t * TAU)
+    let pose = Pose {
+        hips: v3(-0.08 * s, -0.1, 0.0), hip_turn: v3(-0.12 * c, 0.3, 0.0), chest: v3(0.4 * c, 0.36, 0.0), head: v3(-0.2 * c, -0.5, 0.0),
+        foot_l: tulip_skate_at(t, 1.0), foot_r: tulip_skate_at(t + 0.5, -1.0), out_: v2(0.35, 0.35), knees: v3(0.15, 0.1, 1.0),
+        left: hang(-1.2 * c + 0.3, 0.4, 0.5), right: hang(1.2 * c + 0.3, 0.4, 0.5),
+        wind: v3(0.0, 0.03, -0.2), beat: t * TAU,
+    }
+    let q = k.person(who, pose, Xf {})
+    let _ = k.put(sized(who.body.tall / 1.75))
+    let boot = if i == 0 { TULIP_SCARLET } else { TULIP_DELFT }
+    for j in 0..2 {
+        let b = k.put(q.foot[j])
+        k.use(TULIP_TRIM, boot)
+        k.ball(v3(0.0, -0.04, 0.05), v3(0.065, 0.06, 0.15), 10)
+        k.ball(v3(0.0, 0.05, -0.01), v3(0.065, 0.1, 0.075), 10)
+        k.use(TULIP_TRIM, CHARCOAL)
+        k.box(-0.02, -0.13, -0.12, 0.02, -0.09, 0.22)
+        k.use(TULIP_TRIM, TULIP_CREAM)
+        for w in 0..4 { let z = -0.09 + 0.095 * f(w); k.rod(v3(-0.025, -0.145, z), v3(0.025, -0.145, z), 0.045, 8) }
+        k.at = b
+        k.use(TULIP_TRIM, CHARCOAL)
+        k.ball(q.knee[j].add(v3(0.0, 0.0, 0.04)), v3(0.075, 0.08, 0.07), 8)
+    }
+    let b = k.put(q.head)
+    k.use(TULIP_TRIM, boot)
+    k.ball(v3(0.0, 0.07, -0.02), v3(0.125, 0.1, 0.145), 12)
+    k.at = b
+}

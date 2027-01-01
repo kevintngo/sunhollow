@@ -1,0 +1,198 @@
+namespace city
+
+fn Kit.lido_ripples(mut k: Kit, c: V3, rx: f32, rz: f32, t: f32) {
+    for i in 0..2 {
+        let u = (f(i) + t) / 2.0
+        for s in 0..3 {
+            let a0 = f(s) * 2.1 + f(i)
+            k.faint_mark([c.add(v3(cos(a0 + f(j) * 0.24) * (rx + 0.45 * u), 0.03, sin(a0 + f(j) * 0.24) * (rz + 0.45 * u))) for j in 0..8], 3.4 * (1.0 - 0.5 * u), 1, 0.95 * (1.0 - 0.8 * u))
+        }
+    }
+}
+
+fn Kit.lido_burst(mut k: Kit, c: V3, s: f32, v: f32) {
+    if v < 0.0 || v > 1.0 { return }
+    let from = k.tris.len()
+    k.use(LIDO_SPRAY, 0)
+    if v < 0.75 {
+        let g = sin(power(v / 0.75, 0.7) * PI)
+        for i in 0..10 {
+            let a = f(i) / 10.0 * TAU
+            let o = heading(a)
+            let h = s * (0.55 + 0.5 * unit(hash(i.to_u32() + 3))) * g
+            let r = s * (0.3 + 0.4 * v)
+            let base_ = c.go(o, r)
+            let tip = c.go(o, r + s * 0.35 * g).add(v3(0.0, h, 0.0))
+            if h > 0.05 {
+                k.tube([base_, base_.lerp(tip, 0.5).add(v3(0.0, h * 0.15, 0.0)), tip], [s * 0.12 * g + 0.03, s * 0.08 * g + 0.02, s * 0.035], 8)
+                k.ball(tip.add(v3(0.0, 0.1 * s, 0.0)).go(o, 0.08 * s), v3(0.09, 0.11, 0.09).mul(s * g + 0.2), 6)
+            }
+        }
+        let m = sin(sat((v - 0.12) / 0.6) * PI)
+        if m > 0.1 {
+            k.tube([c, c.add(v3(0.0, s * 0.8 * m, 0.0)), c.add(v3(0.0, s * 1.5 * m, 0.0))], [s * 0.2 * m, s * 0.12 * m, s * 0.06], 10)
+            k.ball(c.add(v3(0.0, s * 1.55 * m, 0.0)), v3(0.13, 0.12, 0.13).mul(s * m), 8)
+        }
+        k.ball(c, v3(s * 0.55 * g + 0.15, 0.1, s * 0.55 * g + 0.15), 14)
+    }
+    for i in 0..16 {
+        let a = f(i) * 2.4
+        let o = heading(a)
+        let r = s * (0.3 + 0.7 * unit(hash(i.to_u32()))) * (0.4 + v)
+        let up = s * (0.7 + 0.8 * unit(hash(i.to_u32() + 40))) * 4.0 * v * (1.0 - v)
+        let p = c.go(o, r).add(v3(0.0, up + 0.05, 0.0))
+        if i % 3 == 0 && v < 0.85 { k.ball(p, v3(0.06, 0.08, 0.06).mul(s), 6) }
+        else { k.faint_mark([p, p.add(v3(0.0, if v < 0.5 { -0.2 } else { 0.2 }, 0.0)).go(o, -0.06)], 5.0 * (1.0 - 0.5 * v), 1, 1.0) }
+    }
+    k.lido_merge(from)
+    for m in 0..3 {
+        let r = s * (0.4 + 1.0 * v + 0.3 * f(m))
+        k.faint_mark([c.add(v3(cos(f(j) / 20.0 * TAU) * r, 0.03, sin(f(j) / 20.0 * TAU) * r)) for j in 0..21], 4.0 * (1.0 - 0.6 * v), 1, 1.0 - v)
+    }
+}
+
+fn Kit.lido_fling(mut k: Kit, a: V3, b: V3, arc: f32, u: f32, n: u64, seed: u32) {
+    for i in 0..n {
+        let h = hash2(seed, i.to_u32())
+        let q = u * 1.3 - unit(h) * 0.3
+        if q < 0.0 || q > 1.0 { continue }
+        let e = b.add(v3(sway(hash(h)) * 0.3, 0.0, sway(hash(h + 1)) * 0.3))
+        let l = arc * (0.7 + 0.6 * unit(hash(h + 2)))
+        let q1 = max(q - 0.14, 0.0)
+        k.faint_mark([a.lerp(e, q).add(v3(0.0, l * 4.0 * q * (1.0 - q), 0.0)), a.lerp(e, q1).add(v3(0.0, l * 4.0 * q1 * (1.0 - q1), 0.0))], 5.0, if i % 3 == 0 { 14 } else { 1 }, 1.0)
+    }
+}
+
+fn lido_stroke(ph: f32, m: f32) -> Arm2 {
+    let c = cos(ph)
+    let s = sin(ph)
+    let x = m * (if s > 0.0 { 0.22 + 0.2 * s } else { 0.16 + 0.08 * s })
+    reach(v3(x, 1.37 + 0.52 * c, -0.42 * s), v3(0.8, 0.0, -0.6), V3 {}, V3 {}, 2)
+}
+
+fn lido_windmill(ph: f32, m: f32) -> Arm2 { reach(v3(m * (0.25 + 0.25 * max(-sin(ph), 0.0)), 1.37 + 0.52 * cos(ph), 0.5 * sin(ph)), v3(1.0, 0.0, 0.0), V3 {}, V3 {}, 2) }
+
+fn Kit.lido_crawl(mut k: Kit, stage: Stage, who: u32, t: f32) {
+    let from = k.tris.len()
+    let dots = k.dots.len()
+    let big = lido_big(stage, who) * 1.2
+    let a = t * TAU
+    let kick = sin(a * 3.0)
+    let breathe = max(sin(a), 0.0)
+    let p = Pose { foot_l: v3(0.1, 0.1, 0.16 * kick), foot_r: v3(-0.1, 0.1, -0.16 * kick), tip: v2(-1.2, -1.2), head: v3(0.9 * breathe, -0.25, 0.0),
+        left: lido_stroke(a, 1.0), right: lido_stroke(a + PI, -1.0), beat: a }
+    let _ = k.lido_body(stage, who, p, shift(0.0, 0.0, -1.0 * big).then(turn_z(0.35 * sin(a))).then(turn_x(PI * 0.5 - 0.02)).then(sized(1.2)))
+    k.lido_sink(from, dots)
+    let f0 = k.tris.len()
+    k.use(LIDO_SPRAY, 0)
+    for i in 0..6 {
+        let u = fract(t * 3.0 + f(i) / 6.0)
+        let r = 0.13 * sin(u * PI) + 0.02
+        k.ball(v3(sway(hash(i.to_u32())) * 0.2, 0.04 + 0.12 * sin(u * PI), -0.95 * big - 0.4 * u), v3(r, r * 0.8, r), 6)
+    }
+    let side: f32 = if sin(a) < 0.0 { 1.0 } else { -1.0 }
+    let entry = fract(t * 2.0)
+    if entry < 0.4 { k.ball(v3(side * 0.25, 0.08, 1.0 * big), v3(0.14, 0.16 * (1.0 - entry * 2.0), 0.14), 6) }
+    k.lido_merge(f0)
+    for m in [-1.0f32, 1.0] {
+        for i in 0..3 {
+            let u = (f(i) + t) / 3.0
+            let z0 = 0.9 - u * 2.6
+            let x0 = 0.2 + u * 0.45
+            k.faint_mark([v3(m * x0, 0.03, z0), v3(m * (x0 + 0.1), 0.03, z0 - 0.4), v3(m * (x0 + 0.16), 0.03, z0 - 0.8)], 4.0, 1, 1.0 - 0.7 * u)
+        }
+    }
+}
+
+fn Kit.lido_back(mut k: Kit, stage: Stage, who: u32, t: f32) {
+    let from = k.tris.len()
+    let dots = k.dots.len()
+    let a = t * TAU
+    let kick = sin(a * 3.0)
+    let p = Pose { foot_l: v3(0.1, 0.12, 0.14 * kick), foot_r: v3(-0.1, 0.12, -0.14 * kick), tip: v2(-1.0, -1.0), head: v3(0.0, 0.3, 0.0), left: lido_windmill(a, 1.0), right: lido_windmill(a + PI, -1.0) }
+    let _ = k.lido_body(stage, who, p, shift(0.0, -0.05, -1.1).then(turn_y(PI)).then(turn_x(-PI * 0.5 + 0.05)).then(sized(1.2)))
+    k.lido_sink(from, dots)
+    k.lido_ripples(V3 {}, 0.35, 1.0, t)
+}
+
+fn lido_arrow(spread: f32) -> Pose {
+    Pose { foot_l: v3(0.05, 0.1, 0.0), foot_r: v3(-0.05, 0.1, 0.0), tip: v2(-1.2, -1.2), out_: v2(0.0, 0.0), head: v3(0.0, -0.1, 0.0),
+        left: reach(v3(mix(0.06, 0.7, spread), mix(1.95, 1.45, spread), 0.05), v3(1.0, 0.0, 0.0), V3 {}, V3 {}, 2),
+        right: reach(v3(-mix(0.06, 0.7, spread), mix(1.95, 1.45, spread), 0.05), v3(1.0, 0.0, 0.0), V3 {}, V3 {}, 2) }
+}
+
+fn lido_tuck() -> Pose {
+    Pose { foot_l: v3(0.1, 0.62, 0.22), foot_r: v3(-0.1, 0.62, 0.22), tip: v2(-1.0, -1.0), chest: v3(0.0, 0.5, 0.0), head: v3(0.0, 0.3, 0.0), knees: v3(0.1, 0.6, 1.0),
+        left: arm_to(0.14, 0.85, 0.42, 1), right: arm_to(-0.14, 0.85, 0.42, 1) }
+}
+
+fn lido_about(c: V3, pitch: f32, s: f32) -> Xf { shift(c.x, c.y, c.z).then(turn_x(pitch)).then(sized(s)).then(shift(0.0, -0.95, 0.0)) }
+fn lido_afloat(stage: Stage, who: u32, lift_: f32) -> Xf { shift(0.0, (-1.22 + lift_) * lido_big(stage, who), 0.0) }
+
+fn lido_scull(t: f32) -> Pose {
+    let w = sin(t * TAU)
+    Pose { head: v3(0.25 * w, -0.1, 0.0), left: arm_to(0.5, 1.22 + 0.04 * w, 0.2 + 0.1 * w, 2), right: arm_to(-0.5, 1.22 - 0.04 * w, 0.2 - 0.1 * w, 2), beat: t * TAU }
+}
+
+fn Kit.lido_tread(mut k: Kit, stage: Stage, who: u32, t: f32) {
+    let from = k.tris.len()
+    let dots = k.dots.len()
+    let base_ = lido_scull(t)
+    let go = between_(t, 0.2, 0.75, 0.15)
+    let _ = k.lido_body(stage, who, Pose { chest: v3(0.0, mix(0.25, -0.1, go), 0.0), left: arm_to(0.2, mix(1.1, 1.6, go), mix(0.3, 0.55, go), 2), right: arm_to(-0.2, mix(1.1, 1.6, go), mix(0.3, 0.55, go), 2), ..base_ }, lido_afloat(stage, who, 0.1 * go))
+    k.lido_sink(from, dots)
+    if t > 0.22 && t < 0.95 { k.lido_fling(v3(0.0, 0.05, 0.4), v3(0.0, 0.1, 1.7), 0.7, (t - 0.22) / 0.65, 22, who) }
+    k.lido_ripples(V3 {}, 0.35, 0.35, t)
+}
+
+fn lido_recline(t: f32, lean: f32) -> Pose {
+    let w = sin(t * TAU)
+    Pose { hips: v3(0.0, -0.80, 0.0), hip_turn: v3(0.0, -lean, 0.0), chest: v3(0.0, 0.12, 0.0), head: v3(0.25 * w, 0.3, 0.0),
+        foot_l: v3(0.14, 0.12, 0.82), foot_r: v3(-0.14, 0.12 + 0.03 * w, 0.80), tip: v2(0.3, 0.3), knees: v3(0.1, 1.0, 0.3),
+        left: arm_to(0.32, 0.2, 0.05, 0), right: arm_to(-0.32, 0.2, 0.05, 0), beat: t * TAU }
+}
+
+fn Kit.lido_tuber(mut k: Kit, stage: Stage, who: u32, one: u32, t: f32) {
+    let w = sin(t * TAU)
+    let b = k.put(shift(0.0, 0.03 * w, 0.0).then(turn_y(0.2 * w)))
+    k.lido_ring(v3(0.0, 0.1, 0.0), 0.55, 0.2, one, LIDO_WHITE)
+    let p = Pose { hips: v3(0.0, -0.72, -0.12), hip_turn: v3(0.0, -0.75, 0.0), chest: v3(0.0, 0.15, 0.0), head: v3(0.2 * w, 0.35, 0.0),
+        foot_l: v3(0.16, 0.24 + 0.1 * w, 0.78), foot_r: v3(-0.16, 0.24 - 0.1 * w, 0.78), knees: v3(0.1, 1.0, 0.3),
+        left: arm_to(0.55, 0.38, -0.05, 0), right: arm_to(-0.55, 0.38, -0.05, 0) }
+    let _ = k.lido_body(stage, who, p, Xf {})
+    k.at = b
+    k.lido_ripples(V3 {}, 0.85, 0.85, t)
+}
+
+fn Kit.lido_raft(mut k: Kit, stage: Stage, who: u32, one: u32, t: f32) {
+    let w = sin(t * TAU)
+    let b = k.put(shift(0.0, 0.02 * w, 0.0).then(turn_z(0.04 * w)))
+    for i in 0..5 {
+        k.use(LIDO_GLOSS, if i % 2 == 0 { one } else { LIDO_WHITE })
+        let x = (f(i) - 2.0) * 0.18
+        k.tube([v3(x, 0.08, -1.0), v3(x, 0.08, 1.0)], [0.1], 8)
+    }
+    k.use(LIDO_GLOSS, one)
+    k.rod(v3(-0.45, 0.2, -0.9), v3(0.45, 0.2, -0.9), 0.14, 10)
+    let p = Pose { left: reach(v3(0.15, 0.3, -0.72), v3(1.0, 0.2, 0.0), V3 {}, V3 {}, 0), right: arm_to(-0.55, 0.05, -0.1 + 0.08 * w, 0), head: v3(0.2 * w, 0.2, 0.0), ..lido_recline(t, 1.45) }
+    let _ = k.lido_body(stage, who, Pose { foot_l: v3(0.14, 0.12, 0.55), ..p }, shift(0.0, 0.14, 0.05))
+    k.at = b
+    k.lido_ripples(V3 {}, 0.6, 1.1, t)
+}
+
+fn Kit.lido_rider(mut k: Kit, stage: Stage, who: u32, one: u32, t: f32) {
+    let w = sin(t * TAU)
+    let b = k.put(sized(1.2))
+    k.lido_ring(v3(0.0, 0.16, 0.0), 0.4, 0.17, one, LIDO_WHITE)
+    let p = Pose { hips: v3(0.0, -0.58, -0.1), hip_turn: v3(0.0, -0.35, 0.0), chest: v3(0.0, 0.15, 0.0), head: v3(0.0, 0.1, 0.0),
+        foot_l: v3(0.14, 0.35, 0.72), foot_r: v3(-0.14, 0.35, 0.72), knees: v3(0.1, 1.0, 0.3),
+        left: arm_to(0.45 + 0.08 * w, 1.35, -0.15, 2), right: arm_to(-0.45 + 0.08 * w, 1.35, -0.15, 2) }
+    let _ = k.lido_body(stage, who, p, Xf {})
+    for i in 0..8 {
+        let m: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
+        let u = fract(t + f(i) * 0.37)
+        let q = v3(m * (0.4 + 0.3 * u), 0.2 + 0.6 * sin(u * PI), 0.4 - 1.2 * u)
+        k.faint_mark([q, q.add(v3(0.0, -0.05, -0.3))], 5.0, 1, 1.0)
+    }
+    k.at = b
+}

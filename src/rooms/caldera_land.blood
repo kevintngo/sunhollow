@@ -1,0 +1,240 @@
+namespace city
+
+const CALDERA_QUAY: f32 = 0.9
+const CALDERA_T1: f32 = 3.8
+const CALDERA_T2: f32 = 6.7
+const CALDERA_T3: f32 = 9.6
+const CALDERA_DANCE: V2 = V2 { x: -7.90, y: 1.70 }
+const CALDERA_DANCE_R: f32 = 2.50
+
+fn caldera_rail_top() -> V3 { vat(1.00, 9.70, -7.20) }
+fn caldera_rail_foot() -> V3 { vat(10.40, 1.00, 0.80) }
+fn caldera_rail(u: f32) -> V3 { caldera_rail_top().lerp(caldera_rail_foot(), u) }
+
+fn caldera_rail_frame() -> Xf {
+    let a = caldera_rail_foot()
+    let b = caldera_rail_top()
+    spot(a.x, 0.0, a.z, toward(a, b))
+}
+
+fn caldera_rail_run() -> f32 { let d = caldera_rail_top().sub(caldera_rail_foot()); v2(d.x, d.z).len() }
+
+fn caldera_off_rail(x: f32, z: f32) -> f32 {
+    let a = caldera_rail_top()
+    let b = caldera_rail_foot()
+    off_path([v2(a.x, a.z), v2(b.x, b.z)], x, z)
+}
+
+struct CalderaTier { plan: Vec<V2>, front: Vec<V2>, top: f32, seed: u32 }
+
+fn caldera_tier(front: [(f32, f32)], top: f32, seed: u32) -> CalderaTier {
+    let raw = vpath(front, 6)
+    let edge: Vec<V2> = []
+    for q in raw {
+        let c = kept_in(q, 0.0)
+        if edge.len() == 0 || edge[edge.len() - 1].sub(c).len() > 0.05 { edge.push(c) }
+    }
+    let i0: u64 = 0
+    while i0 + 1 < edge.len() && caldera_on_edge(edge[i0 + 1]) { i0 += 1 }
+    let i1 = edge.len() - 1
+    while i1 > i0 && caldera_on_edge(edge[i1 - 1]) { i1 -= 1 }
+    let line = [edge[i] for i in i0..i1 + 1]
+    let plan = [q for q in line]
+    let a = line[0]
+    let b = line[line.len() - 1]
+    if b.x > 11.95 { plan.push(v2(12.0, -12.0)) }
+    plan.push(v2(-12.0, -12.0))
+    if a.y > 11.95 { plan.push(v2(-12.0, 12.0)) }
+    CalderaTier { plan, front: line, top, seed }
+}
+
+fn caldera_on_edge(p: V2) -> bool { abs(p.x) > 11.95 || abs(p.y) > 11.95 }
+
+fn caldera_tiers() -> Vec<CalderaTier> {
+    [
+        caldera_tier([(-13.00, -5.00), (-12.20, -1.00), (-11.80, 2.60), (-10.40, 5.10), (-8.00, 6.60), (-5.00, 6.90), (-1.50, 6.70), (2.00, 6.50), (5.00, 6.30), (8.00, 5.50), (10.60, 3.80), (12.60, 1.20), (14.00, -1.80), (15.40, -3.40)], CALDERA_QUAY, 3),
+        caldera_tier([(-18.00, -0.40), (-15.80, 0.60), (-14.20, 1.60), (-12.40, 2.20), (-10.40, 2.40), (-8.00, 2.40), (-5.50, 2.40), (-3.00, 2.20), (-0.50, 1.80), (2.20, 1.40), (4.60, 0.80), (6.60, -0.60), (8.40, -2.80), (10.20, -5.40), (12.50, -7.50)], CALDERA_T1, 5),
+        caldera_tier([(-17.50, -1.00), (-15.40, -0.40), (-13.80, 0.40), (-12.20, 0.40), (-10.60, -0.60), (-8.60, -1.40), (-6.00, -1.60), (-3.50, -1.80), (-1.00, -2.00), (1.50, -2.40), (3.60, -3.40), (5.40, -5.40), (7.00, -8.20), (8.80, -11.00)], CALDERA_T2, 7),
+        caldera_tier([(-15.00, -3.20), (-13.60, -2.80), (-12.20, -2.80), (-10.80, -3.60), (-9.00, -4.60), (-6.60, -5.20), (-4.00, -5.40), (-1.60, -5.70), (0.40, -6.60), (2.00, -8.40), (3.40, -11.00), (4.80, -14.00)], CALDERA_T3, 9),
+    ]
+}
+
+fn caldera_flights() -> Vec<(V3, V3)> {
+    [
+        (vat(4.40, 0.90, 1.45), vat(1.60, 3.80, 2.10)),
+        (vat(-0.40, 3.80, -1.50), vat(-3.20, 6.70, -1.25)),
+        (vat(-0.20, 6.70, -5.65), vat(-3.00, 9.60, -4.90)),
+    ]
+}
+
+fn caldera_height(tiers: [CalderaTier], x: f32, z: f32) -> f32 {
+    let h: f32 = 0.0
+    for i in 0..tiers.len() { if tiers[i].top > h && inside(tiers[i].plan, x, z) { h = tiers[i].top } }
+    if h < CALDERA_T1 && in_view(x, z).sub(CALDERA_DANCE).len() < CALDERA_DANCE_R { h = CALDERA_T1 }
+    h
+}
+
+fn caldera_along(line: [V2], u: f32) -> (V2, V2) {
+    let g = sat(u) * f(line.len() - 1)
+    let i = umin(g.to_u64(), line.len() - 2)
+    let p = line[i].lerp(line[i + 1], g - f(i))
+    let d = line[umin(i + 2, line.len() - 1)].sub(line[if i > 0 { i - 1 } else { 0 }]).norm()
+    let o = v2(-d.y, d.x)
+    if o.x + o.y < 0.0 { o = o.mul(-1.0) }
+    (p, o)
+}
+
+fn caldera_length(line: [V2]) -> f32 {
+    let l: f32 = 0.0
+    for i in 1..line.len() { l += line[i].sub(line[i - 1]).len() }
+    l
+}
+
+fn caldera_keep(p: V3) -> V3 { v3(clamp(p.x, -12.0, 12.0), p.y, clamp(p.z, -12.0, 12.0)) }
+
+fn Kit.caldera_crag(mut k: Kit, c: V3, r: f32, h: f32, point: f32, lean: V3, seed: u32) {
+    let d = dice(seed)
+    let n: u64 = 7
+    let spin = d.roll() * TAU
+    let rad = [r * d.span(0.78, 1.15) for i in 0..n]
+    let ang = [spin + (f(i) + d.sway(0.22)) / f(n) * TAU for i in 0..n]
+    let tilt_ = heading(d.roll() * TAU)
+    let rings = umax((h / 1.6).to_u64(), 2)
+    let pts: Vec<V3> = []
+    let taper = d.span(0.74, 0.92)
+    for j in 0..rings + 1 {
+        let v = f(j) / f(rings)
+        let sc = mix(1.15, taper, v) * (if j > 0 && j < rings { d.span(0.92, 1.08) } else { 1.0 })
+        let off = lean.mul(v * v).add(v3(d.sway(0.07), 0.0, d.sway(0.07)).mul(r))
+        for i in 0..n {
+            let o = heading(ang[i])
+            let y = h * v + (if j == rings { o.dot(tilt_) * r * 0.3 } else if j > 0 { d.sway(0.14) * h / f(rings) } else { 0.0 })
+            pts.push(caldera_keep(c.add(off).go(o, rad[i] * sc * d.span(0.94, 1.06)).add(v3(0.0, y, 0.0))))
+        }
+    }
+    for j in 0..rings { for i in 0..n {
+        let a = pts[j * n + i]
+        let b = pts[j * n + (i + 1) % n]
+        let e = pts[(j + 1) * n + (i + 1) % n]
+        let g = pts[(j + 1) * n + i]
+        if j == 0 || d.roll() < 0.5 { let _ = k.fresh() }
+        k.flat3(a, g, e)
+        k.flat3(a, e, b)
+    } }
+    let head = caldera_keep(c.add(lean).add(v3(d.sway(0.2) * r, h + point + r * 0.1, d.sway(0.2) * r)))
+    let _ = k.fresh()
+    for i in 0..n {
+        if point > 0.0 { let _ = k.fresh() }
+        k.flat3(pts[rings * n + i], head, pts[rings * n + (i + 1) % n])
+    }
+}
+
+fn Kit.caldera_facet(mut k: Kit, a: V3, b: V3, c: V3, e: V3, u0: f32, u1: f32, out: V3) {
+    let n = b.sub(a).cross(e.sub(a)).add(e.sub(c).cross(b.sub(c)))
+    if n.len() < 0.00001 { return }
+    n = n.norm()
+    if n.dot(out) < 0.0 { n = n.mul(-1.0) }
+    let _ = k.fresh()
+    k.tri(a, b, c, n, n, n, v2(u0, a.y), v2(u1, b.y), v2(u1, c.y))
+    k.tri(a, c, e, n, n, n, v2(u0, a.y), v2(u1, c.y), v2(u0, e.y))
+}
+
+fn Kit.caldera_buttress(mut k: Kit, c: V3, out: V3, half: f32, deep: f32, y0: f32, y1: f32, u: f32, seed: u32) -> V3 {
+    let d = dice(seed)
+    let side = v3(-out.z, 0.0, out.x)
+    let n: u64 = 6
+    let xs = [-1.0f32, -0.78 + d.sway(0.08), -0.35 + d.sway(0.12), 0.2 + d.sway(0.15), 0.72 + d.sway(0.1), 1.0]
+    let os = [-0.6f32, d.span(0.4, 0.8), d.span(0.8, 1.15), d.span(0.75, 1.15), d.span(0.4, 0.85), -0.6]
+    let beds = umax(((y1 - y0) / d.span(1.1, 1.9) + 0.5).to_u64(), 1)
+    let cuts: Vec<f32> = [y0]
+    for j in 1..beds { cuts.push(mix(y0, y1, (f(j) + d.sway(0.22)) / f(beds))) }
+    cuts.push(y1)
+    let tilt_ = d.sway(0.2)
+    let prev: Vec<V3> = []
+    let shrink: f32 = 1.0
+    for j in 0..beds {
+        let lo = cuts[j]
+        let hi = cuts[j + 1]
+        let push = shrink * d.span(0.88, 1.08)
+        let lean = d.span(0.7, 1.0)
+        let slide = d.sway(0.08) * half
+        let bot: Vec<V3> = []
+        let top: Vec<V3> = []
+        for i in 0..n {
+            let o = if os[i] < 0.0 { -0.5f32 } else { os[i] * deep * push * d.span(0.85, 1.15) }
+            let o2 = if os[i] < 0.0 { -0.5f32 } else { o * lean * d.span(0.9, 1.1) }
+            let x = xs[i] * half * (0.85 + 0.15 * shrink) + slide
+            let w0 = if j == 0 { 0.0f32 } else { prev[i].y - lo }
+            let w1 = xs[i] * half * tilt_ + d.sway(0.12)
+            bot.push(caldera_keep(v3(c.x, lo + w0, c.z).go(side, x).go(out, o)))
+            top.push(caldera_keep(v3(c.x, min(hi + w1, y1), c.z).go(side, x * 0.95 + d.sway(0.06)).go(out, o2)))
+        }
+        let tone_ = d.roll()
+        k.use(CALDERA_CLIFF, if tone_ < 0.1 { CALDERA_ROCK3 } else if tone_ < 0.18 { CALDERA_ROCK2 } else { 0 })
+        for i in 0..n - 1 {
+            let a = u + xs[i] * half
+            let b = u + xs[i + 1] * half
+            let mid = side.mul((xs[i] + xs[i + 1]) * 0.8).add(out)
+            k.caldera_facet(bot[i], bot[i + 1], top[i + 1], top[i], a, b, mid)
+            if j > 0 { k.caldera_facet(prev[i], prev[i + 1], bot[i + 1], bot[i], a, b, UPWARD.add(out.mul(0.3))) }
+        }
+        prev = top
+        shrink *= d.span(0.78, 0.95)
+    }
+    let cap = caldera_keep(v3(c.x, y1 - 0.02, c.z).go(out, -0.6))
+    let _ = k.fresh()
+    for i in 0..n - 1 { k.tri(prev[i], prev[i + 1], cap, UPWARD, UPWARD, UPWARD, v2(prev[i].x, prev[i].z), v2(prev[i + 1].x, prev[i + 1].z), v2(cap.x, cap.z)) }
+    v3(c.x, y1, c.z).go(out, deep * shrink * 0.45)
+}
+
+fn Kit.caldera_cliff(mut k: Kit, tiers: [CalderaTier], i: u64) {
+    let tier = tiers[i]
+    let d = dice(tier.seed)
+    let top = tier.top
+    k.use(CALDERA_CLIFF, 0)
+    k.skirt([kept_in(q, 0.0) for q in tier.plan], -1.0, top - 0.02, true)
+    k.use(CALDERA_PAVE, 0)
+    k.floor(tier.plan, top)
+    let long = caldera_length(tier.front)
+    let s: f32 = 0.3
+    while s < long - 0.2 {
+        let half = d.span(0.7, 1.3)
+        let (a, o2) = caldera_along(tier.front, s / long)
+        let free = caldera_free(a, i)
+        let out = v3(o2.x, 0.0, o2.y)
+        let c = v3(a.x, 0.0, a.y)
+        let g = c.go(out, 0.8)
+        let foot = caldera_height(tiers, g.x, g.z)
+        if free > 0.15 && foot < top - 1.0 {
+            let deep = d.span(0.45, 0.85) * free
+            let roll = d.roll()
+            let y0 = foot - 0.4
+            let y1 = if roll < 0.7 { top - d.span(0.0, 0.12) } else { mix(foot, top, d.span(0.5, 0.8)) }
+            let cap = k.caldera_buttress(c, out, half, deep, y0, y1, s + f(i) * 50.0, d.seed())
+            if roll >= 0.7 {
+                let _ = k.caldera_buttress(c.go(out, -0.15), out, half * 0.9, deep * 0.6, y1 - 0.3, top - 0.03, s + f(i) * 50.0, d.seed())
+                if d.roll() < 0.6 && free > 0.6 { k.caldera_scrub(cap.add(v3(0.0, -0.08, 0.0)), d.span(0.25, 0.4), d.among(3)) }
+            } else if d.roll() < 0.3 && free > 0.6 {
+                let _ = k.caldera_buttress(c.go(out, deep * 0.5), out, half * 0.6, deep * 0.8, y0, foot + d.span(0.5, 1.1), s + f(i) * 50.0, d.seed())
+            } else if d.roll() < 0.35 && free > 0.6 && foot > 0.5 {
+                k.caldera_scrub(c.go(out, deep + 0.1).add(v3(0.0, foot, 0.0)), d.span(0.3, 0.45), d.among(3))
+            }
+        }
+        s += half * d.span(1.3, 1.7)
+    }
+}
+
+fn caldera_free(p: V2, i: u64) -> f32 {
+    let v = in_view(p.x, p.y)
+    let k = sat((12.0 - max(abs(p.x), abs(p.y))) / 1.2)
+    k = min(k, step(1.1, 2.0, caldera_off_rail(p.x, p.y)))
+    if i == 1 {
+        k = min(k, step(CALDERA_DANCE_R - 0.5, CALDERA_DANCE_R + 0.4, v.sub(CALDERA_DANCE).len()))
+        k = min(k, 1.0 - step(3.4, 2.6, abs(v.x + 2.6)))
+    }
+    if i == 2 { k = min(k, step(2.6, 3.4, abs(v.x + 8.0))) }
+    let (a, b) = caldera_flights()[i - 1]
+    let e = b.add(b.sub(a).norm().mul(1.0))
+    k = min(k, max(step(0.9, 1.7, off_path([v2(a.x, a.z), v2(e.x, e.z)], p.x, p.y)), 0.4))
+    k
+}

@@ -1,0 +1,341 @@
+namespace city
+
+pub fn Kit.branch_column(mut k: Kit, p: V3, h: f32, spread: f32, n: u64, color: u32) {
+    let look = k.look
+    let dye = k.dye
+    k.use(TIMBER, color)
+    let fork = p.add(v3(0.0, h * 0.55, 0.0))
+    k.tube([p, p.add(v3(0.0, 0.3, 0.0)), fork], [0.22, 0.15, 0.14], 10)
+    for i in 0..n {
+        let o = heading(f(i) / f(n) * TAU + p.x)
+        k.bough([fork.add(v3(0.0, -0.2, 0.0)), fork.go(o, spread * 0.18).add(v3(0.0, h * 0.2, 0.0)), fork.go(o, spread * 0.6).add(v3(0.0, h * 0.38, 0.0)), p.go(o, spread).add(v3(0.0, h, 0.0))], 0.10, 0.05, 7)
+    }
+    k.use(look, dye)
+}
+
+pub fn outset(p: [V2], by: f32) -> Vec<V2> {
+    let n = p.len()
+    let flip: f32 = if area2(p) > 0.0 { 1.0 } else { -1.0 }
+    let out: Vec<V2> = []
+    for i in 0..n {
+        let d = p[(i + 1) % n].sub(p[(i + n - 1) % n]).norm()
+        out.push(p[i].add(v2(d.y, -d.x).mul(by * flip)))
+    }
+    out
+}
+
+pub fn round_plan(p: [V2], every: f32) -> Vec<(V2, V2)> {
+    let n = p.len()
+    let flip: f32 = if area2(p) > 0.0 { 1.0 } else { -1.0 }
+    let long: f32 = 0.0
+    for i in 0..n { long += p[(i + 1) % n].sub(p[i]).len() }
+    let m = umax((long / every + 0.5).to_u64(), 3)
+    let gap = long / f(m)
+    let out: Vec<(V2, V2)> = []
+    let i: u64 = 0
+    let run: f32 = 0.0
+    for j in 0..m {
+        let goal = gap * f(j)
+        let l = p[(i + 1) % n].sub(p[i]).len()
+        while run + l < goal && i + 1 < n { run += l; i += 1; l = p[(i + 1) % n].sub(p[i]).len() }
+        let a = p[i]
+        let b = p[(i + 1) % n]
+        let d = b.sub(a).norm()
+        out.push((a.lerp(b, sat((goal - run) / max(l, 0.00001))), v2(d.y, -d.x).mul(flip)))
+    }
+    out
+}
+
+pub struct Storey {
+    pub over: f32 = 1.0
+    pub rim: u32 = TERRACOTTA
+    pub green: bool = true
+    pub accent: u32 = MARIGOLD
+    pub lit: f32 = 0.15
+    pub seed: u32 = 1
+}
+
+pub fn Kit.storey(mut k: Kit, plan: [V2], y: f32, h: f32, s: Storey) {
+    let look = k.look
+    let dye = k.dye
+    let deck = outset(plan, s.over)
+    let top = y + h
+    let under = top - 0.42
+    k.use(WINDOW, 0)
+    k.skirt(plan, y, under, true)
+    let d = dice(s.seed)
+    let bays = round_plan(plan, 1.4)
+    let m = bays.len()
+    let kind: u64 = 0
+    let left: u64 = 0
+    for i in 0..m {
+        let (a, o) = bays[i]
+        let (b, o2) = bays[(i + 1) % m]
+        let out = v3(o.x, 0.0, o.y)
+        if left == 0 {
+            let r = d.roll()
+            kind = if r < s.lit { 1 } else if r < s.lit + 0.14 { 2 } else if r < s.lit + 0.32 { 3 } else if r < s.lit + 0.42 { 4 } else { 0 }
+            left = 1 + d.among(3)
+        }
+        left -= 1
+        if out.dot(TOWARD) < -0.45 { continue }
+        let run: [V2; 2] = [a.add(o.mul(0.07)), b.add(o2.mul(0.07))]
+        match kind {
+            1 => { k.use(LITWINDOW, 0); k.skirt(run, y + 0.8, under, false) }
+            2 => { k.use(BOARDS, HONEYWOOD); k.skirt(run, y + 0.8, under, false) }
+            3 => {
+                k.use(CANVAS, s.accent)
+                k.skirt(run, under - d.span(0.7, 1.3), under, false)
+            }
+            4 => {
+                k.use(ENAMEL, s.accent)
+                k.skirt(run, y + 0.8, under, false)
+                k.use(WINDOW, 0)
+                k.skirt([run[0].lerp(run[1], 0.15).add(o.mul(0.03)), run[0].lerp(run[1], 0.85).add(o2.mul(0.03))], y + 1.3, under - 0.4, false)
+            }
+            _ => {
+                if d.roll() < 0.5 {
+                    let q = run[0].lerp(run[1], 0.2)
+                    let e = run[0].lerp(run[1], 0.75)
+                    k.faint_mark([v3(q.x, y + 1.1, q.y), v3(e.x, under - 0.5, e.y)], 5.0, 1, 0.45)
+                }
+            }
+        }
+        k.use(TIMBER, HONEYWOOD)
+        k.beam(v3(a.x, y, a.y).go(out, 0.08), v3(a.x, under, a.y).go(out, 0.08), 0.14, 0.14)
+    }
+    k.use(RAMMED, 0)
+    k.skirt(outset(plan, 0.10), y, y + 0.7, true)
+    k.use(LIMEWASH, 0)
+    k.skirt(outset(plan, 0.14), y + 0.7, y + 0.82, true)
+    k.terrace_deck(deck, top, s.rim, s.green)
+    k.use(look, dye)
+}
+
+pub fn Kit.terrace_deck(mut k: Kit, deck: [V2], top: f32, rim: u32, green: bool) {
+    let look = k.look
+    let dye = k.dye
+    let n = deck.len()
+    k.use(TIMBER, HONEYWOOD)
+    k.floor(deck, top - 0.42)
+    k.use(LIMEWASH, 0)
+    k.floor(deck, top - 0.02)
+    k.skirt(deck, top - 0.42, top + 0.16, true)
+    k.use(ENAMEL, rim)
+    k.skirt(outset(deck, 0.03), top - 0.16, top + 0.06, true)
+    k.use(TIMBER, CEDAR)
+    k.tube([v3(deck[i % n].x, top + 0.18, deck[i % n].y) for i in 0..n + 1], [0.07], 6)
+    if green {
+        k.use(MEADOW, 0)
+        k.floor(outset(deck, -0.22), top + 0.08)
+    } else {
+        k.use(DECK, 0)
+        k.floor(outset(deck, -0.1), top + 0.05)
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.braces(mut k: Kit, plan: [V2], y: f32, h: f32, over: f32, every: f32, color: u32, keep: (f32, f32) -> bool) {
+    let look = k.look
+    let dye = k.dye
+    k.use(TIMBER, color)
+    for (a, o) in round_plan(plan, every) {
+        let out = v3(o.x, 0.0, o.y)
+        if out.dot(TOWARD) < -0.4 || !keep(a.x, a.y) { continue }
+        let side = v3(-out.z, 0.0, out.x)
+        let foot = v3(a.x, y, a.y).go(out, 0.2)
+        let fork = foot.add(v3(0.0, h * 0.42, 0.0)).go(out, 0.06)
+        k.tube([foot, fork], [0.13, 0.11], 8)
+        for m in [1.0f32, -1.0] {
+            let tip = v3(a.x, y + h, a.y).go(out, over * 0.8).go(side, m * every * 0.36)
+            k.bough([fork.add(v3(0.0, -0.15, 0.0)), fork.lerp(tip, 0.35).add(v3(0.0, 0.25, 0.0)).go(out, -0.1), fork.lerp(tip, 0.75).add(v3(0.0, 0.12, 0.0)), tip], 0.09, 0.05, 6)
+        }
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.rim_garden(mut k: Kit, plan: [V2], y: f32, every: f32, hang_: f32, flowers: [u32], keep: (f32, f32) -> bool) {
+    let c = k.dice.any(flowers)
+    let spots = round_plan(plan, every)
+    for i in 0..spots.len() {
+        let (a, o2) = spots[i]
+        let o = v3(o2.x, 0.0, o2.y)
+        if o.dot(TOWARD) < -0.3 || !keep(a.x, a.y) { continue }
+        if i % 5 == 0 { c = k.dice.any(flowers) }
+        let swell_ = noise2(a.x * 0.35, a.y * 0.35 + y, 404)
+        let along_ = v3(-o.z, 0.0, o.x)
+        let p = v3(a.x, y, a.y).go(o, -0.5).go(along_, k.dice.sway(every * 0.2))
+        let r = k.dice.roll()
+        if swell_ < -0.28 { if r < 0.5 { k.tuft(p, 0.4); k.bloom(p.add(v3(0.0, 0.3, 0.0)), v3(0.3, 1.0, 0.3).norm(), 0.24, c, MARIGOLD, 5) }; continue }
+        k.clump(p.add(v3(0.0, 0.16, 0.0)), every * (0.5 + 0.3 * swell_), 0.6, 0.17, [LIME, SPRING, GRASS, FERN])
+        if r < 0.40 { k.shrub(p.x, y, p.z, k.dice.span(0.38, 0.62), summer_leaves(), if r < 0.28 { c } else { 0 }, 9) }
+        else if r < 0.62 { for j in 0..5 { k.bloom(p.add(v3(k.dice.sway(0.4), k.dice.span(0.45, 0.65), k.dice.sway(0.4))), v3(0.3, 1.0, 0.3).norm(), 0.24, if j == 4 { WHITE } else { c }, if c == SUNFLOWER { WALNUT } else { MARIGOLD }, 5) } }
+        else if r < 0.80 { for j in 0..4 { k.broad_leaf(p.add(v3(0.0, 0.2, 0.0)), o.go(along_, (f(j) - 1.5) * 0.8), 0.85, 0.22, 1.3, 1.2, nth([GRASS, SPRING, FERN], j)) } }
+        else if r < 0.92 { for j in 0..3 { k.spike(p.go(along_, (f(j) - 1.0) * 0.25).add(v3(0.0, 0.2, 0.0)), k.dice.span(0.7, 1.1), 0.09, [c, c, WHITE]) } }
+        else { k.fruiting(p.add(v3(0.0, 0.2, 0.0)), every * 0.6, 0.6, 6, 0.08, [POPPY, ORANGE]) }
+        if hang_ > 0.0 && k.dice.roll() < 0.7 {
+            let q = v3(a.x, y + 0.16, a.y).go(o, 0.10)
+            let e = along_.mul(every * 0.55)
+            k.spillover(q.sub(e), q.add(e), o, 0.26, hang_ * (0.8 + 0.9 * swell_), if k.dice.roll() < 0.55 { c } else { 0 })
+        }
+    }
+}
+
+pub fn Kit.gateway(mut k: Kit, half: f32, h: f32, door: f32, spring: f32, deep: f32) {
+    let look = k.look
+    let dye = k.dye
+    let rise = door * 1.2
+    let hole = pointed(0.0, 0.0, door, spring, rise)
+    let wall: Vec<V2> = [v2(-half, 0.0), v2(-door, 0.0)]
+    let i = hole.len() - 1
+    while i >= 2 { wall.push(hole[i]); i -= 1 }
+    wall.push(v2(door, 0.0)); wall.push(v2(half, 0.0)); wall.push(v2(half, h)); wall.push(v2(-half, h))
+    k.use(ZELLIGE, 0)
+    k.prism(wall, -deep, 0.0)
+    let back_ = -min(deep - 0.2, 1.3)
+    k.use(LIMEWASH, 0)
+    k.box(-door - 0.05, 0.0, -deep, door + 0.05, spring + rise + 0.1, back_ - 0.02)
+    k.use(ZELLIGE_WARM, 0)
+    k.decal(hole, back_)
+    k.use(TERRATILE, 0)
+    k.ground(-door, back_, door, 0.0, 0.03)
+    for m in [1.0f32, -1.0] {
+        let x = m * door * 0.42
+        let inner = pointed(x, 0.0, door * 0.30, spring * 0.62, rise * 0.42)
+        k.use(LITWINDOW, 0)
+        k.decal(inner, back_ + 0.03)
+        k.use(TIMBER, WALNUT)
+        let ring = arch_line(pointed(0.0, 0.0, door * 0.30, spring * 0.62, rise * 0.42), door * 0.30, spring * 0.62, rise * 0.42, 0.03)
+        k.trim([q.add(v2(x, 0.0)) for q in ring], back_ + 0.03, 0.10, 0.07, false)
+        k.rod(v3(x, 0.0, back_ + 0.06), v3(x, spring * 0.62 + rise * 0.4, back_ + 0.06), 0.025, 4)
+        for q in [0.5f32, 1.0] { k.rod(v3(x - door * 0.3, spring * 0.62 * q, back_ + 0.06), v3(x + door * 0.3, spring * 0.62 * q, back_ + 0.06), 0.025, 4) }
+    }
+    for row in 0..4 {
+        let y = spring * 0.62 + rise * 0.5 + 0.25 + f(row) * 0.42
+        let up = sat((y + 0.4 - spring) / rise)
+        if up > 0.95 { continue }
+        let room_ = door * (1.0 - up * up * 0.9) - 0.1
+        let m = umax((room_ * 2.0 / 0.42).to_u64(), 1)
+        for j in 0..m {
+            let x = (f(j) - f(m - 1) * 0.5) * 0.42
+            k.use(INLAY, nth([TILE_GOLD, TILE_TEAL, TILE_BLUE, TERRACOTTA], j + row))
+            k.decal(pointed(x, y, 0.18, 0.14, 0.22), back_ + 0.04 + 0.01 * f(row))
+        }
+    }
+    k.use(ENAMEL, TERRACOTTA)
+    k.trim(arch_line(hole, door, spring, rise, 0.13), 0.0, 0.28, 0.16, false)
+    k.use(ENAMEL, CHALK)
+    k.trim(arch_line(hole, door, spring, rise, 0.34), 0.0, 0.12, 0.12, false)
+    k.use(ENAMEL, TILE_GOLD)
+    k.trim(arch_line(hole, door, spring, rise, 0.46), 0.0, 0.08, 0.10, false)
+    k.use(ENAMEL, TERRACOTTA)
+    k.trim([v2(-half + 0.16, 0.0), v2(-half + 0.16, h - 0.16), v2(half - 0.16, h - 0.16), v2(half - 0.16, 0.0)], 0.0, 0.32, 0.18, false)
+    k.use(LIMEWASH, 0)
+    k.box(-half - 0.15, h, -deep - 0.1, half + 0.15, h + 0.32, 0.28)
+    k.box(-half - 0.05, 0.0, -0.01, -door - 0.5, 0.7, 0.22)
+    k.box(door + 0.5, 0.0, -0.01, half + 0.05, 0.7, 0.22)
+    let crown = spring + rise + 0.6
+    let room_ = h - 0.42 - crown
+    let sr = min(room_ * 0.5 - 0.05, 1.25)
+    let sy = crown + room_ * 0.5
+    k.use(INLAY, TILE_BLUE)
+    k.decal(rounded(-half + 0.5, crown, half - 0.5, h - 0.42, 0.2), 0.02)
+    k.use(ENAMEL, TILE_GOLD)
+    k.trim(rounded(-half + 0.5, crown, half - 0.5, h - 0.42, 0.2), 0.02, 0.10, 0.08, true)
+    k.sun_disc(v3(0.0, sy, 0.05), sr * 0.92)
+    for m in [1.0f32, -1.0] {
+        let x_in = sr * 1.15
+        let x_out = half - 0.75
+        k.use(INLAY, TILE_GOLD)
+        let stem = [v3(m * mix(x_in, x_out, f(q) / 12.0), sy + 0.22 * sr * sin(f(q) / 12.0 * TAU), 0.05) for q in 0..13]
+        k.tube(stem, [0.025], 5)
+        for q in 0..6 {
+            let u = (f(q) + 0.5) / 6.0
+            let x = m * mix(x_in, x_out, u)
+            let up: f32 = if q % 2 == 0 { 1.0 } else { -1.0 }
+            let y0 = sy + 0.22 * sr * sin(u * TAU)
+            k.use(INLAY, if q % 3 == 1 { TILE_TEAL } else if q % 3 == 2 { CHALK } else { MINT })
+            k.decal([v2(x + m * (0.10 * sin(f(e) / 10.0 * TAU) + 0.12 * (0.5 - 0.5 * cos(f(e) / 10.0 * TAU))), y0 + up * 0.42 * sr * (0.5 - 0.5 * cos(f(e) / 10.0 * TAU))) for e in 0..10], 0.06)
+        }
+        k.use(INLAY, CORAL)
+        k.decal(star_plan(v2(m * mix(x_in, x_out, 0.25), sy - 0.42 * sr), 0.2, 0.11, 8), 0.06)
+        k.decal(star_plan(v2(m * mix(x_in, x_out, 0.75), sy + 0.42 * sr), 0.2, 0.11, 8), 0.06)
+        let c = v2(m * (half - 0.95), spring + rise * 0.78)
+        k.use(INLAY, CHALK); k.decal(ring2(c.x, c.y, 0.56, 28), 0.03)
+        k.use(INLAY, TERRACOTTA); k.decal(star_plan(c, 0.52, 0.33, 8), 0.05)
+        k.use(INLAY, TILE_GOLD); k.decal(star_plan(c, 0.28, 0.18, 8), 0.07)
+        let px = m * (door + 0.55 + (half - door - 0.9) * 0.5)
+        let pw = (half - door - 0.9) * 0.5 - 0.08
+        if pw > 0.15 {
+            k.use(INLAY, CHALK)
+            k.decal(pointed(px, 1.0, pw, spring - 1.2, pw * 1.3), 0.03)
+            k.use(INLAY, TILE_TEAL)
+            k.decal(pointed(px, 1.12, pw - 0.1, spring - 1.32, (pw - 0.1) * 1.3), 0.05)
+            k.use(INLAY, TILE_GOLD)
+            for j in 0..4 { k.decal(star_plan(v2(px, 1.5 + f(j) * (spring - 1.4) / 4.0), pw * 0.7, pw * 0.4, 8), 0.07) }
+        }
+    }
+    for m in [1.0f32, -1.0] {
+        let x = m * (half + 0.12)
+        k.use(LIMEWASH, 0)
+        k.drum(x, 0.0, -0.2, 0.42, h + 0.7)
+        k.use(ZELLIGE, 0)
+        for y in [1.2f32, h * 0.48, h - 0.9] { k.turned(x, y, -0.2, [v2(0.45, 0.0), v2(0.45, 0.7)], 20) }
+        k.use(ENAMEL, TERRACOTTA)
+        k.turned(x, h + 0.5, -0.2, [v2(0.42, 0.0), v2(0.62, 0.2), v2(0.62, 0.32), v2(0.0, 0.32)], 20)
+        k.use(ENAMEL, TILE_TEAL)
+        k.turned(x, h + 0.82, -0.2, [v2(0.40, 0.0), v2(0.52, 0.40), v2(0.46, 0.75), v2(0.26, 1.10), v2(0.07, 1.45), v2(0.0, 1.75)], 20)
+        k.use(METAL, BRASS)
+        k.orb(v3(x, h + 2.62, -0.2), 0.11)
+    }
+    k.use(look, dye)
+}
+
+pub fn arch_line(hole: [V2], door: f32, spring: f32, rise: f32, by: f32) -> Vec<V2> {
+    let out: Vec<V2> = [v2(door + by, 0.0)]
+    for j in 2..hole.len() { out.push(v2(hole[j].x * (1.0 + by / door), hole[j].y + by * (hole[j].y - spring) / rise)) }
+    out.push(v2(-door - by, 0.0))
+    out
+}
+
+pub fn star_plan(c: V2, r0: f32, r1: f32, n: u64) -> Vec<V2> {
+    [c.add(v2(cos(f(i) / f(n * 2) * TAU), sin(f(i) / f(n * 2) * TAU)).mul(if i % 2 == 0 { r0 } else { r1 })) for i in 0..n * 2]
+}
+
+pub fn Kit.sun_disc(mut k: Kit, c: V3, r: f32) {
+    let look = k.look
+    let dye = k.dye
+    let m = v2(c.x, c.y)
+    for i in 0..16 {
+        let a = f(i) / 16.0 * TAU
+        let l = if i % 2 == 0 { r * 1.08 } else { r * 0.84 }
+        k.use(INLAY, if i % 2 == 0 { TILE_GOLD } else { TANGERINE })
+        k.decal([m.add(v2(cos(a - 0.2), sin(a - 0.2)).mul(r * 0.45)), m.add(v2(cos(a), sin(a)).mul(l)), m.add(v2(cos(a + 0.2), sin(a + 0.2)).mul(r * 0.45))], c.z + 0.01 * f(i % 2))
+    }
+    k.use(INLAY, TANGERINE)
+    k.decal(ring2(c.x, c.y, r * 0.56, 28), c.z + 0.03)
+    k.use(INLAY, SUNFLOWER)
+    k.decal(ring2(c.x, c.y, r * 0.44, 28), c.z + 0.05)
+    k.use(INLAY, BUTTER)
+    k.decal(ring2(c.x - r * 0.1, c.y + r * 0.1, r * 0.18, 16), c.z + 0.07)
+    k.use(look, dye)
+}
+
+pub fn Kit.sun_floor(mut k: Kit, x: f32, y: f32, z: f32, r: f32) {
+    let look = k.look
+    let dye = k.dye
+    let c = v2(x, z)
+    k.use(INLAY, TERRACOTTA); k.floor(ring2(x, z, r, 48), y)
+    k.use(INLAY, LINEN); k.floor(ring2(x, z, r * 0.92, 48), y + 0.006)
+    k.use(INLAY, TILE_TEAL); k.floor(star_plan(c, r * 0.88, r * 0.5, 16), y + 0.012)
+    k.use(INLAY, TILE_GOLD); k.floor(star_plan(c, r * 0.62, r * 0.40, 12), y + 0.018)
+    k.use(INLAY, TANGERINE); k.floor(ring2(x, z, r * 0.30, 32), y + 0.024)
+    k.use(INLAY, BUTTER); k.floor(ring2(x, z, r * 0.18, 24), y + 0.030)
+    for i in 0..16 {
+        let a = (f(i) + 0.5) / 16.0 * TAU
+        let p = c.add(v2(cos(a), sin(a)).mul(r * 0.80))
+        k.use(INLAY, if i % 2 == 0 { TILE_BLUE } else { TERRACOTTA })
+        k.floor(star_plan(p, r * 0.06, r * 0.035, 4), y + 0.012)
+    }
+    k.use(look, dye)
+}

@@ -1,0 +1,181 @@
+namespace city
+
+const COURTS_GROUND: f32 = 0.03
+
+fn courts_ring(off: f32) -> Vec<V2> {
+    let a = COURTS_TW - COURTS_TR
+    let b = COURTS_TD - COURTS_TR
+    let r = COURTS_TR + off
+    let c: [V2; 4] = [v2(a, b), v2(-a, b), v2(-a, -b), v2(a, -b)]
+    let out: Vec<V2> = []
+    for i in 0..4 {
+        for j in 0..17 {
+            let g = (f(i) + f(j) / 16.0) * PI * 0.5
+            out.push(v2(COURTS_TX + c[i].x + cos(g) * r, COURTS_TZ + c[i].y + sin(g) * r))
+        }
+    }
+    out
+}
+
+fn Kit.courts_ground(mut k: Kit) {
+    k.slice(Slice { deep: 3.3, seed: 23, flowers: [COURTS_WHITE, COURTS_CLAY], body: COURTS_EARTH, lip: COURTS_LIP, greens: [COURTS_LEAF1, COURTS_LEAF2, COURTS_LEAF3] })
+    k.use(COURTS_LAWN, 0)
+    k.ground(-12.0, -12.0, 12.0, 12.0, 0.0)
+    k.use(COURTS_PAVING, 0)
+    k.floor([kept_in(q, 0.25) for q in courts_ring(COURTS_LANE * f(COURTS_LANES) + 0.55)], 0.012)
+    k.floor(rounded(-11.6, -11.6, 11.7, -0.6, 1.0), 0.014)
+    k.floor(rounded(-11.6, -6.0, -5.0, 2.6, 1.2), 0.016)
+    k.courts_trackway()
+    k.courts_pitch()
+    k.courts_buried()
+}
+
+fn Kit.courts_trackway(mut k: Kit) {
+    let outer = COURTS_LANE * f(COURTS_LANES)
+    let y = COURTS_GROUND
+    for i in 0..COURTS_LANES {
+        k.use(COURTS_RUBBER, if i % 2 == 0 { COURTS_TRACK } else { COURTS_TRACK2 })
+        k.courts_band(courts_ring(COURTS_LANE * f(i)), courts_ring(COURTS_LANE * f(i + 1)), y)
+    }
+    k.use(COURTS_LINE, COURTS_WHITE)
+    for i in 0..COURTS_LANES + 1 {
+        let o = clamp(COURTS_LANE * f(i), 0.05, outer - 0.05)
+        k.courts_band(courts_ring(o - 0.035), courts_ring(o + 0.035), y + 0.008)
+    }
+    k.use(COURTS_PAINT, COURTS_WHITE)
+    k.sweep([v3(q.x, 0.0, q.y) for q in courts_ring(-0.04)], [v2(-0.06, 0.0), v2(-0.06, 0.09), v2(0.06, 0.09), v2(0.06, 0.0)], UPWARD, true)
+    k.use(COURTS_PAINT, COURTS_STONE)
+    k.sweep([v3(q.x, 0.0, q.y) for q in courts_ring(outer + 0.06)], [v2(-0.07, 0.0), v2(-0.07, 0.08), v2(0.07, 0.08), v2(0.07, 0.0)], UPWARD, true)
+    let fx = COURTS_TX + 1.6
+    let z0 = COURTS_TZ + COURTS_TD
+    let n: u64 = 12
+    for i in 0..n { for j in 0..2 {
+        k.use(COURTS_LINE, if (i + j) % 2 == 0 { COURTS_WHITE } else { COURTS_INK })
+        let z = z0 + outer * f(i) / f(n)
+        k.courts_rect(fx + 0.175 * f(j), z, fx + 0.175 * f(j + 1), z + outer / f(n), y + 0.014)
+    } }
+    k.use(COURTS_LINE, COURTS_WHITE)
+    for i in 0..COURTS_LANES {
+        let u = 0.30 + 0.025 * f(i)
+        let a = courts_track(u, COURTS_LANE * f(i) + 0.05)
+        let b = courts_track(u, COURTS_LANE * f(i + 1) - 0.05)
+        k.courts_seg(a.x, a.z, b.x, b.z, 0.08, y + 0.012)
+        let m = k.put(shift(fx - 0.75, y + 0.014, z0 + COURTS_LANE * (f(i) + 0.5) - 0.12).then(turn_y(PI * 0.5)).then(turn_x(-PI * 0.5)))
+        k.courts_digit(i + 1, 0.0, 0.0, 0.42, 0.0)
+        k.at = m
+    }
+    for i in 0..3 {
+        let x = courts_hurdle_x(i)
+        let z = COURTS_TZ - COURTS_TD - COURTS_LANE * 0.5
+        k.use(COURTS_PAINT, COURTS_STEEL)
+        for s in [-1.0f32, 1.0] { k.rod(v3(x, 0.03, z + s * 0.3), v3(x, 0.75, z + s * 0.3), 0.025, 5); k.rod(v3(x, 0.05, z + s * 0.3), v3(x + 0.4, 0.05, z + s * 0.3), 0.025, 5) }
+        for j in 0..4 {
+            k.use(COURTS_PAINT, if j % 2 == 0 { COURTS_PINE } else { COURTS_WHITE })
+            k.box(x - 0.03, 0.64, z - 0.32 + 0.16 * f(j), x + 0.03, 0.78, z - 0.16 + 0.16 * f(j))
+        }
+    }
+}
+
+fn Kit.courts_pitch(mut k: Kit) {
+    let y = COURTS_GROUND
+    k.use(COURTS_FIELD, COURTS_TURF3)
+    k.floor(courts_ring(0.0), y)
+    let n: u64 = 12
+    let w = COURTS_TW * 2.0 / f(n)
+    for i in 0..n {
+        k.use(COURTS_FIELD, if i % 2 == 0 { COURTS_TURF } else { COURTS_TURF2 })
+        let x0 = COURTS_TX - COURTS_TW + w * f(i)
+        let pts: Vec<V2> = []
+        let steps: u64 = 6
+        for j in 0..steps + 1 { let x = x0 + w * f(j) / f(steps); pts.push(v2(x, COURTS_TZ - courts_infield(x - COURTS_TX))) }
+        for j in 0..steps + 1 { let x = x0 + w * f(steps - j) / f(steps); pts.push(v2(x, COURTS_TZ + courts_infield(x - COURTS_TX))) }
+        k.floor(pts, y + 0.006)
+    }
+    let ly = y + 0.016
+    let x0 = COURTS_TX - COURTS_PW
+    let x1 = COURTS_TX + COURTS_PW
+    let z0 = COURTS_TZ - COURTS_PD
+    let z1 = COURTS_TZ + COURTS_PD
+    let lw: f32 = 0.09
+    k.use(COURTS_FIELD, COURTS_TURF3)
+    k.floor(star_plan(v2(COURTS_TX, COURTS_TZ), 1.05, 0.62, 12), y + 0.011)
+    k.use(COURTS_LINE, COURTS_WHITE)
+    k.courts_line(courts_box2(x0, z0, x1, z1), lw, ly, true)
+    k.courts_seg(COURTS_TX, z0, COURTS_TX, z1, lw, ly)
+    k.courts_line(ring2(COURTS_TX, COURTS_TZ, 1.25, 40), lw, ly, true)
+    for m in [-1.0f32, 1.0] {
+        let gx = COURTS_TX + m * COURTS_PW
+        let a0 = if m > 0.0 { PI * 0.5 } else { -PI * 0.5 }
+        let arc = courts_arc(gx, COURTS_TZ, 1.9, a0, a0 + PI, 20)
+        k.use(COURTS_LINE, COURTS_WHITE)
+        k.courts_line([v2(gx + (q.x - gx) * 0.85, q.y) for q in arc], lw, ly, false)
+        k.floor(ring2(gx - m * 1.2, COURTS_TZ, 0.09, 10), ly)
+        k.courts_goal(v3(gx, y, COURTS_TZ), m)
+        for s in [-1.0f32, 1.0] {
+            let c = v3(gx, y, COURTS_TZ + s * COURTS_PD)
+            k.use(COURTS_PAINT, COURTS_WHITE)
+            k.rod(c, c.add(v3(0.0, 1.2, 0.0)), 0.025, 5)
+            k.moving(COURTS_M_FLAG, Xf { o: c.add(v3(0.0, 1.2, 0.0)) }, 0.5, 0.32, COURTS_TRACK, COURTS_WHITE, 8, 2, 110.0)
+        }
+    }
+}
+
+fn courts_infield(dx: f32) -> f32 {
+    let q = max(abs(dx) - (COURTS_TW - COURTS_TR), 0.0)
+    (COURTS_TD - COURTS_TR) + sqrt(max(COURTS_TR * COURTS_TR - q * q, 0.0)) - 0.02
+}
+
+const COURTS_GOAL_W: f32 = 1.25
+const COURTS_GOAL_H: f32 = 1.7
+
+fn Kit.courts_goal(mut k: Kit, c: V3, m: f32) {
+    let b = k.put(spot(c.x, c.y, c.z, if m > 0.0 { -PI * 0.5 } else { PI * 0.5 }))
+    let w = COURTS_GOAL_W
+    let h = COURTS_GOAL_H
+    let d: f32 = 0.8
+    k.use(COURTS_PAINT, COURTS_WHITE)
+    k.tube([v3(-w, 0.0, 0.0), v3(-w, h, 0.0), v3(w, h, 0.0), v3(w, 0.0, 0.0)], [0.06], 8)
+    k.use(COURTS_PAINT, COURTS_TRACK)
+    for i in 0..5 { let x = -w + (f(i) + 0.5) * w * 0.4; k.rod(v3(x - 0.12, h, 0.0), v3(x + 0.12, h, 0.0), 0.066, 8) }
+    for s in [-1.0f32, 1.0] { for i in 0..3 { let yy = 0.3 + 0.5 * f(i); k.rod(v3(s * w, yy, 0.0), v3(s * w, yy + 0.24, 0.0), 0.066, 8) } }
+    k.use(COURTS_PAINT, COURTS_WHITE)
+    for s in [-1.0f32, 1.0] { k.tube([v3(s * w, h, 0.0), v3(s * w, h * 0.92, -d * 0.6), v3(s * w, 0.03, -d), v3(s * w, 0.03, 0.0)], [0.025], 5) }
+    k.rod(v3(-w, 0.03, -d), v3(w, 0.03, -d), 0.025, 5)
+    k.courts_net(v3(-w, 0.03, -d), v3(w, 0.03, -d), v3(w, h * 0.92, -d * 0.6), v3(-w, h * 0.92, -d * 0.6), 12, 8, 1.3, 1, 0.9)
+    k.courts_net(v3(-w, h * 0.92, -d * 0.6), v3(w, h * 0.92, -d * 0.6), v3(w, h, 0.0), v3(-w, h, 0.0), 12, 2, 1.3, 1, 0.9)
+    for s in [-1.0f32, 1.0] { k.courts_net(v3(s * w, 0.03, 0.0), v3(s * w, 0.03, -d), v3(s * w, h * 0.92, -d * 0.6), v3(s * w, h, 0.0), 4, 8, 1.3, 1, 0.9) }
+    k.at = b
+}
+
+fn Kit.courts_buried(mut k: Kit) {
+    let b = k.put(near_side(0))
+    let x0: f32 = -2.6
+    let x1: f32 = 2.2
+    k.use(COURTS_CAST, COURTS_CONCRETE)
+    k.prism(rounded(x0, -2.3, x1, -0.85, 0.3), -0.1, 0.16)
+    k.use(COURTS_MURAL, COURTS_PINE)
+    k.decal(rounded(x0 + 0.16, -2.14, x1 - 0.16, -1.01, 0.2), 0.17)
+    k.use(COURTS_MURAL, COURTS_WATER)
+    k.decal(rounded(x0 + 0.16, -2.14, x1 - 0.16, -1.35, 0.2), 0.18)
+    k.use(COURTS_MURAL, COURTS_MINT)
+    k.courts_patch(x0 + 0.2, -1.45, x1 - 0.2, -1.35, 0.19)
+    for i in 0..6 { let x = x0 + 0.6 + 0.7 * f(i); k.faint_mark([v3(x, -1.7 - 0.2 * f(i % 2), 0.2), v3(x + 0.35, -1.7 - 0.2 * f(i % 2), 0.2)], 2.5, 1, 0.8) }
+    k.use(COURTS_PAINT, COURTS_STONE)
+    k.tube([v3(x1, -1.8, 0.12), v3(6.5, -1.8, 0.12), v3(6.9, -1.4, 0.12), v3(6.9, -0.1, 0.12)], [0.09], 8)
+    k.tube([v3(x0, -1.3, 0.12), v3(-7.0, -1.3, 0.12), v3(-7.4, -0.9, 0.12), v3(-7.4, -0.1, 0.12)], [0.09], 8)
+    k.use(COURTS_PAINT, COURTS_WOOD2)
+    for x in [-6.0f32, -4.2, 3.6, 5.2] { let yy = if x < 0.0 { -1.3 } else { -1.8 }; k.rod(v3(x, yy, 0.12), v3(x + 0.12, yy, 0.12), 0.13, 8) }
+    k.at = b
+    let c = k.put(near_side(1))
+    k.use(COURTS_PAINT, COURTS_WOOD2)
+    k.tube([v3(-8.0, -1.2, 0.12), v3(-2.0, -1.2, 0.12), v3(-1.0, -1.8, 0.12), v3(5.0, -1.8, 0.12), v3(5.5, -1.3, 0.12), v3(5.5, -0.1, 0.12)], [0.08], 8)
+    k.use(COURTS_PAINT, COURTS_STONE)
+    k.tube([v3(-6.5, -1.6, 0.12), v3(-3.4, -1.6, 0.12), v3(-3.0, -1.2, 0.12), v3(-3.0, -0.1, 0.12)], [0.07], 8)
+    k.use(COURTS_CAST, COURTS_CONCRETE)
+    k.box(0.6, -2.3, -0.1, 2.4, -1.0, 0.2)
+    k.use(COURTS_MURAL, COURTS_TURF)
+    k.courts_patch(0.8, -2.1, 2.2, -1.2, 0.21)
+    k.use(COURTS_MURAL, COURTS_CREAM)
+    k.decal([v2(1.6, -1.3), v2(1.25, -1.7), v2(1.5, -1.7), v2(1.4, -2.0), v2(1.78, -1.58), v2(1.52, -1.58)], 0.22)
+    k.at = c
+}

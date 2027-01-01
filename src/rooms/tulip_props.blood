@@ -1,0 +1,179 @@
+namespace city
+
+fn Kit.tulip_cheese(mut k: Kit, p: V3, n: u64) {
+    for i in 0..n {
+        k.use(TULIP_TRIM, if i % 3 == 2 { TULIP_SCARLET } else { TULIP_GOLD })
+        k.turned(p.x, p.y + f(i) * 0.15, p.z, [v2(0.0, 0.0), v2(0.18, 0.0), v2(0.23, 0.04), v2(0.23, 0.10), v2(0.18, 0.145), v2(0.0, 0.145)], 16)
+    }
+}
+
+fn tulip_emblem(c: V2, r: f32) -> Vec<V2> {
+    let o: [(f32, f32); 12] = [(0.0, -1.0), (0.55, -0.8), (0.85, -0.3), (0.9, 0.4), (0.85, 1.0), (0.4, 0.5), (0.0, 1.1), (-0.4, 0.5), (-0.85, 1.0), (-0.9, 0.4), (-0.85, -0.3), (-0.55, -0.8)]
+    [v2(c.x + q.0 * r, c.y + q.1 * r) for q in o]
+}
+
+fn Kit.tulip_banner_post(mut k: Kit, p: V3, one: u32, two: u32, way: f32) {
+    let b = k.put(spot(p.x, p.y, p.z, TO_US))
+    k.use(TULIP_TRIM, TULIP_DEEPBLUE)
+    k.lathe([v2(0.14, 0.0), v2(0.12, 0.4), v2(0.07, 0.55), v2(0.055, 4.0)], 12)
+    k.use(TULIP_TRIM, one)
+    for i in 0..3 { k.post(0.0, 0.7 + 0.5 * f(i), 0.0, 0.075, 0.22) }
+    k.use(TULIP_GILT, 0)
+    k.orb(v3(0.0, 4.08, 0.0), 0.1)
+    k.use(TULIP_TRIM, TULIP_DEEPBLUE)
+    k.rod(v3(0.0, 3.85, 0.0), v3(way * 0.85, 3.85, 0.0), 0.035, 5)
+    k.moving(TULIP_M_BANNER, shift(way * 0.46, 3.83, 0.0), 0.66, 1.35, one, two, 12, 2, 90.0)
+    let h = v3(-way * 0.42, 2.05, 0.0)
+    k.use(TULIP_TRIM, TULIP_DEEPBLUE)
+    k.rod(v3(0.0, 2.75, 0.0), v3(h.x, 2.75, 0.0), 0.03, 4)
+    k.rod(v3(0.0, 2.45, 0.0), v3(h.x * 0.7, 2.75, 0.0), 0.02, 4)
+    for i in 0..3 { k.wire([v3(h.x, 2.75, 0.0), h.go(heading(f(i) * 2.09), 0.24).add(v3(0.0, 0.2, 0.0))], 1.4, 11, 0.9) }
+    k.use(WICKER, 0)
+    k.turned(h.x, h.y, h.z, [v2(0.0, -0.04), v2(0.16, 0.02), v2(0.25, 0.2), v2(0.0, 0.2)], 12)
+    k.tulip_bunch(h.add(v3(0.0, 0.22, 0.0)), 0.26, 0.26, 0.18, 0.07, [TULIP_TANGERINE, TULIP_TANGERINE, TULIP_GOLD], 12)
+    k.at = b
+}
+
+fn Kit.tulip_stand(mut k: Kit) {
+    for i in 0..3 {
+        let y = 0.18 + 0.3 * f(i)
+        let z = 0.28 - 0.28 * f(i)
+        k.use(TULIP_TRIM, TULIP_MIDBLUE)
+        k.box(-0.85, 0.0, z - 0.14, 0.85, y, z + 0.14)
+        k.use(TULIP_TRIM, TULIP_CREAM)
+        k.box(-0.87, y - 0.05, z - 0.14, 0.87, y, z + 0.16)
+        for j in 0..4 { k.tulip_bucket(v3(-0.63 + 0.42 * f(j), y, z), 0.7, nth([TULIP_CRIMSON, TULIP_SCARLET, TULIP_VERMILION, TULIP_TANGERINE, TULIP_GOLD, TULIP_GOLDEN], j + i), if (i + j) % 2 == 0 { TULIP_DELFT } else { TULIP_WHITE }) }
+    }
+}
+
+fn Kit.tulip_bollard(mut k: Kit, p: V3) {
+    k.use(TULIP_TRIM, TULIP_NAVY)
+    k.turned(p.x, p.y, p.z, [v2(0.13, 0.0), v2(0.10, 0.1), v2(0.09, 0.45), v2(0.13, 0.5), v2(0.0, 0.58)], 14)
+    k.use(TULIP_TRIM, TULIP_WHITE)
+    k.turned(p.x, p.y + 0.3, p.z, [v2(0.1, 0.0), v2(0.1, 0.1)], 14)
+}
+
+fn Kit.tulip_flower_cart(mut k: Kit) {
+    k.use(TULIP_BOARDS, 0)
+    k.box(-1.1, 0.45, -0.5, 1.1, 0.95, 0.5)
+    k.use(TULIP_TILE, 0)
+    k.box(-0.9, 0.55, 0.5, 0.9, 0.85, 0.52)
+    k.use(TULIP_TRIM, TULIP_CREAM)
+    k.box(-1.18, 0.95, -0.56, 1.18, 1.02, 0.56)
+    for x in [-1.05f32, 1.05] { for z in [-0.45f32, 0.45] { k.post(x, 1.0, z, 0.035, 1.3) } }
+    k.use(TULIP_TRIM, TULIP_SCARLET)
+    for x in [-0.7f32, 0.7] { k.cart_wheel(x, 0.36, 0.56, 0.36, 10) }
+    k.cloth(16, 8, 1.0, 0, { u, _ => (CANVAS, if (u * 8.0).to_u64() % 2 == 0 { TULIP_SCARLET } else { TULIP_CREAM }) }, { u, v => v3(mix(-1.3, 1.3, u), 2.25 + 0.4 * sin(v * PI), mix(0.8, -0.75, v)) })
+    k.cloth(32, 1, 1.0, 0, { u, _ => (CANVAS, if (u * 8.0).to_u64() % 2 == 0 { TULIP_SCARLET } else { TULIP_CREAM }) }, { u, v => v3(mix(-1.3, 1.3, u), 2.25 - v * (0.12 + 0.1 * sin(fract(u * 8.0) * PI)), 0.8) })
+    for i in 0..4 { for j in 0..2 {
+        k.tulip_bucket(v3(-0.8 + 0.53 * f(i), 1.02 + 0.15 * f(j), 0.22 - 0.45 * f(j)), 0.95, nth([TULIP_SCARLET, TULIP_VERMILION, TULIP_TANGERINE, TULIP_GOLD, TULIP_GOLDEN, TULIP_IVORY], i + j * 2), TULIP_WHITE)
+    } }
+    k.use(TULIP_TRIM, HONEYWOOD)
+    k.box(-1.1, 1.02, -0.5, 1.1, 1.17, 0.0)
+}
+
+fn Kit.tulip_pollard(mut k: Kit, p: V3, s: f32, seed: u32) {
+    let d = dice(seed)
+    let top = p.add(v3(d.sway(0.2), 1.9 * s, d.sway(0.2)))
+    k.use(BARK, 0)
+    k.bough([p.add(v3(0.0, -0.2, 0.0)), p.lerp(top, 0.5).add(v3(0.1, 0.0, 0.0)), top], 0.32 * s, 0.26 * s, 10)
+    k.lump(top, v3(0.45, 0.35, 0.45).mul(s), 0.25, seed, 12)
+    for i in 0..14 {
+        let o = heading(f(i) * 2.4)
+        let e = top.go(o, d.span(0.6, 1.3) * s).add(v3(0.0, d.span(1.4, 2.2) * s, 0.0))
+        k.mark([top, top.lerp(e, 0.5).add(v3(0.0, 0.2, 0.0)), e], 2.2, 7)
+    }
+    k.clump(top.add(v3(0.0, 1.2 * s, 0.0)), 1.25 * s, 0.95, 0.24, [TULIP_LEAF1, TULIP_LEAF1, TULIP_LEAF2, TULIP_LEAF2, TULIP_LEAF3])
+    k.clump(top.add(v3(0.6, 0.8, 0.3).mul(s)), 0.8 * s, 0.9, 0.22, [TULIP_LEAF1, TULIP_LEAF2, TULIP_LEAF3, TULIP_LEAF4])
+}
+
+fn Kit.tulip_poplar(mut k: Kit, p: V3, tall: f32, r: f32, seed: u32) {
+    let d = dice(seed)
+    k.use(BARK, 0)
+    k.tube([p.add(v3(0.0, -0.2, 0.0)), p.add(v3(0.0, tall * 0.5, 0.0))], [r * 0.25, r * 0.12], 8)
+    let n: u64 = 7
+    for i in 0..n {
+        let u = f(i) / f(n - 1)
+        let w = r * (0.55 + 0.5 * sin(PI * (0.2 + 0.75 * u))) * (1.0 - 0.5 * u * u)
+        let c = p.add(v3(d.sway(0.15) * r + 0.3 * u, tall * (0.25 + 0.68 * u), d.sway(0.15) * r))
+        if u > 0.5 { k.clump(c, w, 1.5, 0.26, [LIME, TULIP_LEAF1, TULIP_LEAF2, TULIP_LEAF3]) } else { k.clump(c, w, 1.5, 0.26, [TULIP_LEAF1, TULIP_LEAF2, TULIP_LEAF3, TULIP_LEAF4]) }
+    }
+}
+
+fn Kit.tulip_pinpost(mut k: Kit, p: V3, h: f32, r: f32, i: u64) {
+    k.use(TULIP_TRIM, TULIP_CREAM)
+    k.post(p.x, p.y - 0.1, p.z, 0.03, h + 0.1)
+    k.moving(TULIP_M_PINWHEEL, spot(p.x, p.y + h, p.z, 0.6).then(shift(0.0, 0.0, 0.08)).then(turn_x(-0.25)), r, f(i) * 0.37, TULIP_DELFT, TULIP_WHITE, 8, 1, 100.0)
+}
+
+fn Kit.tulip_pyramid(mut k: Kit, p: V3, s: f32) {
+    let b = k.put(shift(p.x, p.y, p.z).then(sized(s)))
+    k.use(TULIP_TRIM, TULIP_WHITE)
+    k.lathe([v2(0.3, 0.0), v2(0.32, 0.1), v2(0.22, 0.2), v2(0.3, 0.45), v2(0.2, 0.6), v2(0.24, 0.8), v2(0.14, 0.95), v2(0.16, 1.1), v2(0.06, 1.3)], 18)
+    k.use(TULIP_TRIM, TULIP_DELFT)
+    for q in [v2(0.31, 0.08), v2(0.305, 0.44), v2(0.245, 0.79), v2(0.165, 1.09)] { k.lathe([v2(q.x, q.y - 0.04), v2(q.x + 0.01, q.y), v2(q.x, q.y + 0.04)], 18) }
+    for i in 0..12 {
+        let tier = i / 4
+        let o = heading(f(i) * 1.57 + f(tier) * 0.7)
+        let base = v3(0.0, 0.5 + 0.33 * f(tier), 0.0).go(o, 0.25 - 0.06 * f(tier))
+        let tip = base.go(o, 0.3).add(v3(0.0, 0.3, 0.0))
+        k.use(TULIP_GREENBED, TULIP_LEAF2)
+        k.rod(base, tip, 0.015, 4)
+        k.tulip_cup(tip, o.mul(0.6).add(UPWARD).norm(), 0.08, nth([TULIP_CRIMSON, TULIP_SCARLET, TULIP_TANGERINE], tier), f(i))
+    }
+    k.tulip_cup(v3(0.0, 1.32, 0.0), UPWARD, 0.1, TULIP_GOLDEN, 0.0)
+    k.at = b
+}
+
+fn Kit.tulip_turbine(mut k: Kit, m: Xf, r: f32) {
+    let b = k.put(m)
+    k.use(TULIP_TRIM, TULIP_DELFT2)
+    k.tube([v3(0.0, -6.0, -0.4), v3(0.0, -0.1, -0.4)], [0.26, 0.13], 12)
+    k.use(TULIP_TRIM, TULIP_WHITE)
+    k.tube([v3(0.0, -3.0, -0.4), v3(0.0, -2.5, -0.4)], [0.205, 0.195], 12)
+    k.use(TULIP_TRIM, TULIP_DELFT)
+    k.ball(v3(0.0, 0.0, -0.55), v3(0.24, 0.26, 0.6), 14)
+    k.moving(TULIP_M_TURBINE, Xf {}, r, 0.0, TULIP_DELFT, TULIP_SCARLET, 12, 1, 70.0)
+    k.at = b
+}
+
+fn Kit.tulip_drain(mut k: Kit, x0: f32, x1: f32) {
+    let y: f32 = -1.75
+    k.use(INLAY, LOAM)
+    k.decal([v2(x0, y - 0.28), v2(x1, y - 0.13), v2(x1, y + 0.42), v2(x0, y + 0.28)], 0.09)
+    k.use(INLAY, MARL)
+    for i in 0..40 {
+        let u = unit(hash(i.to_u32() + 31))
+        let v = unit(hash(i.to_u32() + 131)) - 0.5
+        k.decal(ring2(mix(x0, x1, u), y + 0.15 * u + v * 0.46, 0.05 + 0.03 * unit(hash(i.to_u32())), 6), 0.1)
+    }
+    k.use(TULIP_TRIM, TULIP_TANBARK)
+    k.rod(v3(x0, y, 0.1), v3(x1, y + 0.15, 0.1), 0.12, 10)
+    k.use(TULIP_TRIM, TOPSOIL)
+    let n = ((x1 - x0) / 0.7).to_u64()
+    for i in 0..n + 1 {
+        let u = f(i) / f(n)
+        let c = v3(mix(x0, x1, u), y + 0.15 * u, 0.1)
+        k.rod(c, c.add(v3(0.06, 0.0, 0.0)), 0.145, 10)
+    }
+    let x = x0 - 0.6
+    k.use(TULIP_BRICKS, 0)
+    k.box(x - 0.7, y - 0.6, -0.25, x + 0.7, y + 0.4, 0.24)
+    k.use(INLAY, TOPSOIL)
+    k.decal([v2(x - 0.52, y - 0.46), v2(x + 0.52, y - 0.46), v2(x + 0.52, y + 0.3), v2(x - 0.52, y + 0.3)], 0.25)
+    k.use(INLAY, TULIP_SEA3)
+    k.decal([v2(x - 0.52, y - 0.46), v2(x + 0.52, y - 0.46), v2(x + 0.52, y - 0.08), v2(x - 0.52, y - 0.08)], 0.26)
+    k.use(TULIP_TRIM, CHARCOAL)
+    k.box(x - 0.74, y + 0.36, 0.0, x + 0.74, y + 0.46, 0.28)
+    for i in 0..3 { let r = y + 0.02 + 0.12 * f(i); k.rod(v3(x - 0.4, r, 0.27), v3(x - 0.15, r, 0.27), 0.02, 4) }
+    k.faint_mark([v3(x - 0.35, y - 0.2, 0.27), v3(x + 0.05, y - 0.2, 0.27)], 2.0, 1, 0.8)
+    k.faint_mark([v3(x, y - 0.33, 0.27), v3(x + 0.35, y - 0.33, 0.27)], 2.0, 1, 0.8)
+}
+
+fn Kit.tulip_bench_table(mut k: Kit) {
+    k.long_table(2.2, 0.8, 0)
+    for i in 0..5 { k.tulip_sheaf(v3(-0.8 + 0.4 * f(i), 0.76, 0.05 + 0.06 * f(i % 2)), 0.3 * sway(hash(i.to_u32() + 4)), nth([TULIP_SCARLET, TULIP_VERMILION, TULIP_TANGERINE, TULIP_GOLD, TULIP_GOLDEN], i), if i % 2 == 0 { TULIP_CREAM } else { 0 }) }
+    k.tulip_crate(v3(1.5, 0.0, 0.1), 0.2, TULIP_VERMILION, HONEYWOOD)
+    k.tulip_crate(v3(-1.5, 0.0, 0.0), -0.3, TULIP_GOLDEN, TULIP_MIDBLUE)
+    k.tulip_crate(v3(-1.5, 0.0, 0.6), 0.1, TULIP_SCARLET, HONEYWOOD)
+}

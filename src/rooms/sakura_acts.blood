@@ -1,0 +1,196 @@
+namespace city
+
+fn sakura_swing_at() -> Xf { let p = sakura_swing(); spot(p.x, p.y, p.z, sakura_face(1.05)) }
+
+fn Kit.sakura_swinging(mut k: Kit, who: Who, t: f32) {
+    let m = sakura_swing_at()
+    let w = sin(t * TAU)
+    let a = 0.40 * w
+    let len = m.o.y - 0.75
+    let back = k.put(m.then(turn_x(-a)))
+    let half: f32 = 0.36
+    for s in [-half, half] {
+        k.use(WICKER, SAKURA_STRAW)
+        k.rod(v3(s, 0.15, 0.0), v3(s, -len, 0.0), 0.025, 5)
+        k.use(SAKURA_BLOOM, 0)
+        for i in 0..9 {
+            let y = -len + 1.3 + 0.32 * f(i)
+            if y > -0.2 { break }
+            k.dye = nth([SAKURA_P2, SAKURA_P3, WHITE, SAKURA_P4], i)
+            k.sakura_floret(v3(s + 0.04 * sin(f(i) * 2.0), y, 0.04), v3(0.3 * sin(f(i)), 0.3, 1.0).norm(), 0.1, 0)
+        }
+    }
+    k.use(SAKURA_LACQUER, 0)
+    k.box(-half - 0.08, -len - 0.06, -0.17, half + 0.08, -len, 0.17)
+    let big = who.body.tall / 1.75
+    let seat: f32 = 0.5
+    let p = seated(t, seat / big)
+    let o = p.hips.y
+    let kick = 0.5 + 0.5 * w
+    let pose = Pose { foot_l: v3(0.1, mix(0.15, 0.5, kick), mix(0.4, 0.75, kick)), foot_r: v3(-0.1, mix(0.15, 0.5, kick), mix(0.4, 0.75, kick)), tip: v2(0.3 * kick, 0.3 * kick),
+        chest: v3(0.0, -0.2 * w, 0.0), head: v3(0.0, -0.15, 0.0), wind: v3(0.0, 0.06, -0.2 * cos(t * TAU)), ..p.arms(
+        arm_so((half - 0.03) / big, 1.42 + o, 0.02, v3(0.0, 0.3, 1.0), v3(-1.0, 0.0, 0.0), 1), arm_so(-(half - 0.03) / big, 1.42 + o, 0.02, v3(0.0, 0.3, 1.0), v3(1.0, 0.0, 0.0), 1)) }
+    let _ = k.sakura_person(who, pose, shift(0.0, -len - seat, 0.0))
+    k.use(SAKURA_SILK, SAKURA_P4)
+    let trail = -cos(t * TAU)
+    k.sheet(1, 8, { u, v => v3(half + 0.05 + 0.05 * sin(v * 5.0 + t * TAU * 2.0), -len - 0.1 * v - u * 0.1 + 0.06 * sin(v * 6.0 - t * TAU * 2.0), trail * 0.9 * v) })
+    k.at = back
+}
+
+fn Kit.sakura_fan_dance(mut k: Kit, who: Who, t: f32) {
+    let w = sin(t * TAU)
+    let c = cos(t * TAU)
+    let w2 = sin(t * TAU * 2.0)
+    let spin = gently((t - 0.55) / 0.4) * TAU
+    let dip = 0.03 * (0.5 + 0.5 * w2)
+    let back = k.put(shift(0.35 * w, 0.0, 0.15 * c).then(turn_y(0.5 * w + spin)))
+    let big = who.body.tall / 1.75
+    let up = 0.5 + 0.5 * sin(t * TAU * 2.0)
+    let l = v3(mix(0.62, 0.25, up), mix(1.25, 1.85, up), 0.18 + 0.12 * c)
+    let r = v3(-mix(0.3, 0.62, up), mix(1.85, 1.2, up), 0.22 - 0.1 * c)
+    let pose = Pose { hips: v3(0.04 * w2, -0.02 - dip, 0.0), hip_turn: v3(0.2 * w2, 0.0, 0.05 * w2), chest: v3(0.25 * w2, -0.05, 0.12 * (up - 0.5)), head: v3(0.3 * (up - 0.5), -0.12, 0.1 * w2),
+        foot_l: v3(0.09, 0.085 + 0.03 * max(w2, 0.0), 0.06 * w2), foot_r: v3(-0.09, 0.085 + 0.03 * max(-w2, 0.0), -0.06 * w2), knees: v3(0.1, 0.0, 1.0),
+        left: arm_to(l.x, l.y - dip, l.z, 1), right: arm_to(r.x, r.y - dip, r.z, 1), wind: v3(0.08 * c, 0.0, -0.05 + 0.04 * w), beat: t * TAU * 2.0 }
+    let q = k.sakura_person(who, pose, Xf {})
+    let _ = k.put(sized(big))
+    for i in 0..2 {
+        let s: f32 = if i == 0 { 1.0 } else { -1.0 }
+        let g = grip_at(q, i)
+        let e = g.sub(q.elbow[i]).norm().add(v3(0.2 * s, 0.5, 0.0)).norm()
+        k.sakura_fan(g, e, v3(0.3 * s * w2, 0.35, 1.0), 0.5, SAKURA_GOLD, SAKURA_INDIGO)
+    }
+    k.at = back
+}
+
+fn Kit.sakura_drumming(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let a = max(sin(t * TAU * 2.0), 0.0)
+    let c = max(-sin(t * TAU * 2.0), 0.0)
+    let y = 1.0 / big
+    let l = v3(0.22 + 0.12 * a, y + 0.55 * a, 0.36 - 0.25 * a)
+    let r = v3(-0.22 - 0.12 * c, y + 0.55 * c, 0.36 - 0.25 * c)
+    let pose = Pose { hips: v3(0.0, -0.14, 0.0), chest: v3(0.25 * (a - c), 0.12, 0.0), head: v3(0.0, 0.05, 0.0), foot_l: v3(0.32, 0.085, 0.1), foot_r: v3(-0.32, 0.085, -0.1), knees: v3(0.8, 0.0, 1.0), out_: v2(0.5, 0.5),
+        left: arm_to(l.x, l.y, l.z, 1), right: arm_to(r.x, r.y, r.z, 1), beat: t * TAU }
+    let q = k.sakura_person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    k.use(TIMBER, SAKURA_STRAW)
+    for i in 0..2 {
+        let lift_ = if i == 0 { a } else { c }
+        let g = grip_at(q, i)
+        let e = v3(0.0, mix(-0.1, 1.0, lift_), mix(1.0, 0.3, lift_)).norm()
+        k.rod(g.go(e, -0.1), g.go(e, 0.42), 0.025, 6)
+    }
+    k.at = b
+}
+
+fn Kit.sakura_plucking(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let w = sin(t * TAU)
+    let pl = abs(sin(t * TAU * 3.0))
+    let y = 0.36 / big
+    let z = 0.5 / big
+    let pose = Pose { chest: v3(0.1 * w, 0.3, 0.04 * w), head: v3(0.15 * w, 0.2, 0.08 * w), ..kneeling(t).arms(
+        arm_so(0.3 + 0.08 * w, y + 0.03 * pl, z, v3(0.0, -0.5, 1.0), v3(0.0, -1.0, 0.0), 0),
+        arm_so(-0.25 - 0.1 * w, y + 0.08 * (1.0 - pl), z, v3(0.0, -0.5, 1.0), v3(0.0, -1.0, 0.0), 0)) }
+    let _ = k.sakura_person(who, pose, Xf {})
+}
+
+fn Kit.sakura_tossing(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let up = between_(t, 0.15, 0.75, 0.15)
+    let pose = Pose { hips: v3(0.0, mix(-0.25, 0.03, up), 0.0), chest: v3(0.0, mix(0.6, -0.15, up), 0.0), head: v3(0.0, mix(0.2, -0.4, up), 0.0), beat: t * TAU,
+        foot_l: v3(0.14, 0.085, 0.05), foot_r: v3(-0.14, 0.085, -0.05), knees: v3(0.3, 0.2, 1.0),
+        left: arm_to(mix(0.12, 0.4, up), mix(0.55, 1.85, up), mix(0.5, 0.15, up), 0), right: arm_to(-mix(0.12, 0.4, up), mix(0.55, 1.85, up), mix(0.5, 0.15, up), 0) }
+    let _ = k.sakura_person(who, pose, Xf {})
+    let u = (t - 0.25) / 0.75
+    if u < 0.0 { return }
+    for i in 0..26 {
+        let h = hash(i.to_u32() + 11)
+        let o = heading(f(i) * 2.4)
+        let sp = 0.5 + 0.9 * unit(h)
+        let y = 1.7 * big + (2.6 + unit(hash(h)) * 1.2) * u - 4.6 * u * u
+        if y < 0.05 { continue }
+        let p = o.mul(0.2 + sp * u).add(v3(0.08 * sin(u * 12.0 + f(i)), y, 0.2))
+        k.sakura_flying(p, u * 9.0 + f(i), 0.2, nth([SAKURA_P3, SAKURA_P4, WHITE, SAKURA_P5, SAKURA_P2], i))
+    }
+}
+
+fn Kit.sakura_planting(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let a = sin(t * TAU * 2.0)
+    let w = sin(t * TAU)
+    let pose = Pose { hips: v3(0.0, -0.12, -0.05), hip_turn: v3(0.0, 0.5, 0.0), chest: v3(0.25 * w, 0.55, 0.0), head: v3(0.0, -0.3, 0.0), beat: t * TAU,
+        foot_l: v3(0.2, 0.085, 0.05), foot_r: v3(-0.2, 0.085, -0.1), knees: v3(0.4, 0.0, 1.0),
+        left: arm_to(0.15, 0.62, 0.6, 1), right: arm_to(-0.15 + 0.2 * w, 0.32 + 0.18 * a, 0.68, 1) }
+    let q = k.sakura_person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    let g = grip_at(q, 0)
+    k.use(SAKURA_LEAF, SAKURA_G1)
+    for i in 0..8 { let o = heading(f(i) * 0.8); k.rod(g.add(v3(0.0, -0.1, 0.0)), g.go(o, 0.08).add(v3(0.0, 0.25, 0.0)), 0.015, 4) }
+    k.at = b
+    k.use(WICKER, SAKURA_STRAW)
+    k.turned(0.75, 0.0, 0.3, [v2(0.0, 0.0), v2(0.2, 0.0), v2(0.26, 0.25), v2(0.24, 0.25)], 14)
+    k.use(SAKURA_LEAF, SAKURA_G1)
+    k.ball(v3(0.75, 0.26, 0.3), v3(0.22, 0.12, 0.22), 10)
+}
+
+fn Kit.sakura_taichi(mut k: Kit, who: Who, t: f32) {
+    let w = sin(t * TAU)
+    let c = cos(t * TAU)
+    let pose = Pose {
+        hips: v3(0.16 * w, -0.16 - 0.03 * c, 0.0), hip_turn: v3(0.45 * w, 0.05, 0.0), chest: v3(0.35 * w, 0.05, 0.0), head: v3(0.3 * w, 0.0, 0.0),
+        foot_l: v3(0.36, 0.085, 0.05), foot_r: v3(-0.36, 0.085, -0.05), knees: v3(0.6, 0.0, 1.0), out_: v2(0.45, 0.45), beat: t * TAU, wind: v3(-0.08 * c, 0.0, 0.0),
+        left: arm_so(0.3 + 0.38 * w, 1.2 + 0.28 * c, 0.38 + 0.1 * c, v3(-0.2 + 0.6 * w, 0.8, 0.4), v3(0.0, 0.0, 1.0), 2),
+        right: arm_so(-0.3 + 0.38 * w, 1.2 - 0.28 * c, 0.38 - 0.1 * c, v3(0.2 + 0.6 * w, 0.8, 0.4), v3(0.0, 0.0, 1.0), 2),
+    }
+    let _ = k.sakura_person(who, pose, Xf {})
+}
+
+fn Kit.sakura_folk_dance(mut k: Kit, who: Who, t: f32) {
+    let w = sin(t * TAU)
+    let c = cos(t * TAU)
+    let w2 = sin(t * TAU * 2.0)
+    let clap = between_(t, 0.7, 0.95, 0.08)
+    let big = who.body.tall / 1.75
+    let back = k.put(shift(0.25 * w, 0.0, 0.0).then(turn_y(0.6 * w)))
+    let l = v3(0.25 + 0.35 * w, 1.55 + 0.25 * c, 0.3).lerp(v3(0.05, 1.35, 0.35), clap)
+    let r = v3(-0.25 + 0.35 * w, 1.55 - 0.25 * c, 0.3).lerp(v3(-0.05, 1.35, 0.35), clap)
+    let pose = Pose { hips: v3(0.06 * w, -0.06 - 0.04 * abs(w2), 0.0), hip_turn: v3(0.2 * w, 0.05, 0.0), chest: v3(0.3 * w, 0.08, 0.1 * w), head: v3(0.2 * w, -0.05, 0.0),
+        foot_l: v3(0.16, 0.085 + 0.1 * max(w2, 0.0), 0.1 * w2), foot_r: v3(-0.16, 0.085 + 0.1 * max(-w2, 0.0), -0.1 * w2), knees: v3(0.3, 0.0, 1.0),
+        left: arm_so(l.x, l.y, l.z, v3(0.3 * w, 1.0, 0.2), v3(0.0, 0.0, 1.0), 2), right: arm_so(r.x, r.y, r.z, v3(0.3 * w, 1.0, 0.2), v3(0.0, 0.0, 1.0), 2),
+        wind: v3(-0.1 * c, 0.0, 0.0), beat: t * TAU }
+    let q = k.sakura_person(who, pose, Xf {})
+    let _ = k.put(sized(big))
+    let g = grip_at(q, 1)
+    k.use(SAKURA_SILK, SAKURA_VERMILION)
+    k.sheet(6, 1, { u, v => g.add(v3(-0.3 * c * u - 0.1 * u, -0.45 * u + 0.08 * sin(u * 5.0 - t * TAU * 2.0), (v - 0.5) * 0.14 - 0.1 * u)) })
+    k.at = back
+}
+
+fn Kit.sakura_eating(mut k: Kit, who: Who, t: f32, high: f32) {
+    let big = who.body.tall / 1.75
+    let p = seated(t, high / big)
+    let o = p.hips.y
+    let up = between_(t, 0.25, 0.7, 0.15)
+    let pose = Pose { head: v3(0.15 * sin(t * TAU) * (1.0 - up), 0.1 * (1.0 - up), 0.0), right: arm_so(mix(-0.2, -0.1, up), mix(1.05, 1.4, up) + o, mix(0.35, 0.26, up), v3(0.5, 0.7, 0.2), v3(0.8, 0.0, -0.3), 1), ..p }
+    let q = k.sakura_person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    let g = grip_at(q, 1)
+    let e = v3(0.5, 0.85, -0.1).norm()
+    k.use(TIMBER, SAKURA_STRAW)
+    k.rod(g.go(e, -0.05), g.go(e, 0.3), 0.008, 4)
+    for i in 0..3 {
+        k.use(FRUIT, nth([SAKURA_G1, WHITE, SAKURA_P2], i))
+        k.orb(g.go(e, 0.12 + 0.075 * f(i)), 0.04)
+    }
+    k.at = b
+}
+
+fn Kit.sakura_hopping(mut k: Kit, who: Who, t: f32) {
+    let air = sin(t * PI)
+    let crouch = 1.0 - air
+    let pose = Pose { hips: v3(0.0, -0.14 * crouch, 0.0), chest: v3(0.0, 0.15 + 0.15 * crouch, 0.0), head: v3(0.0, 0.05, 0.0), beat: t * TAU,
+        foot_l: v3(0.1, 0.085 + 0.12 * air, 0.25 * air), foot_r: v3(-0.1, 0.085 + 0.18 * air, -0.25 * air), knees: v3(0.2, 0.1, 1.0),
+        left: arm_to(0.62, 1.2 + 0.3 * air, 0.1, 2), right: arm_to(-0.62, 1.2 + 0.3 * air, 0.1, 2), wind: v3(0.0, 0.05 * air, -0.1 * air) }
+    let _ = k.sakura_person(who, pose, Xf {})
+}

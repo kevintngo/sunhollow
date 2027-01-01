@@ -1,0 +1,108 @@
+namespace city
+
+const GROVE_M_LIFT: u32 = 300
+const GROVE_M_DRIVE: u32 = 301
+const GROVE_M_SPRAY: u32 = 302
+const GROVE_M_PADDLE: u32 = 303
+const GROVE_M_BELT: u32 = 304
+const GROVE_M_PALM: u32 = 305
+const GROVE_M_BANANA: u32 = 306
+const GROVE_M_SWING: u32 = 308
+const GROVE_M_AWNING: u32 = 309
+const GROVE_M_FLAGS: u32 = 311
+const GROVE_M_FAN: u32 = 312
+
+fn Kit.grove_spun(mut k: Kit, m: Mover, t: f32) {
+    let w = sin(t * TAU)
+    match m.what {
+        GROVE_M_LIFT => {
+            let gap: f32 = 0.9
+            let n = (m.s / gap).to_u64()
+            for i in 0..n {
+                let y = (f(i) + t) * gap
+                if y > m.s - 0.2 { continue }
+                k.use(GROVE_PAINT, GROVE_CREAM)
+                k.taper(0.0, y, 0.52, 0.5, 0.2, 0.32, 0.7, 0.42)
+                for j in 0..3 { k.grove_mango(v3((f(j) - 1.0) * 0.2, y + 0.36, 0.55), 0.11, if j == 1 { GROVE_GOLD } else { GROVE_MANGO }) }
+            }
+        }
+        GROVE_M_DRIVE => k.grove_drive(m.s, -t * TAU / 6.0, m.one)
+        GROVE_M_SPRAY => {
+            for i in 0..5 {
+                let z = (f(i) - 2.0) * 0.36
+                for j in 0..4 {
+                    let u = fract(t + f(j) / 4.0 + f(i) * 0.37)
+                    let p = v3(0.25 * sin(f(i * 4 + j) * 2.3) * u, 1.15 * (1.0 - u), z * (1.0 + 0.2 * u))
+                    k.faint_mark([p, p.add(v3(0.0, -0.16, 0.0))], 3.0, if j % 2 == 0 { 1 } else { hard(P_MINT) }, 0.95)
+                }
+            }
+            for i in 0..3 {
+                let u = fract(t + f(i) / 3.0)
+                let r = 0.1 + 0.3 * u
+                let c = v3(0.1 * f(i) - 0.1, 0.03, (f(i) - 1.0) * 0.4)
+                k.faint_mark([c.add(v3(cos(f(j) / 10.0 * TAU) * r, 0.0, sin(f(j) / 10.0 * TAU) * r)) for j in 0..11], 2.4, 1, 0.9 * (1.0 - u))
+            }
+        }
+        GROVE_M_PADDLE => {
+            let _ = k.put(turn_z(-t * TAU / 6.0))
+            k.use(GROVE_PAINT, GROVE_STEEL)
+            k.rod(v3(0.0, 0.0, -1.15), v3(0.0, 0.0, 1.15), 0.05, 6)
+            for i in 0..6 {
+                let b = k.put(turn_z(f(i) / 6.0 * TAU))
+                k.use(GROVE_PAINT, GROVE_TEAK)
+                k.box(m.s * 0.7, -0.03, -0.85, m.s, 0.03, 0.85)
+                k.use(GROVE_PAINT, GROVE_STEEL)
+                for z in [-0.75f32, 0.75] { k.rod(v3(0.0, 0.0, z), v3(m.s * 0.6, 0.0, z), 0.025, 4) }
+                k.at = b
+            }
+        }
+        GROVE_M_BELT => {
+            let gap: f32 = 0.6
+            let xa = GROVE_FLUME1 + 0.5
+            let n = ((xa - GROVE_BELT1) / gap).to_u64()
+            k.use(GROVE_PAINT, GROVE_JADE)
+            for i in 0..n {
+                let x = xa - (f(i) + t) * gap
+                if x < GROVE_BELT1 + 0.05 { continue }
+                let y = grove_belt_y(x)
+                k.box(x - 0.04, y, -0.46, x + 0.04, y + 0.04, 0.46)
+            }
+        }
+        GROVE_M_PALM => k.grove_palm_crown(V3 {}, m.s, m.more, t * TAU + m.more)
+        GROVE_M_BANANA => k.grove_banana_crown(V3 {}, m.s, m.more, t * TAU + m.more, 8)
+        GROVE_M_SWING => {
+            let _ = k.put(turn_y(0.785).then(turn_z(0.07 * w)))
+            k.wire([V3 {}, v3(0.0, -m.more, 0.0)], 1.8, 7, 1.0)
+            k.grove_bunch(v3(0.0, -m.more, 0.0), m.s, m.one, false)
+        }
+        GROVE_M_AWNING => {
+            let n = (m.s / 0.4).to_u64()
+            k.cloth(n * 4, 2, 1.0, 0, { u, _ => (GROVE_CLOTH, if (u * f(n)).to_u64() % 2 == 0 { m.one } else { m.two }) }, { u, v =>
+                let drop = 0.22 + 0.14 * sin(fract(u * f(n)) * PI)
+                v3((u - 0.5) * m.s, -v * drop, v * 0.10 * sin(u * 14.0 - t * TAU))
+            })
+        }
+        GROVE_M_FLAGS => {
+            for i in 0..4 {
+                k.use(GROVE_CLOTH, nth([GROVE_MANGO, GROVE_CREAM, GROVE_GOLD, GROVE_CREAM], i + m.one.to_u64()))
+                let ph = f(i) * 1.4
+                let len = m.s * (0.75 + 0.12 * f(i % 3))
+                k.sheet(12, 1, { u, v =>
+                    RIGHT.mul(u * len).go(TOWARD, (f(i) - 1.5) * 0.2 * u).add(v3(0.0, -f(i) * 0.28 - 0.5 * u * u + 0.16 * u * sin(u * 8.0 - t * TAU + ph) + v * 0.22 * (1.0 - 0.6 * u), 0.0))
+                })
+            }
+        }
+        GROVE_M_FAN => {
+            let _ = k.put(turn_y(t * TAU / 4.0))
+            k.use(GROVE_POLE, GROVE_TEAK)
+            k.drum(0.0, -0.1, 0.0, 0.15, 0.2)
+            for i in 0..4 {
+                let b = k.put(turn_y(f(i) * PI * 0.5).then(turn_x(0.25)))
+                k.use(WICKER, 0)
+                k.box(0.1, -0.02, -0.16, m.s, 0.02, 0.16)
+                k.at = b
+            }
+        }
+        _ => {}
+    }
+}

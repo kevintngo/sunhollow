@@ -1,0 +1,87 @@
+namespace city
+
+@derive(Copy)
+struct CourtsKey { b: f32, x: f32, z: f32, m: u32, face: f32 = 0.0 }
+
+fn courts_key(b: f32, x: f32, z: f32, m: u32, face: f32) -> CourtsKey { CourtsKey { b, x, z, m, face } }
+
+@derive(Copy)
+struct CourtsNow { x: f32, z: f32, m: u32, t: f32, face: f32 }
+
+fn courts_loops(m: u32) -> bool { m == COURTS_RUN || m == COURTS_JOG || m == COURTS_READY || m == COURTS_KEEP || m == COURTS_DRIBBLE || m == COURTS_GUARD || m == COURTS_CHEER || m == COURTS_CLAP || m == COURTS_CALL }
+
+fn courts_period(m: u32) -> f32 {
+    if m == COURTS_RUN { 8.0 } else if m == COURTS_JOG { 10.0 } else if m == COURTS_DRIBBLE { 8.0 } else if m == COURTS_CHEER { 12.0 } else { 24.0 }
+}
+
+fn courts_now(keys: [CourtsKey], len: f32, b: f32) -> CourtsNow {
+    let n = keys.len()
+    let i: u64 = n - 1
+    for j in 0..n { if keys[j].b <= b { i = j } }
+    let a = keys[i]
+    let c = keys[(i + 1) % n]
+    let span = if i + 1 < n { c.b - a.b } else { c.b + len - a.b }
+    let el = if b >= a.b { b - a.b } else { b + len - a.b }
+    let u = sat(el / max(span, 0.001))
+    let moving = a.m == COURTS_RUN || a.m == COURTS_JOG
+    let e = if moving { u } else { gently(u) }
+    let face = a.face
+    if moving && abs(c.x - a.x) + abs(c.z - a.z) > 0.05 { face = facing(a.x, a.z, c.x, c.z) }
+    let t = if courts_loops(a.m) { fract(b / courts_period(a.m)) } else { u }
+    CourtsNow { x: mix(a.x, c.x, e), z: mix(a.z, c.z, e), m: a.m, t, face }
+}
+
+const COURTS_PHASES: u64 = 8
+
+fn courts_code(m: u32, t: f32) -> f32 {
+    let q = if courts_loops(m) { (t * f(COURTS_PHASES)).to_u64() % COURTS_PHASES } else { umin((t * f(COURTS_PHASES - 1) + 0.5).to_u64(), COURTS_PHASES - 1) }
+    f(m.to_u64() * COURTS_PHASES + q) / 256.0
+}
+
+fn courts_uncode(t: f32) -> (u32, f32) {
+    let c = (t * 256.0 + 0.5).to_u64()
+    let m = (c / COURTS_PHASES).to_u32()
+    let q = f(c % COURTS_PHASES)
+    (m, if courts_loops(m) { q / f(COURTS_PHASES) } else { q / f(COURTS_PHASES - 1) })
+}
+
+fn courts_snap(a: f32, ways: f32) -> f32 { fract(std.f32.floor(a / TAU * ways + 0.5) / ways) * TAU }
+
+fn Stage.courts_player(mut s: Stage, id: u32, keys: [CourtsKey], len: u64, o: V3) {
+    let shots: Vec<Shot> = []
+    let track: Vec<Beat> = []
+    for b in 0..len {
+        let n = courts_now(keys, f(len), f(b))
+        let cel = plan(mut shots, Shot { who: id, part: 3, t: courts_code(n.m, n.t), turn: courts_snap(n.face, 12.0) })
+        track.push(Beat { cel, at: o.add(v3(n.x, 0.0, n.z)) })
+    }
+    s.actors.push(Actor { shots, track, fixed: false, ppm: 110.0 })
+}
+
+@derive(Copy)
+struct CourtsLeg { b: f32, p: V3, arc: f32 = 0.0, hops: f32 = 0.0 }
+
+fn courts_leg(b: f32, x: f32, y: f32, z: f32, arc: f32) -> CourtsLeg { CourtsLeg { b, p: v3(x, y, z), arc } }
+fn courts_hops(b: f32, x: f32, y: f32, z: f32, arc: f32, hops: f32) -> CourtsLeg { CourtsLeg { b, p: v3(x, y, z), arc, hops } }
+
+fn courts_ball(legs: [CourtsLeg], len: f32, b: f32) -> V3 {
+    let n = legs.len()
+    let i: u64 = n - 1
+    for j in 0..n { if legs[j].b <= b { i = j } }
+    let a = legs[i]
+    let c = legs[(i + 1) % n]
+    let span = if i + 1 < n { c.b - a.b } else { c.b + len - a.b }
+    let el = if b >= a.b { b - a.b } else { b + len - a.b }
+    let u = sat(el / max(span, 0.001))
+    let p = a.p.lerp(c.p, u)
+    if a.hops > 0.0 { return p.add(v3(0.0, a.arc * abs(cos(u * a.hops * PI)), 0.0)) }
+    p.add(v3(0.0, a.arc * 4.0 * u * (1.0 - u), 0.0))
+}
+
+fn Stage.courts_ballplay(mut s: Stage, id: u32, legs: [CourtsLeg], len: u64, o: V3) {
+    let shots = [Shot { who: id, part: 3, t: f(q) / 4.0 } for q in 0..4]
+    let track: Vec<Beat> = []
+    for b in 0..len { track.push(Beat { cel: ((b / 2) % 4).to_u32(), at: o.add(courts_ball(legs, f(len), f(b))) }) }
+    s.actors.push(Actor { shots, track, fixed: false, ppm: 140.0, airy: true })
+    s.nearer(0.4)
+}

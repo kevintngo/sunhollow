@@ -1,0 +1,173 @@
+namespace city
+
+const COURTS_SLAB: f32 = 0.6
+const COURTS_INSET: f32 = 0.3
+
+fn courts_deck_plan() -> Vec<V2> {
+    let out: Vec<V2> = [v2(COURTS_HX0, COURTS_HZ0), v2(COURTS_HX1, COURTS_HZ0)]
+    for q in courts_arc(COURTS_HX1 - 2.4, COURTS_HZ1 - 2.4, 2.4, 0.0, PI * 0.5, 10) { out.push(q) }
+    out.push(v2(COURTS_HX0, COURTS_HZ1))
+    out
+}
+
+fn Kit.courts_hall(mut k: Kit) {
+    let x0 = COURTS_HX0
+    let x1 = COURTS_HX1 - COURTS_INSET
+    let z0 = COURTS_HZ0 + 0.2
+    let z1 = COURTS_HZ1 - COURTS_INSET
+    let top = COURTS_ROOF - COURTS_SLAB
+    let cx = x1 - 2.1
+    let cz = z1 - 2.1
+    k.use(COURTS_CAST, COURTS_CONCRETE)
+    k.box(x0, 0.0, z0, cx, top, z1)
+    k.box(cx, 0.0, z0, x1, top, cz)
+    k.slab(ring2(cx, cz, 2.1, 40), 0.0, top)
+    k.use(COURTS_PAINT, COURTS_PINE)
+    k.box(x0, 0.0, z1 - 0.1, cx, 0.35, z1 + 0.06)
+    k.box(x1 - 0.1, 0.0, z0, x1 + 0.06, 0.35, cz)
+    k.slab(ring2(cx, cz, 2.16, 40), 0.0, 0.35)
+
+    let plan_ = courts_deck_plan()
+    k.use(COURTS_PAINT, COURTS_CREAM)
+    k.slab(plan_, top, COURTS_ROOF)
+    k.floor(plan_, top - 0.01)
+    k.use(COURTS_PAINT, COURTS_TRACK)
+    k.skirt(outset(plan_, 0.03), top + 0.08, top + 0.28, true)
+
+    let b = k.put(shift(x0, 0.0, z1))
+    let w = cx - x0
+    let side = (w - 2.8) * 0.5
+    k.courts_mural(0.0, side, 0.35, top)
+    k.courts_entrance(side, side + 2.8, top)
+    k.courts_mural2(side + 2.8, w, 0.35, top)
+    k.use(COURTS_TIMBER, COURTS_WOOD)
+    for x in [0.1f32, side, side + 2.8, w] { k.box(x - 0.12, 0.0, -0.05, x + 0.12, top, 0.24) }
+    k.at = b
+    k.courts_flank(x1, z0, cz, top)
+    let ring = courts_arc(cx, cz, 2.14, 0.0, PI * 0.5, 10)
+    k.use(COURTS_GLASS, 0)
+    k.skirt(ring, 0.35, top - 0.25, false)
+    k.use(COURTS_TIMBER, COURTS_WOOD)
+    for i in 0..6 { let q = ring[i * 2]; k.post(q.x, 0.35, q.y, 0.07, top - 0.35) }
+    k.courts_court()
+    k.courts_stand()
+    k.courts_canopy()
+}
+
+fn Kit.courts_entrance(mut k: Kit, x0: f32, x1: f32, top: f32) {
+    k.use(COURTS_GLASS, 0)
+    k.courts_patch(x0 + 0.1, 0.0, x1 - 0.1, top - 0.2, 0.08)
+    let mid = (x0 + x1) * 0.5
+    k.use(COURTS_PAINT, COURTS_PINE)
+    for x in [x0 + 0.15, mid - 0.8, mid, mid + 0.8, x1 - 0.15] { k.box(x - 0.05, 0.0, 0.05, x + 0.05, 2.6, 0.16) }
+    k.box(x0 + 0.1, 2.55, 0.05, x1 - 0.1, 2.68, 0.16)
+    k.use(COURTS_PAINT, COURTS_CREAM)
+    for s in [-1.0f32, 1.0] { k.rod(v3(mid + s * 0.15, 0.9, 0.22), v3(mid + s * 0.15, 1.5, 0.22), 0.03, 5) }
+    k.use(COURTS_PAINT, COURTS_PINE)
+    k.box(x0 + 0.15, 2.75, 0.05, x1 - 0.15, top - 0.2, 0.2)
+    k.sun_disc(v3(mid, (2.75 + top - 0.2) * 0.5, 0.21), 0.55)
+    k.use(COURTS_MURAL, COURTS_WHITE)
+    for s in [-1.0f32, 1.0] { for i in 0..3 {
+        let x = mid + s * (0.75 + 0.2 * f(i))
+        let y = (2.75 + top - 0.2) * 0.5
+        k.courts_stroke(v2(x, y + 0.25), v2(x + s * 0.15, y), 0.05, 0.05, 0.22)
+        k.courts_stroke(v2(x + s * 0.15, y), v2(x, y - 0.25), 0.05, 0.05, 0.22)
+    } }
+    k.awning(v3(x0 + 0.2, 2.7, 0.15), v3(x1 - 0.2, 2.7, 0.15), v3(0.0, -0.3, 1.1), 8, COURTS_TRACK, COURTS_WHITE)
+}
+
+fn Kit.courts_flank(mut k: Kit, x: f32, z0: f32, z1: f32, top: f32) {
+    let b = k.put(courts_wall(v2(x, z1), v2(x, z0), 0.0))
+    let w = z1 - z0
+    k.use(COURTS_MURAL, COURTS_PINE)
+    k.courts_patch(0.0, 0.35, w, top, 0.03)
+    for i in 0..3 { let r = 3.4 - 0.9 * f(i); k.use(COURTS_MURAL, nth([COURTS_DEEP, COURTS_COURT, COURTS_TRACK], i)); k.decal(courts_arc(w * 0.5, 0.35, min(r, w * 0.5), 0.0, PI, 24), 0.04 + 0.008 * f(i)) }
+    k.courts_figure(4, v2(w * 0.5, 0.5), 3.3, 1.0, 0.1, COURTS_CREAM, COURTS_CREAM, COURTS_CREAM)
+    k.courts_figure(0, v2(w * 0.17, 0.6), 2.5, 1.0, 0.1, COURTS_SAGE, COURTS_SAGE, COURTS_SAGE)
+    k.courts_figure(2, v2(w * 0.84, 0.6), 2.5, -1.0, 0.1, COURTS_SAGE, COURTS_SAGE, COURTS_SAGE)
+    k.at = b
+}
+
+fn Kit.courts_court(mut k: Kit) {
+    let y = COURTS_ROOF + 0.01
+    k.use(COURTS_RUBBER, COURTS_TRACK2)
+    k.floor(outset(courts_deck_plan(), -0.25), y)
+    let x0 = COURTS_CX - COURTS_CW
+    let x1 = COURTS_CX + COURTS_CW
+    let z0 = COURTS_CZ - COURTS_CD
+    let z1 = COURTS_CZ + COURTS_CD
+    k.use(COURTS_RUBBER, COURTS_COURT)
+    k.courts_rect(x0, z0, x1, z1, y + 0.008)
+    let ly = y + 0.022
+    let lw: f32 = 0.08
+    for m in [-1.0f32, 1.0] {
+        let gx = COURTS_CX + m * COURTS_CW
+        let hx = gx - m * 0.95
+        let a0 = if m > 0.0 { PI } else { 0.0 }
+        let arc = courts_arc(hx, COURTS_CZ, 2.6, a0 - PI * 0.5, a0 + PI * 0.5, 24)
+        let area: Vec<V2> = [v2(gx, arc[0].y)]
+        for q in arc { area.push(q) }
+        area.push(v2(gx, arc[24].y))
+        k.use(COURTS_RUBBER, COURTS_DEEP)
+        k.floor(area, y + 0.013)
+        k.use(COURTS_RUBBER, COURTS_TURF)
+        let kx = gx - m * 2.5
+        k.courts_rect(min(gx, kx), COURTS_CZ - 0.9, max(gx, kx), COURTS_CZ + 0.9, y + 0.017)
+        k.use(COURTS_RUBBER, COURTS_TURF)
+        k.floor(courts_arc(kx, COURTS_CZ, 0.9, a0 - PI * 0.5, a0 + PI * 0.5, 14), y + 0.017)
+        k.use(COURTS_LINE, COURTS_WHITE)
+        k.courts_line(area, lw, ly, false)
+        k.courts_line(courts_box2(min(gx, kx), COURTS_CZ - 0.9, max(gx, kx), COURTS_CZ + 0.9), lw, ly, true)
+        k.courts_line(courts_arc(kx, COURTS_CZ, 0.9, a0 - PI * 0.5, a0 + PI * 0.5, 14), lw, ly, false)
+        k.courts_hoopstand(v3(gx, COURTS_ROOF, COURTS_CZ), m)
+    }
+    k.use(COURTS_RUBBER, COURTS_DEEP)
+    k.floor(star_plan(v2(COURTS_CX, COURTS_CZ), 1.0, 0.6, 12), y + 0.017)
+    k.use(COURTS_RUBBER, COURTS_TRACK)
+    k.floor(ring2(COURTS_CX, COURTS_CZ, 0.5, 24), y + 0.02)
+    k.use(COURTS_LINE, COURTS_WHITE)
+    k.courts_line(courts_box2(x0, z0, x1, z1), lw, ly, true)
+    k.courts_seg(COURTS_CX, z0, COURTS_CX, z1, lw, ly)
+    k.courts_line(ring2(COURTS_CX, COURTS_CZ, 1.15, 36), lw, ly, true)
+
+    let edge: Vec<V3> = [v3(COURTS_HX1 - 0.12, COURTS_ROOF, COURTS_HZ0 + 0.1)]
+    for q in courts_arc(COURTS_HX1 - 2.4, COURTS_HZ1 - 2.4, 2.28, 0.0, PI * 0.5, 8) { edge.push(v3(q.x, COURTS_ROOF, q.y)) }
+    edge.push(v3(COURTS_HX0 + 0.1, COURTS_ROOF, COURTS_HZ1 - 0.12))
+    k.railing(edge, 0.75, 1.3, COURTS_PAINT, COURTS_WHITE)
+    k.use(COURTS_PAINT, COURTS_WHITE)
+    k.tube([p.add(v3(0.0, 0.4, 0.0)) for p in edge], [0.025], 5)
+}
+
+const COURTS_RIM: f32 = 3.0
+
+fn Kit.courts_hoopstand(mut k: Kit, g: V3, m: f32) {
+    let b = k.put(spot(g.x, g.y, g.z, if m > 0.0 { -PI * 0.5 } else { PI * 0.5 }))
+    k.use(COURTS_PAINT, COURTS_PINE)
+    k.block(0.0, 0.0, -0.6, 0.7, 0.5, 0.6)
+    k.tube(curve([v3(0.0, 0.4, -0.6), v3(0.0, 2.6, -0.6), v3(0.0, 3.4, -0.3), v3(0.0, 3.4, 0.5)], 5), [0.09], 8)
+    k.use(COURTS_PAINT, COURTS_TRACK)
+    k.block(0.0, 0.5, -0.6, 0.3, 1.4, 0.3)
+    k.use(COURTS_PAINT, COURTS_WHITE)
+    k.box(-0.85, COURTS_RIM - 0.15, 0.5, 0.85, COURTS_RIM + 0.9, 0.56)
+    k.use(COURTS_MURAL, COURTS_TRACK)
+    for s in [-1.0f32, 1.0] {
+        let z = if s > 0.0 { 0.57 } else { 0.49 }
+        k.courts_patch(-0.85, COURTS_RIM - 0.15, 0.85, COURTS_RIM - 0.08, z)
+        k.courts_patch(-0.85, COURTS_RIM + 0.83, 0.85, COURTS_RIM + 0.9, z)
+        k.courts_patch(-0.85, COURTS_RIM - 0.15, -0.78, COURTS_RIM + 0.9, z)
+        k.courts_patch(0.78, COURTS_RIM - 0.15, 0.85, COURTS_RIM + 0.9, z)
+        k.courts_patch(-0.3, COURTS_RIM + 0.4, 0.3, COURTS_RIM + 0.46, z)
+        k.courts_patch(-0.3, COURTS_RIM, -0.24, COURTS_RIM + 0.46, z)
+        k.courts_patch(0.24, COURTS_RIM, 0.3, COURTS_RIM + 0.46, z)
+    }
+    k.use(COURTS_PAINT, COURTS_TRACK)
+    k.hoop_level(v3(0.0, COURTS_RIM, 0.95), 0.3, 0.03)
+    k.rod(v3(0.0, COURTS_RIM, 0.56), v3(0.0, COURTS_RIM, 0.66), 0.03, 5)
+    for i in 0..10 {
+        let a = f(i) / 10.0 * TAU
+        for s in [-1.0f32, 1.0] {
+            k.wire([v3(cos(a) * 0.3, COURTS_RIM, 0.95 + sin(a) * 0.3), v3(cos(a + s * 0.6) * 0.18, COURTS_RIM - 0.5, 0.95 + sin(a + s * 0.6) * 0.18)], 1.4, 1, 1.0)
+        }
+    }
+    k.at = b
+}

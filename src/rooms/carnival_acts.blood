@@ -1,0 +1,196 @@
+namespace city
+
+fn Kit.carnival_bell(mut k: Kit, a: V3, d: V3, long: f32, r: f32) {
+    let b = k.put(along_y(a, a.add(d)))
+    k.use(CARNIVAL_GILT, 0)
+    k.lathe([v2(r * 0.15, 0.0), v2(r * 0.22, long * 0.5), v2(r * 0.45, long * 0.82), v2(r, long), v2(r * 0.9, long * 0.98), v2(r * 0.2, long * 0.7)], 16)
+    k.at = b
+}
+
+fn carnival_groove(t: f32, amount: f32) -> Pose {
+    let w = sin(t * TAU)
+    let bob = abs(sin(t * TAU * 2.0))
+    Pose { hips: v3(0.05 * w * amount, -0.03 - 0.04 * bob, 0.0), hip_turn: v3(0.15 * w * amount, 0.0, 0.05 * w), chest: v3(0.2 * w * amount, -0.08 + 0.08 * bob, -0.06 * w),
+        head: v3(0.0, -0.12, 0.0), foot_l: v3(0.15, 0.085, 0.04), foot_r: v3(-0.15, 0.085, -0.04), knees: v3(0.3, 0.0, 1.0), beat: t * TAU }
+}
+
+fn carnival_mouth(who: Who, p: Pose) -> V3 { stand_up(who.body, p).head.point(v3(0.0, -0.06, 0.11)) }
+
+fn Kit.carnival_brass(mut k: Kit, who: Who, kind: u64, t: f32) {
+    let big = who.body.tall / 1.75
+    let p = carnival_groove(t, if kind == 2 { 0.6 } else { 1.0 })
+    let q0 = stand_up(who.body, p)
+    let m = carnival_mouth(who, p)
+    let lift = 0.25 + 0.35 * to_and_fro(t)
+    let d = q0.chest.dir(v3(0.0, lift, 1.0)).norm()
+    match kind {
+        0 | 1 => {
+            let slide = if kind == 1 { 0.28 * to_and_fro(fract(t * 2.0)) } else { 0.0 }
+            let h1 = m.go(d, 0.22).add(v3(0.04, -0.08, 0.0))
+            let h2 = m.go(d, 0.26 + slide).add(v3(-0.04, -0.06, 0.0))
+            let _ = k.person(who, p.arms(arm_to(h1.x, h1.y, h1.z, 1), arm_to(h2.x, h2.y, h2.z, 1)), Xf {})
+            let b = k.put(sized(big))
+            k.use(CARNIVAL_GILT, 0)
+            let down = v3(0.0, -0.09, 0.0)
+            if kind == 0 {
+                k.rod(m, m.go(d, 0.6), 0.026, 6)
+                k.tube([m.go(d, 0.15), m.go(d, 0.15).add(down.mul(1.3)), m.go(d, 0.42).add(down.mul(1.3)), m.go(d, 0.42)], [0.024], 5)
+                for i in 0..3 { let c = m.go(d, 0.22 + 0.05 * f(i)); k.rod(c.add(v3(0.0, 0.06, 0.0)), c.add(down.mul(1.3)), 0.022, 5) }
+                k.carnival_bell(m.go(d, 0.42), d, 0.34, 0.16)
+            } else {
+                let e = m.go(d, 0.55 + slide)
+                k.tube([m, e, e.go(d, 0.05).add(down.mul(0.6)), e.add(down.mul(1.2)), m.go(d, 0.15).add(down.mul(1.2))], [0.026], 5)
+                let s = m.add(v3(0.12, -0.05, 0.0))
+                k.rod(s.go(d, -0.25), s.go(d, 0.3), 0.028, 5)
+                k.carnival_bell(s.go(d, 0.2), d, 0.38, 0.19)
+            }
+            k.at = b
+        }
+        2 => {
+            let c = q0.chest
+            let h1 = c.point(v3(0.05, 0.25, 0.36))
+            let h2 = c.point(v3(-0.12, 0.30, 0.34))
+            let _ = k.person(who, p.arms(arm_to(h1.x, h1.y, h1.z, 1), arm_to(h2.x, h2.y, h2.z, 1)), Xf {})
+            let b = k.put(sized(big).then(c))
+            k.use(CARNIVAL_GILT, 0)
+            k.tube([v3(cos(f(i) / 20.0 * TAU) * 0.30, 0.18 + sin(f(i) / 20.0 * TAU) * 0.30, 0.16 * cos(f(i) / 20.0 * TAU + 1.0) + 0.05) for i in 0..21], [0.06], 8)
+            k.tube(curve([v3(0.25, 0.3, 0.1), v3(0.30, 0.55, 0.0), v3(0.18, 0.85, -0.05)], 4), [0.07], 8)
+            k.carnival_bell(v3(0.18, 0.80, -0.05), v3(-0.1, 0.8, 0.6).norm(), 0.42, 0.36)
+            k.rod(v3(0.0, 0.3, 0.25), v3(0.0, 0.58, 0.14), 0.02, 5)
+            k.at = b
+        }
+        _ => {
+            let hit = abs(sin(t * TAU * 2.0))
+            let hit2 = abs(cos(t * TAU * 2.0))
+            let q = k.person(who, p.arms(arm_to(0.42 + 0.15 * hit, 1.15, 0.30, 1), arm_to(-0.42 - 0.15 * hit2, 1.15, 0.30, 1)), Xf {})
+            let b = k.put(sized(big))
+            let c = k.put(shift(0.0, 1.05 + p.hips.y, 0.48).then(turn_y(PI * 0.5)))
+            k.use(CARNIVAL_PAINT, CARNIVAL_RED)
+            k.carnival_disc(V3 {}, 0.40, 0.36, 24)
+            k.use(CARNIVAL_PAINT, CARNIVAL_CREAM)
+            k.carnival_disc(V3 {}, 0.37, 0.38, 24)
+            k.use(CARNIVAL_GILT, 0)
+            for z in [-0.18f32, 0.18] { k.carnival_hoop(0.40, z, 0.03, 24) }
+            k.prism(star_plan(v2(0.0, 0.0), 0.24, 0.12, 10), -0.21, 0.21)
+            k.at = c
+            for i in 0..2 {
+                let g = grip_at(q, i)
+                let e = g.add(v3(if i == 0 { -0.12 } else { 0.12 }, 0.05, 0.25))
+                k.use(CARNIVAL_WOOD, CARNIVAL_OAK)
+                k.rod(g, e, 0.015, 5)
+                k.use(CARNIVAL_PAINT, CARNIVAL_CREAM)
+                k.orb(e, 0.07)
+            }
+            k.at = b
+        }
+    }
+}
+
+fn Kit.carnival_juggler(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let rock = 0.10 * sin(t * TAU)
+    let b0 = k.put(shift(0.0, 0.0, rock))
+    let w = k.put(shift(0.0, 0.32, 0.0).then(turn_y(PI * 0.5)).then(turn_z(rock * 3.0)))
+    k.use(CARNIVAL_PAINT, CARNIVAL_IRON)
+    k.carnival_hoop(0.30, 0.0, 0.035, 24)
+    k.use(CARNIVAL_GILT, 0)
+    for i in 0..8 { k.rod(V3 {}, carnival_polar(0.3, f(i) / 8.0 * TAU, 0.0), 0.012, 4) }
+    k.at = w
+    k.use(CARNIVAL_PAINT, CARNIVAL_OXBLOOD)
+    k.rod(v3(0.0, 0.32, 0.0), v3(0.0, 1.0, 0.0), 0.03, 6)
+    k.use(CARNIVAL_PAINT, CARNIVAL_RED)
+    k.ball(v3(0.0, 1.02, 0.0), v3(0.1, 0.05, 0.16), 10)
+    let a = sin(t * TAU * 2.0)
+    let seat = 1.05 / big
+    let o = seat + 0.09 - HIPS
+    let pose = Pose { hips: v3(0.0, o, 0.0), head: v3(0.0, -0.25, 0.0), chest: v3(0.05 * a, 0.05, 0.0),
+        foot_l: v3(0.14, 0.40 / big + 0.08 * sin(t * TAU), 0.08 * cos(t * TAU)), foot_r: v3(-0.14, 0.40 / big - 0.08 * sin(t * TAU), -0.08 * cos(t * TAU)),
+        left: arm_so(0.26, 1.10 + o + 0.07 * a, 0.30, v3(0.0, 0.2, 1.0), v3(0.0, 1.0, 0.0), 0), right: arm_so(-0.26, 1.10 + o - 0.07 * a, 0.30, v3(0.0, 0.2, 1.0), v3(0.0, 1.0, 0.0), 0), beat: t * TAU }
+    let _ = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    for i in 0..3 {
+        let u = fract(t + f(i) / 3.0) * 2.0
+        let g = fract(u)
+        let m: f32 = if u < 1.0 { 1.0 } else { -1.0 }
+        let p = v3(mix(0.28, -0.28, g) * m * (1.2 + 0.8 * sin(g * PI)), 1.22 + o + 4.0 * 1.7 * g * (1.0 - g), 0.42)
+        let c = k.put(shift(p.x, p.y, p.z).then(turn_z(g * TAU * m)).then(sized(1.6)))
+        k.use(CARNIVAL_PAINT, CARNIVAL_RED)
+        k.lathe([v2(0.0, -0.2), v2(0.025, -0.18), v2(0.03, -0.02), v2(0.075, 0.10), v2(0.05, 0.19), v2(0.0, 0.21)], 10)
+        k.use(CARNIVAL_PAINT, CARNIVAL_CREAM)
+        k.lathe([v2(0.066, 0.05), v2(0.078, 0.10)], 10)
+        k.at = c
+    }
+    k.at = b
+    k.at = b0
+}
+
+fn Kit.carnival_stilts(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let up: f32 = 1.3
+    let s = stroll(t, 1.0)
+    let w = sin(t * TAU * 2.0)
+    let pose = Pose { right: arm_so(-0.45 - 0.08 * w, 1.75, 0.1, v3(-0.3 * w, 1.0, 0.0), v3(0.0, 0.0, 1.0), 2), left: arm_so(0.5, 1.25 + 0.1 * w, 0.2, v3(0.8, 0.3, 0.3), v3(0.0, 1.0, 0.0), 0), ..s }
+    let q = k.person(who, pose, shift(0.0, up, 0.0))
+    for i in 0..2 {
+        let hip = q.hip[i].mul(big).add(v3(0.0, up, 0.0))
+        let ank = q.ankle[i].mul(big).add(v3(0.0, up, 0.0))
+        let foot = v3(ank.x * 1.3, ank.y - up - 0.06, ank.z * 1.6)
+        let c = CARNIVAL_BRONZE
+        k.cloth(10, 12, 1.0, 0, { _, v => (CARNIVAL_CLOTH, if (v * 12.0).to_u64() % 2 == 0 { c } else { CARNIVAL_CREAM }) }, { u, v =>
+            let mid = if v < 0.4 { hip.lerp(ank, v / 0.4) } else { ank.lerp(foot, (v - 0.4) / 0.6) }
+            mid.add(carnival_round(mix(0.12, 0.17, v), u * TAU, 0.0))
+        })
+    }
+}
+
+fn Kit.carnival_ribbon(mut k: Kit, who: Who, t: f32, one: u32, two: u32) {
+    let big = who.body.tall / 1.75
+    let a = t * TAU
+    let hand = v3(-0.30 + 0.22 * cos(a), 1.62 + 0.18 * sin(a), 0.30)
+    let pose = Pose { hips: v3(0.04 * cos(a), -0.02 + 0.03 * sin(a * 2.0), 0.0), hip_turn: v3(0.25 * cos(a), 0.0, 0.0), chest: v3(0.3 * cos(a), -0.08, 0.1 * sin(a)), head: v3(0.2 * cos(a), -0.2, 0.0),
+        foot_l: v3(0.22, 0.10 + 0.12 * max(sin(a), 0.0), 0.05), foot_r: v3(-0.12, 0.10, -0.05), tip: v2(-0.6, -0.5), knees: v3(0.4, 0.0, 1.0),
+        right: arm_to(hand.x, hand.y, hand.z, 1), left: arm_so(0.55, 1.35 + 0.15 * sin(a), 0.0, v3(1.0, 0.2, 0.0), v3(0.0, -1.0, 0.0), 0), wind: v3(0.12 * cos(a), 0.04, 0.05), beat: a }
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    let g = grip_at(q, 1)
+    let tip = g.add(v3(0.25 * cos(a), 0.45, 0.2 + 0.1 * sin(a)))
+    k.wire([g, tip], 2.0, 11, 1.0)
+    k.cloth(64, 1, 1.0, 0, { u, _ => (CARNIVAL_CLOTH, if u < 0.5 { one } else { two }) }, { u, v =>
+        let ph = a * 2.0 - u * 13.0
+        let amp = 0.30 * min(u * 4.0, 1.0)
+        let c = tip.add(v3(-1.7 * u + amp * 0.8 * cos(ph), amp * sin(ph) - 0.5 * u + 0.35 * sin(u * PI), 0.4 * u + 0.15 * sin(ph)))
+        c.add(v3(0.0, (v - 0.5) * 0.16 * (1.0 - 0.5 * u), (v - 0.5) * -0.08))
+    })
+    k.at = b
+}
+
+fn Kit.carnival_bouncer(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let flip = t >= 0.5
+    let u = fract(t * 2.0)
+    let g = max(sin(u * PI), 0.0)
+    let h = (if flip { 1.6f32 } else { 1.1 }) * 4.0 * u * (1.0 - u)
+    let crouch = 1.0 - step(0.0, 0.6, g)
+    if !flip {
+        let pose = Pose { hips: v3(0.0, -0.18 * crouch, 0.0), head: v3(0.0, -0.15, 0.0), chest: v3(0.0, 0.25 * crouch - 0.1 * g, 0.0),
+            foot_l: v3(0.12 + 0.40 * g, 0.09 + 0.22 * g, 0.0), foot_r: v3(-0.12 - 0.40 * g, 0.09 + 0.22 * g, 0.0), tip: v2(-0.7 * g, -0.7 * g), knees: v3(0.5, 0.0, 1.0),
+            left: hang(0.3, 0.4 + 1.9 * g, 0.2), right: hang(0.3, 0.4 + 1.9 * g, 0.2), wind: v3(0.0, 0.1 * cos(u * PI), 0.0), beat: t * TAU }
+        let _ = k.person(who, pose, shift(0.0, 0.55 + h, 0.0))
+        return
+    }
+    let tuck = step(0.1, 0.3, u) * step(0.9, 0.7, u)
+    let spin = -TAU * gently((u - 0.12) / 0.76)
+    let pose = Pose { hips: v3(0.0, -0.18 * crouch, 0.0), head: v3(0.0, 0.3 * tuck - 0.1, 0.0), chest: v3(0.0, 0.25 * crouch + 0.5 * tuck, 0.0),
+        foot_l: v3(0.12, 0.09 + 0.50 * tuck, 0.22 * tuck), foot_r: v3(-0.12, 0.09 + 0.50 * tuck, 0.22 * tuck), tip: v2(-0.6 * tuck, -0.6 * tuck), knees: v3(0.2, 0.5 * tuck, 1.0),
+        left: arm_to(mix(0.35, 0.14, tuck), mix(1.75 - 0.6 * crouch, 0.95, tuck), mix(0.1, 0.45, tuck), 1), right: arm_to(mix(-0.35, -0.14, tuck), mix(1.75 - 0.6 * crouch, 0.95, tuck), mix(0.1, 0.45, tuck), 1), beat: t * TAU }
+    let mid = 1.0 * big
+    let _ = k.person(who, pose, shift(0.0, 0.55 + h + mid, 0.0).then(turn_x(spin)).then(shift(0.0, -mid, 0.0)))
+}
+
+fn Kit.carnival_hopper(mut k: Kit, who: Who, t: f32) {
+    let g = abs(sin(t * TAU))
+    let pose = Pose { hips: v3(0.0, -0.08 * (1.0 - g), 0.0), head: v3(0.0, -0.2, 0.0),
+        foot_l: v3(0.12, 0.09 + 0.08 * g, -0.05 * g), foot_r: v3(-0.12, 0.09 + 0.12 * g, -0.1 * g), knees: v3(0.3, 0.0, 1.0),
+        left: hang(0.2, 2.3 + 0.3 * g, 0.3), right: hang(0.2, 2.3 + 0.3 * g, 0.3), beat: t * TAU }
+    let _ = k.person(who, pose, shift(0.0, 0.28 * g, 0.0))
+}

@@ -1,0 +1,88 @@
+namespace city
+
+const FARM_PUMP: V3 = V3 { x: -10.6, y: 0.0, z: 9.2 }
+
+fn Kit.farm_breeze(mut k: Kit) {
+    k.moving(M_STEAM, shift(FARM_HOUSE.x + 2.9, 7.3, FARM_HOUSE.z - 3.4), 0.6, 3.2, ZINC, 0, 12, 3, 80.0)
+
+    let b = k.put(spot(FARM_PUMP.x, 0.0, FARM_PUMP.z, 0.5))
+    k.pump_tower(6.2, BARN)
+    k.moving(M_PUMP, shift(0.0, 6.25, 0.42), 1.45, 0.0, BARN, 0, 12, 1, 90.0)
+    k.at = b
+
+    k.bunting(v3(FARM_BARN.x - 3.3, 3.6, FARM_BARN.z + 0.1), v3(1.2, 3.4, -5.6), 0.4, [FARM_RED, FARM_CREAM, FARM_GOLD], 3)
+    k.bunting(v3(-3.4, 3.05, 3.6), v3(-9.4, 3.05, 4.4), 0.25, [FARM_RED, FARM_CREAM, FARM_GOLD], 5)
+    k.pennant(v3(-3.4, 3.5, 3.6), 1.3, 0.4, FARM_RED, FARM_CREAM)
+    k.pennant(v3(-9.4, 3.5, 4.4), 1.3, 0.4, FARM_RED, FARM_CREAM)
+    k.use(TIMBER, CEDAR)
+    k.post(-3.4, 3.0, 3.6, 0.04, 0.8)
+    k.post(-9.4, 3.0, 4.4, 0.04, 0.8)
+
+    for i in 0..4 {
+        let p = v3(PLOT[0] + 1.6 + f(i) * 1.3, 0.0, PLOT[3] - 0.12)
+        k.use(TIMBER, HONEYWOOD)
+        k.post(p.x, 0.0, p.z, 0.02, 1.25)
+        k.moving(M_PINWHEEL, spot(p.x, 1.25, p.z + 0.05, 0.6), 0.26, 0.0, FARM_RED, FARM_CREAM, 8, 1, 120.0)
+    }
+    k.moving(M_RINGS, shift(11.3, -0.29, 1.6), 0.6, 0.0, 0, 0, 12, 2, 90.0)
+    k.moving(M_RINGS, shift(10.6, -0.29, 0.6), 0.5, 0.0, 0, 0, 12, 3, 90.0)
+    k.petals(v3(FARM_OAK.x + 1.5, 0.0, FARM_OAK.z + 2.0), 3.0, 6.0, 14, [LIME, FARM_GOLD, SPRING])
+}
+
+fn Stage.farm_life(mut s: Stage) needs { std.tasks.Tasks } {
+    s.part(1, v3(7.4, 0.0, 11.5), 12, 2, 90.0)
+    let d = dice(404)
+    for i in 0..22 {
+        let chaff = i < 12
+        let from = if chaff { v3(d.span(3.5, 8.0), d.span(0.9, 1.4), d.span(10.2, 11.4)) } else { v3(d.span(-11.0, -8.0), d.span(3.5, 6.0), d.span(-3.0, 0.0)) }
+        let run = if chaff { d.span(3.0, 5.0) } else { d.span(6.0, 10.0) }
+        let rise = if chaff { d.span(1.0, 2.2) } else { 0.3 - from.y }
+        let ph = d.roll() * TAU
+        let beats = 120 + (i % 3) * 24
+        s.drift_by(if chaff { 0 } else { 2 }, beats, 12, 0.0, true, 120.0, { u => from.go(RIGHT, run * u).add(v3(0.0, rise * u + 0.4 * sin(u * 9.0 + ph) * sin(u * PI), 0.0)) }, { u => u })
+        s.tiny()
+        s.late((d.roll() * f(beats)).to_u64())
+    }
+    let o = aloft(-2.0, 12.0, 8.0)
+    for i in 0..4 {
+        let off = 0.22 * f(i)
+        let up = 0.6 * f(i % 2) + 0.25 * f(i)
+        s.glide(Doing { act: .Flyer, dye: CHARCOAL, high: 1.5, far: 0.25, side: 1.0 }, [o.go(RIGHT, cos(f(q) * 1.2566 - off) * 7.0).go(UP, up + sin(f(q) * 2.513) * 1.2).go(TOWARD, sin(f(q) * 1.2566 - off) * 3.0) for q in 0..5], 150, 18, 4)
+    }
+    let a = s.dress(kid(41, FARM_CREAM, FARM_PINE))
+    let b = s.dress(kid(44, FARM_RED, CHALK))
+    s.tour(a, 0.0, holding(.Dash, .Pinwheel, FARM_GOLD), [go_to(-8.4, -3.5), go_to(-6.0, -3.2), go_to(-4.4, -2.4), go_to(-4.6, -1.3), go_to(-7.2, -1.7), go_to(-8.8, -2.5)])
+    s.chase(b, 9, doing(.Dash))
+    s.here(casual(46, FARM_LEAF, KHAKI), v3(-8.2, 0.0, 3.3), 1.0, doing(.Violin))
+    s.pirouette(s.dress(sundress(47, FARM_GOLD, FARM_CREAM)), v3(-6.5, 0.0, 4.2), TO_US, 2)
+    s.here(kid(48, FARM_GOLD, WALNUT), v3(-5.0, 0.0, 4.4), TO_US - 0.6, doing(.Clap))
+}
+
+fn Kit.farm_wheat(mut k: Kit, t: f32) {
+    let d = dice(88)
+    for i in 0..150 {
+        let x = d.span(3.9, 10.9)
+        let z = d.span(10.05, 11.4)
+        let w = sin(t * TAU - x * 1.3 - z * 0.5)
+        let base = v3(x, 0.55, z)
+        let tip = v3(x + 0.22 + 0.16 * w, 1.22 + d.span(0.0, 0.2) - 0.05 * w, z - 0.08)
+        k.faint_mark([base, base.lerp(tip, 0.5), tip], 1.8, hard(P_OCHRE), 0.9)
+        let e = v3(0.6 + 0.5 * w, 1.0, -0.2).norm()
+        k.use(PETAL, nth([FARM_GOLD, FARM_STRAW, FARM_AMBER], i))
+        k.leaf(tip.go(e, -0.2), e, square(TOWARD.add(UPWARD), e), 0.32, 0.12)
+    }
+}
+
+fn farm_carried(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    if i == 1 { k.farm_cart(stage, t); return }
+    let g = max(min(sin((t + 0.04) * PI) * 2.5, 1.0), 0.1)
+    let a = t * TAU * 3.0
+    let e = RIGHT.mul(cos(a)).go(UP, sin(a))
+    if i == 0 {
+        k.use(PETAL, FARM_AMBER)
+        k.leaf(e.mul(-0.12 * g), e, EYE.mul(-1.0), 0.24 * g, 0.07 * g)
+        return
+    }
+    k.use(PETAL, LIME)
+    k.leaf(e.mul(-0.1 * g), e, EYE.mul(-1.0).go(UP, 0.7 * sin(a)).norm(), 0.2 * g, 0.13 * g)
+}

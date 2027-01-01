@@ -1,0 +1,255 @@
+namespace city
+
+const GORGE_UP_R: f32 = -1.6
+const GORGE_UP_T: f32 = -12.5
+const GORGE_UP_HALF: f32 = 0.85
+
+fn gorge_river() -> Vec<V2> {
+    path2([v2(-5.6, -2.2), v2(-3.6, -1.7), v2(-1.4, -1.8), v2(0.6, -2.7), v2(2.7, -2.9), v2(4.1, -1.9), v2(4.7, 1.0), v2(4.2, 3.8), v2(4.7, 6.4), v2(6.0, 8.9), v2(6.9, 11.1), v2(7.5, 13.8)], 8)
+}
+
+fn gorge_water(river: [V2], x: f32, z: f32) -> f32 {
+    let wide = 1.3 + 0.3 * sin(x * 0.6 + z * 0.45) + 0.15 * step(7.0, 11.0, z) + 0.15 * noise2(x * 0.8, z * 0.8, 5)
+    let c = wide - off_path(river, x, z)
+    let v = in_view(x, z)
+    let dr = (v.x - GORGE_LIP_R) / 3.5
+    let dt = (v.y - (GORGE_LIP_T + 2.2)) / 2.9
+    let pool = (1.0 - sqrt(dr * dr + dt * dt)) * 3.0 + 0.25 * noise2(x * 0.6, z * 0.6, 12)
+    let m = gorge_mill_at()
+    let q = v3(x, 0.0, z).sub(m.o)
+    let race = min(min(1.5 - abs(q.dot(m.z) - 0.9), q.dot(m.x) + 3.5), 4.1 - q.dot(m.x))
+    gorge_join(gorge_join(c, pool), race)
+}
+
+fn gorge_join(a: f32, b: f32) -> f32 {
+    let h = sat(0.5 + 0.5 * (b - a) / 1.2)
+    mix(a, b, h) + 1.2 * h * (1.0 - h)
+}
+
+fn gorge_bed(s: f32) -> f32 { -(GORGE_DROP + 0.4) * step(-0.45, 0.35, s) }
+
+fn Kit.gorge_floor(mut k: Kit, shore: Shore) {
+    k.terrain(120, { x, z => gorge_bed(shore.at(x, z)) }, { x, z =>
+        let s = shore.at(x, z)
+        if s > -0.32 { (GORGE_BANK, 0) }
+        else if s > -0.9 && noise2(x * 0.7, z * 0.7, 31) > 0.25 { (GORGE_MOSSY, 0) }
+        else { (GORGE_FLOOR, 0) }
+    })
+    k.use(WATER, 0)
+    let _ = k.fresh()
+    let m: u64 = 48
+    let c = 24.0 / f(m)
+    for j in 0..m {
+        let z = -12.0 + c * f(j)
+        let i: u64 = 0
+        while i < m {
+            if shore.at(-12.0 + c * (f(i) + 0.5), z + c * 0.5) < -0.9 { i += 1; continue }
+            let i0 = i
+            while i < m && shore.at(-12.0 + c * (f(i) + 0.5), z + c * 0.5) >= -0.9 { i += 1 }
+            let x0 = -12.0 + c * f(i0)
+            let x1 = -12.0 + c * f(i)
+            k.flat3(v3(x0, -GORGE_DROP, z + c), v3(x1, -GORGE_DROP, z + c), v3(x1, -GORGE_DROP, z))
+            k.flat3(v3(x0, -GORGE_DROP, z + c), v3(x1, -GORGE_DROP, z), v3(x0, -GORGE_DROP, z))
+        }
+    }
+}
+
+fn gorge_notched(shore: Shore, p: V3) -> V3 {
+    if p.z < 11.4 || p.x > 11.5 { return p }
+    let bed = gorge_bed(shore.at(p.x, 12.0))
+    if bed > -0.01 { p } else { v3(p.x, min(p.y, bed - 0.02), p.z) }
+}
+
+fn Kit.gorge_outflow(mut k: Kit, shore: Shore) {
+    for i in 0..k.tris.len() {
+        let t = k.tris[i]
+        if t.a.z < 11.4 || t.a.x < 3.0 || t.a.x > 11.0 { continue }
+        k.tris[i] = Tri { a: gorge_notched(shore, t.a), b: gorge_notched(shore, t.b), c: gorge_notched(shore, t.c), ..t }
+    }
+    let kept: Vec<Mark> = []
+    for mk in k.marks {
+        let p = k.dots[mk.from.to_u64()]
+        if p.z > 11.4 && p.x > 3.0 && p.x < 11.0 && p.y > -1.6 && shore.at(p.x, 12.0) > -0.6 { continue }
+        kept.push(mk)
+    }
+    k.marks = kept
+    let x0: f32 = 99.0
+    let x1: f32 = 0.0
+    for i in 0..160 {
+        let x = 3.0 + f(i) * 0.05
+        if gorge_bed(shore.at(x, 12.0)) < -GORGE_DROP - 0.05 { x0 = min(x0, x); x1 = x }
+    }
+    let mid = (x0 + x1) * 0.5
+    let half = (x1 - x0) * 0.5
+    let back = k.put(shift(mid, -GORGE_DROP + 0.005, 11.9))
+    let out = GorgeFall { half: half + 0.1, drop: 4.4, reach_: 0.5, bow: 0.0, fray: 1.0, seed: 77 }
+    k.gorge_brink(out, 0.6)
+    k.gorge_fall(out, 8)
+    k.at = back
+    for m in [-1.0f32, 1.0] {
+        k.use(GORGE_ROCK, 0)
+        k.stone(mid + m * (half + 0.2), -1.25, 11.95, 0.6, k.dice.seed())
+        k.stone(mid + m * (half + 0.55), -0.6, 11.9, 0.45, k.dice.seed())
+    }
+}
+
+@derive(Copy)
+struct GorgeFall { half: f32, drop: f32, reach_: f32, bow: f32, fray: f32, seed: u32 }
+
+fn GorgeFall.at(q: GorgeFall, u: f32, v: f32) -> V3 {
+    let s = u * 2.0 - 1.0
+    let fall_ = q.drop * v
+    let out = q.reach_ * sqrt(v) + 0.35 * (1.0 - std.f32.exp(-fall_ * 3.0)) + (0.08 * noise2(u * 7.0, v * 2.0, q.seed) + 0.15 * (1.0 - s * s)) * sat(fall_)
+    let ragged = 0.10 * noise2(fall_ * 0.9, s * 3.0, q.seed + 5) * sat(fall_)
+    let wide = q.half * (1.0 + 0.18 * v * (1.0 - 1.8 * q.fray)) + ragged
+    v3(s * wide, -fall_, out + q.bow * (1.0 - s * s))
+}
+
+fn GorgeFall.ends(q: GorgeFall, u: f32) -> f32 {
+    if q.fray <= 0.0 { return 1.0 }
+    let s = abs(u * 2.0 - 1.0)
+    1.0 - q.fray * (0.30 + 0.22 * s * s + 0.16 * noise2(u * q.half * 5.0, 1.0, q.seed + 2))
+}
+
+@derive(Copy)
+struct GorgeTongue { q: GorgeFall, u: f32, a: f32, b: f32, w: f32, lift: f32, blunt: f32 }
+
+fn GorgeTongue.at(g: GorgeTongue, s: f32, t: f32) -> V3 {
+    let shape = max(power(sin(t * PI), 0.6), g.blunt * step(0.5, 1.0, t))
+    g.q.at(sat(g.u + (s - 0.5) * g.w * shape), mix(g.a, g.b, t)).add(v3(0.0, 0.0, g.lift))
+}
+
+fn Kit.gorge_fall(mut k: Kit, q: GorgeFall, strands: u64) {
+    let half = q.half
+    let drop = q.drop
+    let nu = umax((half * 20.0).to_u64(), 10)
+    let nv = umax((drop * 3.0).to_u64(), 10)
+    k.skin(nu, nv, { _, _ => (GORGE_FALLS, GORGE_SHALLOW) }, { u, v => v2(u * half * 2.0, v * drop) }, { u, v => q.at(u, (v * v * 0.6 + v * 0.4) * q.ends(u)) })
+    let from = k.tris.len()
+    let d = dice(q.seed)
+    let n = (half * 18.0).to_u64()
+    let scale_ = min(drop / 9.0, 1.0) * 0.6 + 0.4
+    for i in 0..n {
+        let u = (f(i) + d.roll()) / f(n)
+        let end = q.ends(u)
+        let w = d.span(0.06, 0.14) / half
+        k.gorge_tongue(GorgeTongue { q, u, a: 0.0, b: d.span(0.5, 1.8) * scale_ / drop, w: w * 1.5, lift: 0.03, blunt: 0.0 }, GORGE_RIVER, true)
+        if i % 3 == 0 { k.gorge_tongue(GorgeTongue { q, u, a: d.span(0.15, 0.45), b: min(d.span(0.5, 0.85), end), w: w * 0.8, lift: 0.03, blunt: 0.0 }, GORGE_RIVER, false) }
+        let a = d.span(0.05, 0.6)
+        let b = min(a + d.span(0.2, 0.55), end)
+        k.gorge_tongue(GorgeTongue { q, u: clamp(u + w * 0.5, 0.04, 0.96), a, b, w, lift: 0.06, blunt: 0.0 }, if d.roll() < 0.4 { CHALK } else { GORGE_SPRAY }, false)
+        if q.fray <= 0.0 { k.gorge_tongue(GorgeTongue { q, u, a: 1.0 - d.span(0.6, 2.2) * scale_ / drop, b: 1.0, w: w * 1.5, lift: 0.08, blunt: 1.0 }, if i % 2 == 0 { CHALK } else { GORGE_SPRAY }, false) }
+        else if i % 2 == 0 {
+            let tip = min(end + d.span(0.12, 0.4), 1.05)
+            k.gorge_tongue(GorgeTongue { q, u, a: end - 0.3, b: tip, w: w * 0.9, lift: 0.05, blunt: 0.0 }, if i % 4 == 0 { CHALK } else { GORGE_SPRAY }, false)
+            for j in 0..3 {
+                let o = q.at(u, tip + 0.04 + 0.07 * f(j) * d.span(0.7, 1.3))
+                k.faint_mark([o, o.add(v3(0.0, -0.12, 0.0))], d.span(2.5, 4.0), if j == 1 { 1 } else { 9 }, 0.7 - 0.15 * f(j))
+            }
+        }
+    }
+    k.gorge_merge(from)
+    for i in 0..(half * 20.0).to_u64() {
+        let u = d.span(0.03, 0.97)
+        let a = d.span(0.02, 0.7)
+        let b = min(a + d.span(0.15, 0.5), q.ends(u))
+        let white = d.roll() < 0.65
+        k.faint_mark([q.at(u, mix(a, b, f(j) / 5.0)).add(v3(0.0, 0.0, 0.14)) for j in 0..6], if white { d.span(3.0, 6.0) } else { d.span(1.5, 3.0) }, if white { 1 } else { hard(P_CERULEAN) }, if white { 0.9 } else { 0.55 })
+    }
+    for i in 0..strands {
+        let u = (f(i) + d.roll()) / f(strands)
+        let a = d.span(0.0, 0.45)
+        let b = min(a + d.span(0.35, 0.6), q.ends(u))
+        k.strand([q.at(u, mix(a, b, f(j) / 6.0)).add(v3(0.0, 0.0, 0.16)) for j in 0..7], d.span(2.5, 5.0), if d.roll() < 0.8 { 1 } else { 9 })
+    }
+}
+
+fn Kit.gorge_tongue(mut k: Kit, g: GorgeTongue, dye: u32, from_top: bool) {
+    k.skin(1, 10, { _, _ => (GORGE_VEIL, dye) }, { s, t => v2(g.u * g.q.half * 2.0 + s * 0.1, t * 3.0) }, { s, t =>
+        if from_top {
+            let shape = power(1.0 - t, 0.7)
+            g.q.at(sat(g.u + (s - 0.5) * g.w * shape), mix(g.a, g.b, t * t * 0.5 + t * 0.5)).add(v3(0.0, 0.01, g.lift))
+        } else { g.at(s, t) }
+    })
+}
+
+fn Kit.gorge_merge(mut k: Kit, from: u64) {
+    let part = k.fresh()
+    for i in from..k.tris.len() { k.tris[i] = Tri { part, ..k.tris[i] } }
+}
+
+fn Kit.gorge_brink(mut k: Kit, q: GorgeFall, back: f32) {
+    k.use(WATER, 0)
+    let _ = k.fresh()
+    for i in 0..12 {
+        let a = q.at(f(i) / 12.0, 0.0)
+        let b = q.at(f(i + 1) / 12.0, 0.0)
+        let c = v3(b.x, 0.0, -back)
+        let e = v3(a.x, 0.0, -back)
+        k.flat3(a, c, e)
+        k.flat3(a, b, c)
+    }
+}
+
+fn Kit.gorge_churn(mut k: Kit, c: V3, wide: f32, deep: f32, size: f32, n: u64) {
+    k.use(FOAM, 0)
+    for i in 0..n {
+        let x = k.dice.sway(1.0)
+        let s = size * k.dice.span(0.5, 1.0) * (1.0 - 0.4 * x * x)
+        k.ball(c.add(v3(x * wide, s * k.dice.span(0.1, 0.6), k.dice.sway(deep))), v3(s * 1.3, s * 0.85, s), 10)
+    }
+}
+
+fn gorge_beck() -> Vec<V2> { vpath([(GORGE_LIP_R, GORGE_LIP_T + 0.05), (GORGE_LIP_R + 0.1, -9.0), (GORGE_LIP_R + 0.5, -10.4), (GORGE_UP_R - 0.05, -11.6), (GORGE_UP_R, GORGE_UP_T - 0.2)], 6) }
+
+fn gorge_cascade(great: bool) -> GorgeFall {
+    if great { GorgeFall { half: GORGE_LIP_HALF, drop: GORGE_HIGH + 0.04 + GORGE_DROP, reach_: 1.0, bow: 0.45, fray: 0.0, seed: 17 } }
+    else { GorgeFall { half: GORGE_UP_HALF, drop: GORGE_CROWN - GORGE_HIGH + 0.05, reach_: 0.6, bow: 0.2, fray: 0.0, seed: 31 } }
+}
+
+fn Kit.gorge_falls(mut k: Kit) {
+    let top = GORGE_HIGH + 0.04
+    let beck = gorge_beck()
+    let (l, r) = edges_of(beck, 1.25, 0.12, 4)
+    k.use(WATER, 0)
+    let _ = k.fresh()
+    for i in 0..beck.len() - 1 {
+        let a = kept_in(l[i], 0.0)
+        let b = kept_in(r[i], 0.0)
+        let c = kept_in(r[i + 1], 0.0)
+        let e = kept_in(l[i + 1], 0.0)
+        k.flat3(v3(a.x, top, a.y), v3(b.x, top, b.y), v3(c.x, top, c.y))
+        k.flat3(v3(a.x, top, a.y), v3(c.x, top, c.y), v3(e.x, top, e.y))
+    }
+    for i in 0..beck.len() - 3 {
+        if i % 4 != 2 { continue }
+        for side in [l[i], r[i]] { k.gorge_boulder(v3(side.x, top - 0.1, side.y), k.dice.span(0.25, 0.5), i % 3 == 0) }
+    }
+    for i in 2..10 { let p = beck[i * 2]; k.glint(v3(p.x + k.dice.sway(0.5), top + 0.02, p.y + k.dice.sway(0.5)), 0.3, 2.5, 1) }
+
+    let up = k.put(vspot(GORGE_UP_R, GORGE_CROWN + 0.05, GORGE_UP_T, 0.0))
+    let small = gorge_cascade(false)
+    k.moving(GORGE_M_RUSH, Xf {}, 0.0, 0.0, 0, 0, 8, 2, 60.0)
+    k.stands_on(GORGE_HIGH)
+    k.gorge_brink(small, 1.6)
+    k.gorge_fall(small, 8)
+    k.foam(0.0, -small.drop, 1.2, 1.0, 0.5, 16)
+    k.gorge_churn(v3(0.0, -small.drop, 1.15), 0.9, 0.25, 0.25, 9)
+    k.gorge_boulder(v3(-GORGE_UP_HALF - 0.45, -0.35, 0.0), 0.6, false)
+    k.gorge_boulder(v3(GORGE_UP_HALF + 0.45, -0.35, 0.0), 0.6, true)
+    k.at = up
+
+    let back = k.put(vspot(GORGE_LIP_R, top, GORGE_LIP_T - 0.05, 0.0))
+    let drop = top + GORGE_DROP
+    let great = gorge_cascade(true)
+    k.moving(GORGE_M_RUSH, Xf {}, 1.0, 0.0, 0, 0, 8, 2, 60.0)
+    k.gorge_brink(great, 1.2)
+    k.gorge_fall(great, 22)
+    k.gorge_boulder(v3(-GORGE_LIP_HALF - 0.5, -0.3, 0.3), 0.8, true)
+    k.gorge_boulder(v3(GORGE_LIP_HALF + 0.6, -0.3, 0.4), 0.85, false)
+    k.foam(0.0, -drop, 2.0, 2.1, 0.9, 46)
+    k.gorge_churn(v3(0.0, -drop, 1.75), 1.9, 0.45, 0.42, 26)
+    k.moving(GORGE_M_SPRAY, shift(0.0, -drop, 2.0), 1.9, 1.1, 0, 0, 12, 2, 80.0)
+    k.ripples(0.0, -drop, 3.4, 2.6, 1.2, 16)
+    k.at = back
+}

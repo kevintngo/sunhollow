@@ -1,0 +1,200 @@
+namespace city
+
+fn savanna_acacias() -> Vec<(f32, f32, f32, f32)> {
+    [(-14.8, -0.5, 9.0, 3.8), (15.3, 0.6, 5.5, 2.0)]
+}
+
+fn savanna_haunted(v: V2) -> bool {
+    let spots: [V3; 16] = [v3(SAVANNA_HERD.x, SAVANNA_HERD.y, 3.0), v3(SAVANNA_HERD.x - 2.7, SAVANNA_HERD.y + 0.7, 2.2), v3(SAVANNA_HERD.x + 2.7, SAVANNA_HERD.y - 0.7, 2.2),
+        v3(SAVANNA_ZEBRAS.x, SAVANNA_ZEBRAS.y, 3.1), v3(SAVANNA_GIRAFFES.x, SAVANNA_GIRAFFES.y, 2.2),
+        v3(SAVANNA_GIRAFFES.x - 2.1, SAVANNA_GIRAFFES.y - 1.8, 1.8), v3(SAVANNA_GIRAFFES.x + 2.1, SAVANNA_GIRAFFES.y + 1.8, 1.8),
+        v3(-13.0, 0.8, 1.6), v3(-1.6, -3.8, 2.2), v3(-1.8, -7.0, 2.0), v3(2.0, -1.0, 1.8), v3(0.4, 3.6, 2.6), v3(10.0, 3.0, 1.6),
+        v3(3.4, 4.8, 1.4), v3(1.5, 14.0, 1.4), v3(0.6, -3.0, 1.5)]
+    for h in spots { if v.sub(v2(h.x, h.y)).len() < h.z { return true } }
+    false
+}
+
+fn savanna_inside(p: V3, pad: f32) -> bool { abs(p.x) < HALF - pad && abs(p.z) < HALF - pad }
+
+fn Kit.savanna_wilds(mut k: Kit, g: SavannaLand) {
+    let trees = savanna_acacias()
+    for i in 0..trees.len() {
+        let q = trees[i]
+        let lean = if i == 0 { RIGHT.mul(1.0) } else { RIGHT.mul(0.5) }
+        k.savanna_acacia(savanna_on(q.0, q.1), q.2, q.3, lean, 30 + i.to_u32())
+    }
+    let rocks: [(f32, f32, f32); 7] = [(-13.2, 2.3, 0.5), (-12.7, 3.0, 0.35), (SAVANNA_KOPJE.x, SAVANNA_KOPJE.y, 1.02), (-9.4, 6.7, 0.5), (14.4, 1.8, 0.4), (-1.2, -14.6, 0.7), (-7.2, -8.6, 0.45)]
+    for i in 0..rocks.len() { if rocks[i].2 > 0.0 { k.savanna_boulder(savanna_on(rocks[i].0, rocks[i].1), rocks[i].2, i.to_u32() + 5) } }
+
+    let aloes: [(f32, f32, f32); 9] = [(-2.0, 14.1, 1.0), (2.8, 13.4, 0.8), (-8.9, 7.4, 0.85), (10.8, 5.4, 0.8), (15.6, -0.6, 0.7), (-15.8, 0.6, 0.8), (3.3, -1.2, 0.7), (4.0, -5.6, 0.8), (-13.4, -2.6, 0.7)]
+    for i in 0..aloes.len() { k.savanna_aloe(savanna_on(aloes[i].0, aloes[i].1), aloes[i].2) }
+
+    let scrub: [(f32, f32, f32); 7] = [(-2.4, 13.2, 0.45), (11.4, 4.9, 0.4), (4.6, -10.8, 0.5), (3.1, 1.6, 0.4), (-2.0, -13.8, 0.6), (-15.2, 1.2, 0.35), (2.6, -5.0, 0.45)]
+    for i in 0..scrub.len() {
+        let p = savanna_on(scrub[i].0, scrub[i].1)
+        let r = scrub[i].2
+        let set = if i % 3 == 0 { savanna_crown2() } else { savanna_crown3() }
+        k.savanna_pad(p.add(v3(0.0, r * 0.5, 0.0)), r * 1.2, r * 0.6, 0.2, set, 1.0)
+        if i % 2 == 0 { for j in 0..8 { k.bloom(p.go(heading(f(j) * 2.4), r * k.dice.span(0.2, 1.0)).add(v3(0.0, r * 1.05, 0.0)), v3(0.3, 1.0, 0.3).norm(), 0.24, if i % 4 == 0 { SAVANNA_CORAL } else { SAVANNA_GOLD }, SAVANNA_CREAM, 5) } }
+    }
+
+    let reeds: [(f32, f32); 7] = [(-11.6, -0.2), (-8.8, -2.2), (-5.2, -2.7), (-0.5, 0.8), (-2.4, 4.3), (-7.8, 5.3), (-9.6, 5.8)]
+    for i in 0..reeds.len() {
+        let c = ground_at(reeds[i].0, reeds[i].1)
+        let mid = ground_at(-6.0, 1.2)
+        let dir = v3(c.x - mid.x, 0.0, c.z - mid.z).norm()
+        let p = mid
+        while g.shore.at(p.x, p.z) > 0.25 && p.sub(mid).len() < 12.0 { p = p.go(dir, 0.1) }
+        let side = v3(-dir.z, 0.0, dir.x)
+        for j in 0..4 {
+            let q = p.go(side, (f(j) - 1.5) * 0.5).go(dir, k.dice.sway(0.2))
+            if !savanna_inside(q, 0.6) { continue }
+            k.savanna_reeds(v3(q.x, -SAVANNA_DROP, q.z), 0.4, 14, k.dice.span(0.7, 1.2))
+        }
+        let pp = v3(p.x, -SAVANNA_DROP, p.z).go(dir, -0.3)
+        if (i == 0 || i == 2 || i == 6) && savanna_inside(pp, 1.0) { k.savanna_papyrus(pp, 1.9) }
+        let bp = p.go(dir, 0.7).go(side, 1.2)
+        if savanna_inside(bp, 1.0) { k.savanna_boulder(bp.add(v3(0.0, -0.15, 0.0)), 0.35, 50 + i.to_u32()) }
+    }
+    for i in 0..18 {
+        let c = if i < 9 { v2(-6.6, 4.4) } else { v2(-5.0, 4.5) }
+        let p = vat(c.x + k.dice.sway(1.2), -SAVANNA_DROP + 0.01, c.y + k.dice.sway(0.7))
+        if g.shore.at(p.x, p.z) < 0.5 || !savanna_inside(p, 0.5) { continue }
+        k.pad(p.x, p.y, p.z, k.dice.span(0.22, 0.34), if i % 3 == 0 { WHITE } else { 0 })
+    }
+
+    for i in 0..2600 {
+        let x = k.dice.span(-11.8, 11.8)
+        let z = k.dice.span(-11.8, 11.8)
+        let bare = g.bare(x, z)
+        if bare > -0.1 { continue }
+        let v = in_view(x, z)
+        let p = v3(x, savanna_high(x, z), z)
+        let thick = noise2(x * 0.3, z * 0.3, 91)
+        let edge = step(13.5, 16.5, abs(v.x) + abs(v.y))
+        let busy = savanna_haunted(v)
+        if !busy && (thick > 0.2 || edge > 0.6) && i % 4 == 0 {
+            k.savanna_tussock(p, k.dice.span(0.5, 0.95) * (1.0 + 0.3 * edge), 7, 0.0)
+        } else if thick > -0.25 || i % 2 == 0 {
+            k.savanna_strokes(p, if busy { 0.25 } else { k.dice.span(0.3, 0.6) })
+        }
+    }
+    let sway_: [(f32, f32); 8] = [(-1.6, 13.2), (3.8, 12.6), (-8.6, 7.8), (10.6, 5.8), (-14.2, -1.9), (-1.4, 6.4), (1.0, -4.6), (-6.8, -9.2)]
+    for i in 0..sway_.len() {
+        let p = savanna_on(sway_[i].0, sway_[i].1)
+        k.moving(SAVANNA_M_GRASS, savanna_at(p), 1.0, 1.1, 0, 0, 12, 2, 70.0)
+        k.stands_on(p.y)
+    }
+    for i in 0..500 {
+        let x = k.dice.span(-11.5, 11.5)
+        let z = k.dice.span(-11.5, 11.5)
+        if noise2(x * 0.4, z * 0.4, 301) < 0.25 || g.bare(x, z) > -0.3 { continue }
+        let p = v3(x, savanna_high(x, z), z)
+        let h = k.dice.span(0.25, 0.45)
+        k.mark([p, p.add(v3(0.03, h, 0.0))], 1.5, hard(P_OLIVE))
+        let c = if noise2(x * 0.2, z * 0.2, 302) > 0.0 { SAVANNA_CORAL } else { SAVANNA_CREAM }
+        k.bloom(p.add(v3(0.03, h, 0.0)), v3(0.3, 1.0, 0.3).norm(), k.dice.span(0.16, 0.24), c, SAVANNA_GOLD, 5)
+    }
+}
+
+fn Kit.savanna_strokes(mut k: Kit, p: V3, tall: f32) {
+    let n: u64 = 3 + k.dice.among(3)
+    for b in 0..n {
+        let h = tall * k.dice.span(0.6, 1.2)
+        let s = f(b) - f(n - 1) * 0.5
+        let o = p.go(RIGHT, s * 0.05)
+        let lean = (s * 0.18 + 0.25) * h + k.dice.sway(0.08)
+        let r = k.dice.roll()
+        let ink = if r < 0.3 { hard(P_SIENNA) } else if r < 0.55 { hard(P_BUTTER) } else if r < 0.8 { hard(P_TANGERINE) } else { hard(P_OCHRE) }
+        k.faint_mark([o, o.go(RIGHT, lean * 0.3).add(v3(0.0, h * 0.6, 0.0)), o.go(RIGHT, lean).add(v3(0.0, h, 0.0))], k.dice.span(1.8, 3.0), ink, 0.85)
+    }
+}
+
+fn Kit.savanna_tussock(mut k: Kit, p: V3, tall: f32, n: u64, bend: f32) {
+    for i in 0..n {
+        let o = heading(k.dice.roll() * TAU)
+        let h = tall * k.dice.span(0.6, 1.15)
+        let foot = p.go(o, 0.12 * k.dice.roll())
+        let out = o.mul(0.35 * h).go(RIGHT, (0.25 + bend) * h)
+        let mid = foot.add(v3(0.0, h * 0.6, 0.0)).go(out, 0.3)
+        let tip = foot.add(v3(0.0, h * (1.0 - 0.15 * bend), 0.0)).add(out)
+        k.use(SAVANNA_BLADE, nth([SAVANNA_GOLD, SAVANNA_AMBER, SAVANNA_SIENNA, SAVANNA_STRAW, SAVANNA_ORANGE], k.dice.among(5)))
+        let _ = k.fresh()
+        let w = RIGHT.mul(0.035)
+        let nrm = v3(-0.3, 0.8, 0.5).norm()
+        let z = v2(0.0, 0.0)
+        k.tri(foot.sub(w), foot.add(w), mid.add(w.mul(0.7)), nrm, nrm, nrm, z, z, z)
+        k.tri(foot.sub(w), mid.add(w.mul(0.7)), mid.sub(w.mul(0.7)), nrm, nrm, nrm, z, z, z)
+        k.tri(mid.sub(w.mul(0.7)), mid.add(w.mul(0.7)), tip, nrm, nrm, nrm, z, z, z)
+        if i % 3 == 0 {
+            k.use(SAVANNA_BLADE, if i % 2 == 0 { SAVANNA_CORAL } else { SAVANNA_CREAM })
+            let e = tip.sub(mid).norm()
+            k.leaf(tip.go(e, -0.1), e, square(EYE.mul(-1.0), e), 0.22, 0.08)
+        }
+    }
+}
+
+fn Kit.savanna_reeds(mut k: Kit, p: V3, wide: f32, n: u64, tall: f32) {
+    for i in 0..n {
+        let q = p.go(heading(k.dice.roll() * TAU), wide * sqrt(k.dice.roll()))
+        let h = tall * k.dice.span(0.6, 1.1)
+        let d = v3(k.dice.sway(0.3), 1.0, k.dice.sway(0.3)).norm()
+        k.use(SAVANNA_LEAF, nth([SAVANNA_REED, SAVANNA_L2, SAVANNA_L3, SAVANNA_L1], i))
+        k.leaf(q, d, square(v3(0.2, 0.4, 0.9), d), h, 0.09)
+        if i % 5 == 0 {
+            k.use(SAVANNA_FUR, SAVANNA_UMBER)
+            k.tube([q.go(d, h * 0.8), q.go(d, h * 1.05)], [0.04], 5)
+        }
+    }
+}
+
+fn Kit.savanna_papyrus(mut k: Kit, p: V3, tall: f32) {
+    for i in 0..7 {
+        let o = heading(f(i) * 2.4 + p.x)
+        let h = tall * k.dice.span(0.7, 1.15)
+        let foot = p.go(o, 0.12)
+        let top = p.go(o, 0.2 + h * 0.28).add(v3(0.0, h, 0.0))
+        k.use(SAVANNA_LEAF, SAVANNA_L3)
+        k.tube([foot, foot.lerp(top, 0.5).add(v3(0.0, 0.1, 0.0)), top], [0.03, 0.025, 0.02], 4)
+        for j in 0..14 {
+            let e = heading(f(j) * 0.45).add(v3(0.0, k.dice.span(-0.2, 1.0), 0.0)).norm()
+            k.dye = nth([SAVANNA_L1, SAVANNA_L2, SAVANNA_REED], j)
+            k.leaf(top, e, square(UPWARD.go(e, 0.3), e), 0.42, 0.06)
+        }
+    }
+}
+
+fn Kit.savanna_aloe(mut k: Kit, p: V3, s: f32) {
+    for i in 0..14 {
+        let o = heading(f(i) * 2.4)
+        let up = 0.5 + 0.9 * f(i) / 14.0
+        let l = s * (0.9 - 0.3 * f(i) / 14.0)
+        k.use(BIGLEAF, if i % 2 == 0 { SAVANNA_L3 } else { SAVANNA_DEEPTEAL })
+        let side = v3(-o.z, 0.0, o.x)
+        k.sheet(2, 5, { u, v =>
+            let w = (u - 0.5) * 0.26 * s * (1.0 - v)
+            p.go(o, l * v * (1.1 - up * 0.5)).add(v3(0.0, l * (up * v - 0.25 * v * v) + abs(w) * 0.4, 0.0)).go(side, w)
+        })
+    }
+    for i in 0..3 {
+        let o = heading(f(i) * 2.1 + p.z)
+        let top = p.go(o, 0.3 * s).add(v3(0.0, s * (1.5 + 0.25 * f(i)), 0.0))
+        k.use(SAVANNA_WOOD, SAVANNA_CHESTNUT)
+        k.tube([p, p.lerp(top, 0.6), top], [0.03, 0.025, 0.02], 4)
+        k.cloth(8, 6, 1.0, 0, { _, v => (FRUIT, if v > 0.66 { SAVANNA_VERMILION } else if v > 0.33 { SAVANNA_ORANGE } else { SAVANNA_GOLD }) }, { u, v =>
+            let r = 0.13 * s * sin(PI * (0.15 + 0.85 * v)) * (1.0 - 0.4 * v)
+            top.add(v3(cos(u * TAU) * r, (v - 0.3) * 0.5 * s, -sin(u * TAU) * r))
+        })
+    }
+}
+
+fn Kit.savanna_boulder(mut k: Kit, p: V3, r: f32, seed: u32) {
+    let d = dice(seed)
+    k.use(SAVANNA_ROCK, 0)
+    k.lump(p.add(v3(0.0, r * 0.3, 0.0)), v3(r * 1.2, r * 0.8, r), 0.18, seed, 14)
+    for i in 0..2 {
+        let q = p.go(heading(d.roll() * TAU), r * 1.1)
+        let s = r * d.span(0.4, 0.6)
+        k.lump(q.add(v3(0.0, s * 0.2, 0.0)), v3(s * 1.2, s * 0.8, s), 0.2, seed + 7 + i.to_u32(), 10)
+    }
+}

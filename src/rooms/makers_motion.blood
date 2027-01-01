@@ -1,0 +1,117 @@
+namespace city
+
+const MAKERS_M_PULLEY: u32 = 1200
+const MAKERS_M_ROTOR: u32 = 1201
+const MAKERS_M_HOIST: u32 = 1202
+const MAKERS_M_TACKLE: u32 = 1203
+const MAKERS_M_COWL: u32 = 1204
+const MAKERS_M_FAN: u32 = 1205
+const MAKERS_M_LATHE: u32 = 1206
+const MAKERS_M_STEAM: u32 = 1207
+const MAKERS_M_BANDSAW: u32 = 1208
+const MAKERS_M_GANTRY: u32 = 1209
+const MAKERS_M_PRESS: u32 = 1210
+const MAKERS_M_PRINTS: u32 = 1211
+const MAKERS_M_BELT: u32 = 1212
+const MAKERS_M_SPOUT: u32 = 1214
+
+fn Kit.makers_puff(mut k: Kit, c: V3, r: f32) {
+    if r < 0.03 { return }
+    let from = k.tris.len()
+    k.use(MAKERS_STEAMY, 0)
+    k.ball(c, v3(r * 1.1, r * 0.85, r), 10)
+    k.ball(c.go(RIGHT, r * 0.8).add(v3(0.0, -r * 0.2, 0.0)), v3(r * 0.75, r * 0.6, r * 0.7), 8)
+    k.ball(c.go(RIGHT, -r * 0.7).add(v3(0.0, -r * 0.15, 0.0)), v3(r * 0.7, r * 0.55, r * 0.6), 8)
+    k.makers_merge(from)
+}
+
+fn Kit.makers_spun(mut k: Kit, m: Mover, t: f32) {
+    match m.what {
+        MAKERS_M_PULLEY => k.makers_pulley(m.s, m.more * t * PI * 0.5, m.one)
+        MAKERS_M_ROTOR => k.makers_rotor(m.s, t)
+        MAKERS_M_HOIST => k.makers_hoist(m.s, m.more, t)
+        MAKERS_M_TACKLE => {
+            let g = step(0.1, 0.45, t) - step(0.6, 0.95, t)
+            let y = mix(0.05, m.s - 1.5, g)
+            let b = k.put(shift(0.0, m.s, 0.0).then(turn_y(PI * 0.5)))
+            k.makers_pulley(0.2, g * 9.0, MAKERS_BRICKRED)
+            k.at = b
+            let hook = v3(0.0, y + 0.9, 0.0)
+            k.use(CASK, MAKERS_SACKING)
+            k.rod(v3(0.0, m.s, 0.0), hook, 0.025, 5)
+            for z in [-0.5f32, 0.5] { k.rod(hook, v3(0.0, y + 0.3, z), 0.02, 4) }
+            for i in 0..6 { k.use(TIMBER, nth([MAKERS_PLY, MAKERS_HONEY, MAKERS_OAK], i)); k.block(-0.12 + 0.24 * f(i % 2), y + 0.1 * f(i / 2), 0.0, 0.22, 0.09, 1.3) }
+            k.use(ENAMEL, MAKERS_BRICKRED)
+            for z in [-0.5f32, 0.5] { k.block(0.0, y - 0.01, z, 0.5, 0.32, 0.06) }
+        }
+        MAKERS_M_COWL => {
+            let _ = k.put(turn_y(t * TAU / 4.0))
+            k.cloth(32, 5, 1.0, 0, { u, _ => (ENAMEL, if (u * 16.0).to_u64() % 2 == 0 { MAKERS_COPPER } else { MAKERS_RUST }) }, { u, v =>
+                let a = u * TAU + v * 0.8
+                let r = m.s * (0.75 + 0.3 * sin(v * PI)) * (1.0 - 0.7 * step(0.7, 1.0, v))
+                v3(cos(a) * r, v * m.s * 1.4, -sin(a) * r)
+            })
+            k.use(ENAMEL, MAKERS_PETROL)
+            k.turned(0.0, m.s * 1.35, 0.0, [v2(m.s * 0.4, 0.0), v2(0.0, m.s * 0.4)], 12)
+        }
+        MAKERS_M_FAN => {
+            k.use(MAKERS_BRASSWORK, 0)
+            k.rod(V3 {}, v3(0.0, -m.more, 0.0), 0.03, 6)
+            let _ = k.put(shift(0.0, -m.more, 0.0).then(turn_y(t * TAU / 4.0)))
+            k.drum(0.0, -0.12, 0.0, 0.14, 0.14)
+            k.use(MAKERS_INWOOD, m.one)
+            for i in 0..4 {
+                let b = k.put(turn_y(f(i) * PI * 0.5).then(shift(0.0, -0.06, 0.0)).then(turn_x(0.25)))
+                k.slab([v2(0.1, -0.06), v2(m.s * 0.9, -0.14), v2(m.s, 0.0), v2(m.s * 0.9, 0.14), v2(0.1, 0.06)], -0.015, 0.015)
+                k.at = b
+            }
+        }
+        MAKERS_M_LATHE => k.makers_lathe(t)
+        MAKERS_M_STEAM => {
+            let n: u64 = 5
+            for i in 0..n {
+                let u = (f(i) + t) / f(n)
+                let c = v3(0.0, m.more * u, 0.0).go(RIGHT, 0.3 * m.s * sin(u * 6.0))
+                k.makers_puff(c, m.s * (0.35 + 0.75 * u) * min(u * 6.0, 1.0) * (1.0 - step(0.6, 1.0, u)))
+            }
+        }
+        MAKERS_M_BANDSAW => k.makers_bandsaw(t)
+        MAKERS_M_GANTRY => k.makers_gantry(t)
+        MAKERS_M_PRESS => k.makers_press(t)
+        MAKERS_M_PRINTS => k.makers_prints(m.s, t, m.one.to_u64())
+        MAKERS_M_BELT => {
+            let n = m.more.to_u64()
+            for i in 0..n + 2 {
+                let q = (f(i) - 2.0 + t * 2.0) / f(n)
+                if q < 0.0 || q > 1.0 { continue }
+                let j = i % 2
+                let g = min(min(q, 1.0 - q) * 8.0, 1.0)
+                if g < 0.15 { continue }
+                let b = k.put(shift(q * m.s, 0.0, 0.0).then(sized(g)))
+                k.makers_crate(0.0, 0.0, 0.0, 1.1, if j == 0 { MAKERS_HONEY } else { MAKERS_OAK }, if j == 0 { MAKERS_TERRA } else { MAKERS_GOLD })
+                k.at = b
+            }
+        }
+        MAKERS_M_SPOUT => {
+            for i in 0..6 {
+                let o = heading(f(i) / 6.0 * TAU)
+                for j in 0..3 {
+                    let u = (f(j) + fract(t + f(i) * 0.37)) / 3.0
+                    let line = [o.mul(0.42 * q).add(v3(0.0, 2.45 + 3.2 * q - 3.5 * q * q, 0.0)) for q in [u, u + 0.1, u + 0.2]]
+                    k.faint_mark(line, 4.5, if (i + j) % 3 == 0 { hard(P_TEAL) } else if (i + j) % 3 == 1 { 14 } else { 1 }, 0.95)
+                }
+            }
+            for i in 0..8 {
+                let o = heading(f(i) / 8.0 * TAU + 0.2)
+                for j in 0..3 {
+                    let u = (f(j) + fract(t + f(i) * 0.29)) / 3.0
+                    let a = [o.mul(0.58 + 0.22 * q).add(v3(0.0, 2.18 - 0.98 * q * q, 0.0)) for q in [u, u + 0.1, u + 0.2]]
+                    k.faint_mark(a, 4.5, if (i + j) % 2 == 0 { hard(P_AQUA) } else { 1 }, 0.95)
+                    let b = [o.mul(1.0 + 0.35 * q).add(v3(0.0, 1.25 - 1.25 * q * q, 0.0)) for q in [u, u + 0.1, u + 0.2]]
+                    k.faint_mark(b, 5.0, if (i + j) % 2 == 0 { 1 } else { hard(P_TEAL) }, 0.95)
+                }
+            }
+        }
+        _ => {}
+    }
+}

@@ -1,0 +1,94 @@
+namespace city
+
+fn caldera_bed_at(q: u64, x: f32) -> Xf { near_side(q).then(shift(x, caldera_floor(caldera_s(q, x)), 0.1)) }
+
+fn Kit.caldera_seabed(mut k: Kit) {
+    for q in 0..2 {
+        let d = dice(300 + q.to_u32())
+        let b = k.put(near_side(q))
+        let x0: f32 = if q == 0 { -6.8 } else { -11.5 }
+        for i in 0..8 {
+            let x = mix(x0, 11.0, (f(i) + d.roll()) / 8.0)
+            let y = caldera_floor(caldera_s(q, x))
+            let w = d.span(1.0, 2.2)
+            let h = d.span(0.5, 1.4)
+            k.use(CALDERA_FAR, CALDERA_FARROCK)
+            let pts: Vec<V2> = [v2(max(x - w, -12.0), y - 0.1)]
+            for j in 0..9 { let u = f(j) / 8.0; pts.push(v2(clamp(x - w + 2.0 * w * u, -12.0, 12.0), y + h * sin(u * PI) * d.span(0.7, 1.1))) }
+            pts.push(v2(min(x + w, 12.0), y - 0.1))
+            k.decal(pts, 0.04)
+        }
+        for i in 0..20 {
+            let x = d.span(x0, 11.4)
+            let y = caldera_floor(caldera_s(q, x))
+            let r = d.span(0.2, 0.55)
+            k.use(CALDERA_UNDER, if i % 3 == 0 { CALDERA_DEEPROCK } else if i % 3 == 1 { CALDERA_ROCK5 } else { CALDERA_ROCK2 })
+            k.lump(v3(x, y + r * 0.2, 0.15), v3(r * 1.3, r * 0.8, r * 0.5), 0.3, d.seed(), 10)
+            if i % 3 != 2 { k.caldera_weed(v3(x + 0.4, y, 0.3), d.span(0.5, 1.2), 0.0) }
+        }
+        for i in 0..14 {
+            let x = mix(x0, 11.5, (f(i) + d.roll()) / 14.0)
+            k.caldera_weed(v3(x, caldera_floor(caldera_s(q, x)), 0.25), d.span(0.4, 0.9), 0.0)
+        }
+        k.at = b
+    }
+    let w = k.put(near_side(0))
+    let d = dice(512)
+    for i in 0..9 {
+        let s = 1.0 + 0.5 * f(i)
+        let y = caldera_floor(s)
+        let r = d.span(0.25, 0.5)
+        k.use(CALDERA_UNDER, if i % 2 == 0 { CALDERA_ROCK5 } else { CALDERA_ROCK2 })
+        k.lump(v3(s - 12.0, y - r * 0.2, 0.12), v3(r * 1.2, r * 0.9, r * 0.5), 0.3, d.seed(), 10)
+        if i % 2 == 1 && y < -1.2 { k.caldera_weed(v3(s - 11.9, y, 0.3), min(d.span(0.6, 1.0), -y - 0.4), 0.0) }
+    }
+    k.at = w
+    let b = k.put(caldera_bed_at(0, 2.0).then(sized(0.8)))
+    k.use(CALDERA_UNDER, CALDERA_STONE2)
+    k.box(-2.2, -0.3, -0.1, 2.2, 0.25, 0.4)
+    k.box(-1.9, 0.25, -0.1, 1.9, 0.45, 0.3)
+    let hs: [f32; 4] = [2.3, 2.3, 1.3, 0.7]
+    for i in 0..4 {
+        let x = -1.5 + f(i)
+        k.use(CALDERA_UNDER, CALDERA_CREAM)
+        k.turned(x, 0.45, 0.1, [v2(0.24, 0.0), v2(0.24, 0.1), v2(0.18, 0.14), v2(0.16, hs[i]), v2(0.0, hs[i])], 14)
+        for j in 0..3 { k.faint_mark([v3(x - 0.08 + 0.08 * f(j), 0.65, 0.29), v3(x - 0.07 + 0.07 * f(j), 0.4 + hs[i], 0.28)], 1.3, 8, 0.5) }
+        if i < 2 { k.box(x - 0.26, 0.45 + hs[i], -0.1, x + 0.26, 0.6 + hs[i], 0.3) }
+    }
+    k.use(CALDERA_UNDER, CALDERA_STONE2)
+    k.prism([v2(-1.85, 2.9), v2(-0.1, 2.9), v2(0.1, 3.05), v2(-0.2, 3.2), v2(-1.85, 3.2)], -0.1, 0.32)
+    k.prism([v2(-1.85, 3.2), v2(-0.3, 3.2), v2(-0.5, 3.55)], -0.1, 0.3)
+    let c = k.put(shift(1.9, 0.2, 0.4).then(turn_z(-1.45)))
+    k.use(CALDERA_UNDER, CALDERA_CREAM)
+    k.turned(0.0, 0.0, 0.0, [v2(0.0, 0.0), v2(0.17, 0.0), v2(0.17, 1.1), v2(0.0, 1.1)], 14)
+    k.at = c
+    k.caldera_weed(v3(-2.0, 0.2, 0.45), 0.9, 0.0)
+    k.caldera_weed(v3(0.0, 0.45, 0.4), 0.6, 0.0)
+    k.at = b
+    for x in [1.0f32, 6.5] {
+        let t = k.put(caldera_bed_at(1, x).then(shift(0.0, 0.0, 0.3)))
+        k.use(CALDERA_UNDER, CALDERA_SKY)
+        k.turned(0.0, -0.1, 0.0, [v2(0.45, 0.0), v2(0.16, 0.4), v2(0.12, 1.6)], 14)
+        k.use(CALDERA_UNDER, CALDERA_LEMON)
+        k.ball(v3(0.0, 1.65, 0.0), v3(0.28, 0.26, 0.3), 12)
+        k.moving(CALDERA_M_TURBINE, shift(0.0, 1.65, 0.35), 1.1, 0.0, 0, 0, 8, 2, 90.0)
+        k.at = t
+    }
+    let c = k.put(near_side(1))
+    k.use(CALDERA_UNDER, CALDERA_ORANGE)
+    k.tube([v3(1.0 + f(i), caldera_floor(caldera_s(1, 1.0 + f(i))) + 0.12, 0.4) for i in 0..11], [0.04], 5)
+    k.at = c
+    let beds = [-4.5f32, -8.5, 6.5, -4.0, 9.5, 9.8]
+    for i in 0..6 {
+        k.moving(CALDERA_M_WEED, caldera_bed_at(i % 2, beds[i]).then(shift(0.0, 0.0, 0.4)), 1.6, 0.0, 0, 0, 12, 3, 80.0)
+    }
+}
+
+fn Kit.caldera_weed(mut k: Kit, p: V3, h: f32, sway_: f32) {
+    for i in 0..5 {
+        let o = (f(i) - 2.0) * 0.1
+        let l = h * (0.6 + 0.4 * unit(hash(i.to_u32() + 17)))
+        k.use(CALDERA_UNDER, if i % 2 == 0 { CALDERA_WEED } else { CALDERA_WEED2 })
+        k.sheet(1, 6, { u, v => p.add(v3(o * (1.0 + 2.0 * v) + (u - 0.5) * 0.12 * (1.0 - v * 0.8) + (0.12 + sway_) * v * v * sin(v * 3.0 + f(i)) + sway_ * v * v, l * v, 0.02 * f(i))) })
+    }
+}

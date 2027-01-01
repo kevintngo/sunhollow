@@ -1,0 +1,66 @@
+namespace city
+
+const COURTS_WAVE_LEN: u64 = 72
+
+fn courts_crowd(mut s: Stage) needs { std.tasks.Tasks } {
+    let n: u64 = 22
+    let w = (COURTS_SX1 - COURTS_SX0) / f(n)
+    let d = dice(5)
+    for r in 0..COURTS_ROWS {
+        for i in 0..n {
+            if i % 8 == 3 { continue }
+            if (i + r) % 2 == 1 || d.roll() < 0.4 { continue }
+            let x = COURTS_SX0 + w * (f(i) + 0.5)
+            let zf = COURTS_SZ - COURTS_ROW_D * f(r)
+            let at = v3(x, COURTS_ROOF + COURTS_ROW_H * f(r + 1), zf - 0.30)
+            let id = COURTS_C_FAN + d.among(COURTS_FANS.to_u64()).to_u32()
+            let shots = [Shot { who: id, part: 3, t: f(q) / 5.0, turn: 0.25 } for q in 0..6]
+            let start = i * 2
+            let track: Vec<Beat> = []
+            for b in 0..COURTS_WAVE_LEN {
+                let e = f((b + COURTS_WAVE_LEN - start) % COURTS_WAVE_LEN)
+                let g = if e < 14.0 { sin(e / 14.0 * PI) } else { 0.0 }
+                track.push(Beat { cel: (g * 5.0 + 0.5).to_u32(), at })
+            }
+            s.actors.push(Actor { shots, track, fixed: false, ppm: 100.0, airy: true, near: 0.6 })
+        }
+    }
+
+    let tw = courts_tower_at()
+    for i in 0..1 {
+        let p = tw.point(v3(courts_route(i * 2) + 0.3, 0.3, COURTS_KFACE + 1.5))
+        s.here(courts_athlete(130 + i.to_u32(), nth([COURTS_COURT, COURTS_CLAY], i), COURTS_INK, COURTS_WHITE, false), p, tw.turn() + PI + 0.3, if i == 0 { doing(.Point) } else { doing(.Clap) })
+    }
+    let (cb, cw) = courts_athlete(140, COURTS_PINE, COURTS_PINE, COURTS_WHITE, false)
+    s.here((cb, Wear { shorts: false, arms: 0, hat: .Cap, hat_dye: COURTS_TRACK, ..cw }), courts_pitch_o().add(v3(1.2, 0.0, -3.3)), 0.2, doing(.Point))
+
+    s.courts_practice()
+
+    s.here(courts_fan(150), v3(-4.0, 0.0, -1.85), 0.0, sitting(.Cheer, 0.45))
+    s.here(courts_kid(153, COURTS_TRACK, COURTS_PINE), v3(-9.6, 0.0, 4.6), 0.6, doing(.Clap))
+
+    for i in 0..3 {
+        let o = v3(-9.0 + 1.2 * f(i), 10.5 + 0.8 * f(i), -3.0)
+        let path = [o.go(RIGHT, cos(f(q) * 1.2566) * 3.0).go(TOWARD, sin(f(q) * 1.2566) * 2.2).add(v3(0.0, 0.6 * sin(f(q) * 2.5 + f(i)), 0.0)) for q in 0..5]
+        s.glide(Doing { act: .Flyer, dye: COURTS_STEEL, high: 1.5, far: 0.15 }, path, 150, 14, 8)
+        s.late(i * 9)
+    }
+
+    let walker = s.dress(with_pack(courts_fan(160), COURTS_TRACK))
+    s.tour(walker, 0.02, doing(.Stroll), [go_to(-1.0, -1.3), go_to(7.5, -1.3), stop_for(8.2, -1.0, 0.3, doing(.Clap), 12, 2, 2), go_to(7.5, -0.7), go_to(-1.0, -0.7), stop_for(-1.8, -1.0, 0.5, doing(.Wave), 12, 2, 1)])
+}
+
+fn Stage.courts_practice(mut s: Stage) needs { std.tasks.Tasks } {
+    let who = s.dress(courts_athlete(170, COURTS_SAGE, COURTS_PINE, COURTS_WHITE, true))
+    let rx = COURTS_CW - 0.95
+    let x = rx - 3.0
+    let E = COURTS_EAST
+    let keys: Vec<CourtsKey> = [courts_key(0.0, x, 0.3, COURTS_DRIBBLE, E), courts_key(16.0, x, 0.3, COURTS_SHOOT, E), courts_key(30.0, x, 0.3, COURTS_RUN, E),
+        courts_key(40.0, rx - 0.9, 0.3, COURTS_CATCH, E), courts_key(48.0, rx - 0.9, 0.3, COURTS_DRIBBLE, COURTS_WEST), courts_key(60.0, x, 0.3, COURTS_DRIBBLE, E)]
+    let r: f32 = 0.17
+    let legs: Vec<CourtsLeg> = [courts_hops(0.0, x + 0.35, r, 0.62, 0.6, 2.0), courts_leg(16.0, x + 0.35, r, 0.62, 0.0), courts_leg(18.0, x + 0.35, 1.3, 0.3, 0.0),
+        courts_leg(23.0, x + 0.3, 2.45, 0.3, 1.4), courts_leg(35.0, rx, COURTS_RIM + 0.15, 0.0, 0.0), courts_leg(39.0, rx - 0.1, 1.6, 0.1, 0.0),
+        courts_leg(44.0, rx - 0.6, 2.1, 0.3, 0.0), courts_hops(48.0, rx - 1.25, r, -0.02, 0.6, 1.5)]
+    s.courts_player(who, keys, 60, courts_court_o())
+    s.courts_ballplay(COURTS_C_BASKETBALL, legs, 60, courts_court_o())
+}

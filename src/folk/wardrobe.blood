@@ -1,0 +1,134 @@
+namespace city
+
+fn skins(n: u32) -> u32 { let list: [u32; 8] = [PEACH, BRONZE, FAIR, HONEY, EBONY, PEACH, BRONZE, HONEY]; list[(hash(n) % 8).to_u64()] }
+
+fn hairs(n: u32) -> u32 {
+    let s = skins(n)
+    let h = hash(n * 3 + 1)
+    if s == EBONY || s == BRONZE { return if h % 5 == 0 { CHESTNUT } else { RAVEN } }
+    let list: [u32; 7] = [CHESTNUT, AUBURN, RAVEN, BLOND, CHESTNUT, RAVEN, WALNUT]
+    list[(h % 7).to_u64()]
+}
+
+fn grown_body(n: u32, woman: bool) -> Body {
+    let d = dice(n * 7 + 1)
+    Body { woman, tall: if woman { d.span(1.58, 1.76) } else { d.span(1.68, 1.88) }, girth: d.span(0.94, 1.22) }
+}
+
+fn is_woman(n: u32) -> bool { hash(n * 5 + 2) % 2 == 0 }
+
+fn hairdo(n: u32, woman: bool) -> Hair {
+    let h = (hash(n * 11 + 3) % 6).to_u64()
+    if woman { let l: [Hair; 6] = [.Bun, .Long, .Tail, .Curls, .Braid, .Bob]; return l[h] }
+    let l: [Hair; 6] = [.Short, .Curls, .Swept, .Short, .Bun, .Bald]
+    l[h]
+}
+
+fn whiskers(n: u32, woman: bool) -> Beard {
+    if woman { return .No }
+    let l: [Beard; 5] = [.No, .Full, .No, .Chin, .No]
+    l[(hash(n * 13) % 5).to_u64()]
+}
+
+fn base_wear(n: u32, woman: bool) -> Wear {
+    Wear { garb: .Shirt, skin: skins(n), hair: hairs(n), style: hairdo(n, woman), beard: whiskers(n, woman), band: 0, shoes: nth([WALNUT, CHALK, CEDAR, CHARCOAL], n.to_u64()) }
+}
+
+pub fn casual(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let w = is_woman(n)
+    let h = hash(n * 17)
+    (grown_body(n, w), Wear { under: top, main: top, legs, arms: if h % 3 == 0 { 1 } else if h % 3 == 1 { 4 } else { 0 }, shorts: h % 7 == 3, band: if h % 4 == 0 { WALNUT } else { 0 }, ..base_wear(n, w) })
+}
+
+pub fn grower(n: u32, top: u32, bib: u32) -> (Body, Wear) {
+    let w = is_woman(n)
+    (grown_body(n, w), Wear { under: top, main: top, legs: bib, bib: true, arms: if n % 2 == 0 { 4 } else { 1 }, shoes: CEDAR, boots: n % 3 == 0, ..base_wear(n, w) })
+}
+
+pub fn sundress(n: u32, dress: u32, band: u32) -> (Body, Wear) {
+    let h = hash(n * 19)
+    (grown_body(n, true), Wear { garb: .Gown, main: dress, under: dress, band, long: if h % 3 == 0 { 4.6 } else { 3.7 }, flare: 0.16, arms: if h % 2 == 0 { 4 } else { 5 }, hose: skins(n), shoes: nth([CEDAR, CORAL, CHALK], n.to_u64()), ..base_wear(n, true) })
+}
+
+pub fn jacketed(n: u32, coat: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let w = is_woman(n)
+    (grown_body(n, w), Wear { garb: .Coat, main: coat, under: top, legs, band: coat, long: if n % 2 == 0 { 1.5 } else { 2.6 }, flare: 0.08, ..base_wear(n, w) })
+}
+
+pub fn tunic(n: u32, main: u32, trim_: u32, legs: u32) -> (Body, Wear) {
+    let w = is_woman(n)
+    (grown_body(n, w), Wear { garb: .Robe, main, under: trim_, band: trim_, legs, long: if n % 3 == 0 { 4.8 } else { 2.8 }, flare: 0.10, arms: 1, ..base_wear(n, w) })
+}
+
+pub fn elder(n: u32, coat: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let (b, w) = jacketed(n, coat, top, legs)
+    (Body { tall: b.tall - 0.06, ..b }, Wear { hair: SILVER, style: if b.woman { .Bun } else if n % 2 == 0 { .Bald } else { .Short }, beard: if b.woman { .No } else { .Full }, long: 2.2, ..w })
+}
+
+pub fn kid(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let d = dice(n * 23 + 11)
+    let w = is_woman(n)
+    let b = Body { woman: w, tall: d.span(1.12, 1.38), grown: 0.42 }
+    let style: Hair = if w { hairdo(n, true) } else if n % 2 == 0 { .Short } else { .Curls }
+    if w && n % 3 == 0 { return (b, Wear { garb: .Gown, main: top, under: top, band: legs, long: 3.2, arms: 4, hose: skins(n), shoes: legs, style, ..base_wear(n, w) }) }
+    (b, Wear { under: top, main: top, legs, arms: 4, shorts: n % 2 == 0, bib: n % 4 == 1, shoes: nth([POPPY, CERULEAN, CHALK, SUNFLOWER], n.to_u64()), style, ..base_wear(n, w) })
+}
+
+pub fn anyone(n: u32) -> (Body, Wear) {
+    let tops: [u32; 12] = [CORAL, CERULEAN, MARIGOLD, TURQUOISE, POPPY, CHALK, MAGENTA, SPRING, TANGERINE, PERIWINKLE, LINEN, JADE]
+    let legs: [u32; 6] = [DENIM, KHAKI, INDIGO, OLIVE, CEDAR, LINEN]
+    let h = hash(n * 29 + 7).to_u64()
+    let a = nth(tops, h)
+    let b = nth(legs, h / 16)
+    let c = nth(tops, h / 7 + 3)
+    match (h / 128) % 6 {
+        0 => grower(n, a, b)
+        1 => sundress(n, a, c)
+        2 => jacketed(n, a, LINEN, b)
+        3 => tunic(n, a, c, b)
+        _ => casual(n, a, b)
+    }
+}
+
+pub fn Stage.dress(mut s: Stage, p: (Body, Wear)) -> u32 needs { std.tasks.Tasks } { s.who(p.0, p.1) }
+pub fn hatted(p: (Body, Wear), hat: Hat, hat_dye: u32, band: u32) -> (Body, Wear) { (p.0, Wear { hat, hat_dye, band: if band > 0 { band } else { p.1.band }, ..p.1 }) }
+pub fn straw_hat(p: (Body, Wear), band: u32) -> (Body, Wear) { (p.0, Wear { hat: .Straw, hat_dye: 0, band, ..p.1 }) }
+pub fn aproned(p: (Body, Wear), apron: u32) -> (Body, Wear) { (p.0, Wear { apron, long: if p.1.long > 4.9 { 3.4 } else { p.1.long }, ..p.1 }) }
+pub fn with_pack(p: (Body, Wear), c: u32) -> (Body, Wear) { (p.0, Wear { pack: c, band: if p.1.band > 0 { p.1.band } else { LINEN }, ..p.1 }) }
+pub fn with_satchel(p: (Body, Wear), c: u32) -> (Body, Wear) { (p.0, Wear { satchel: c, ..p.1 }) }
+pub fn scarfed(p: (Body, Wear), c: u32) -> (Body, Wear) { (p.0, Wear { collar: 4, band: c, ..p.1 }) }
+pub fn doing(act: Act) -> Doing { Doing { act } }
+pub fn holding(act: Act, hold: Prop, dye: u32) -> Doing { Doing { act, hold, dye } }
+pub fn sitting(act: Act, high: f32) -> Doing { Doing { act, high } }
+pub fn facing(x: f32, z: f32, tx: f32, tz: f32) -> f32 { std.f32.atan2(tx - x, tz - z) }
+
+pub const TO_US: f32 = 0.785
+
+pub fn Stage.here(mut s: Stage, p: (Body, Wear), at: V3, turn: f32, d: Doing) needs { std.tasks.Tasks } {
+    s.stay(s.dress(p), at, turn, d, 12, if d.act == Act.Stand || d.act == Act.Sit || d.act == Act.Listen { 3 } else { 2 })
+}
+
+pub fn Stage.animal(mut s: Stage, act: Act, dye: u32, at: V3, turn: f32) {
+    let slow = act == Act.Sheep || act == Act.Goat || act == Act.Cow
+    s.rest(Doing { act, dye, gait: 0.0 }, at, turn, if slow { 16 } else { 12 }, if slow { 4 } else { 2 })
+}
+
+pub fn wander(c: V3, r: f32, rise: f32, seed: u32) -> Vec<V3> {
+    let d = dice(seed)
+    let a0 = d.roll() * TAU
+    let way: f32 = if seed % 2 == 0 { 1.0 } else { -1.0 }
+    [c.add(v3(cos(a0 + way * f(i) * 1.2566) * r * d.span(0.6, 1.2), rise * d.sway(1.0), sin(a0 + way * f(i) * 1.2566) * r * d.span(0.6, 1.2))) for i in 0..5]
+}
+
+pub fn Stage.butterfly(mut s: Stage, c: V3, r: f32, dye: u32) {
+    let n = s.actors.len()
+    s.glide(Doing { act: .Moth, dye, side: if n % 2 == 0 { 1.0 } else { -1.0 } }, wander(c, r, 0.4, n.to_u32() + 3), 90 + (n % 5) * 8, 24, 4)
+}
+
+pub fn Stage.bird(mut s: Stage, x: f32, y: f32, r: f32, act: Act, dye: u32) {
+    let n = s.actors.len()
+    let o = EYE.mul(-9.0).go(RIGHT, x).go(UP, y)
+    let way: f32 = if n % 2 == 0 { 1.0 } else { -1.0 }
+    let path = [o.go(RIGHT, cos(f(i) * 1.2566 * way) * r).go(UP, sin(f(i) * 1.2566) * r * 0.4).go(EYE, sin(f(i) * 1.2566) * 2.0) for i in 0..5]
+    s.glide(Doing { act, dye }, path, (r * 34.0).to_u64() + 40, (r * 4.0).to_u64() + 4, 8)
+}

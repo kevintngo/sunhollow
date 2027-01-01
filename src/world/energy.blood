@@ -1,0 +1,172 @@
+namespace city
+
+pub fn Kit.solar(mut k: Kit, a: V3, b: V3, c: V3, d: V3) {
+    let look = k.look
+    let dye = k.dye
+    let n = b.sub(a).cross(d.sub(a)).norm()
+    if n.y < 0.0 { n = n.mul(-1.0) }
+    k.use(SOLAR, 0)
+    k.panel(a.go(n, 0.03), b.go(n, 0.03), c.go(n, 0.03), d.go(n, 0.03))
+    k.use(METAL, ZINC)
+    let e: [V3; 4] = [a, b, c, d]
+    for i in 0..4 { k.beam(e[i].go(n, 0.03), e[(i + 1) % 4].go(n, 0.03), 0.06, 0.07) }
+    let w = b.sub(a)
+    let h = d.sub(a)
+    for i in 0..3 {
+        let u = 0.18 + 0.09 * f(i) + 0.3 * unit(hash(k.part))
+        let p = a.go(w, u).go(h, 0.15).go(n, 0.06)
+        let q = a.go(w, min(u + 0.22, 0.97)).go(h, 0.85 - 0.2 * f(i)).go(n, 0.06)
+        k.faint_mark([p, p.lerp(q, 0.5), q], if i == 0 { 5.0 } else { 2.5 }, 1, 0.55)
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.solar_row(mut k: Kit, count: u64, w: f32, long: f32, lift: f32, tilt_: f32) {
+    let look = k.look
+    let dye = k.dye
+    let dz = cos(tilt_) * long
+    let dy = sin(tilt_) * long
+    for i in 0..count {
+        let x0 = (f(i) - f(count) * 0.5) * w
+        k.solar(v3(x0 + 0.03, lift, dz * 0.5), v3(x0 + w - 0.03, lift, dz * 0.5), v3(x0 + w - 0.03, lift + dy, -dz * 0.5), v3(x0 + 0.03, lift + dy, -dz * 0.5))
+        k.use(METAL, 0)
+        for x in [x0 + 0.15, x0 + w - 0.15] {
+            k.post(x, 0.0, dz * 0.4, 0.03, lift + dy * 0.1)
+            k.post(x, 0.0, -dz * 0.4, 0.03, lift + dy * 0.9)
+        }
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.sun_leaf(mut k: Kit, root: V3, way: V3, long: f32, wide: f32, face: V3) {
+    let look = k.look
+    let dye = k.dye
+    let e = way.norm()
+    let n = square(face, e)
+    let s = SunLeaf { root, e, n, side: e.cross(n).norm(), long, wide }
+    k.skin(6, 10, { _, _ => (SOLAR_LEAF, 0) }, { u, v => v2((u - 0.5) * wide * 2.0, v * long) }, { u, v => s.at(u * 2.0 - 1.0, v) })
+    k.use(METAL, BRASS)
+    k.tube([s.at(0.0, f(i) / 8.0).go(n, 0.02) for i in 0..9], [mix(0.045, 0.012, f(i) / 8.0) * long * 0.6 for i in 0..9], 6)
+    for m in [1.0f32, -1.0] { k.tube([s.at(m, f(i) / 10.0) for i in 0..11], [0.018 * long * 0.6], 5) }
+    k.use(look, dye)
+}
+
+@derive(Copy)
+struct SunLeaf { root: V3, e: V3, n: V3, side: V3, long: f32, wide: f32 }
+
+fn SunLeaf.at(l: SunLeaf, s: f32, v: f32) -> V3 {
+    let w = l.wide * max(power(sin(PI * power(v, 0.8)), 0.8), 0.02)
+    l.root.go(l.e, l.long * v).go(l.n, l.long * 0.10 * sin(v * PI) - abs(s) * w * 0.18).go(l.side, s * w)
+}
+
+pub fn Kit.solar_tree(mut k: Kit, x: f32, y: f32, z: f32, tall: f32, n: u64, seed: u32) {
+    let look = k.look
+    let dye = k.dye
+    let d = dice(seed)
+    let foot = v3(x, y, z)
+    k.use(LIMEWASH, 0)
+    k.turned(x, y, z, [v2(0.75, 0.0), v2(0.75, 0.35), v2(0.68, 0.42), v2(0.0, 0.42)], 24)
+    let fork = foot.add(v3(0.0, tall * 0.5, 0.0))
+    k.use(TIMBER, HONEYWOOD)
+    for i in 0..3 {
+        let o = heading(f(i) * 2.094)
+        k.bough([foot.go(o, 0.35).add(v3(0.0, 0.4, 0.0)), foot.go(o, 0.14).add(v3(0.0, tall * 0.25, 0.0)), fork.go(heading(f(i) * 2.094 + 1.0), 0.1)], 0.13, 0.10, 8)
+    }
+    for i in 0..n {
+        let t = f(i) / f(n)
+        let o = heading(f(i) * 2.4 + 0.5)
+        let reach_ = tall * mix(0.36, 0.14, t)
+        let tip = fork.go(o, reach_).add(v3(0.0, tall * mix(0.22, 0.48, t), 0.0))
+        k.use(TIMBER, HONEYWOOD)
+        k.bough([fork.add(v3(0.0, -0.2, 0.0)), fork.go(o, reach_ * 0.25).add(v3(0.0, tall * 0.14, 0.0)), fork.go(o, reach_ * 0.7).lerp(tip, 0.5).add(v3(0.0, (tip.y - fork.y) * 0.3, 0.0)), tip], 0.09, 0.045, 7)
+        k.sun_leaf(tip, o.add(v3(0.0, 0.25 + 0.3 * t, 0.0)), tall * d.span(0.30, 0.36), tall * 0.12, v3(-0.3, 1.0, 0.45).add(o.mul(0.3)))
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.helix_rotor(mut k: Kit, r: f32, h: f32, spin: f32, one: u32, two: u32) {
+    let look = k.look
+    let dye = k.dye
+    k.use(METAL, 0)
+    k.rod(V3 {}, v3(0.0, h, 0.0), 0.04, 6)
+    for i in 0..3 {
+        let a0 = spin + f(i) / 3.0 * TAU
+        let c = if i == 1 { two } else { one }
+        k.cloth(2, 16, 1.0, 0, { _, _ => (ENAMEL, c) }, { u, v =>
+            let a = a0 + v * 2.4 + u * 0.75
+            let w = r * (0.25 + 0.75 * power(sin(v * PI), 0.6))
+            v3(cos(a) * w, h * v, sin(a) * w)
+        })
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.pump_wheel(mut k: Kit, r: f32, spin: f32, color: u32) {
+    let look = k.look
+    let dye = k.dye
+    let back = k.put(turn_z(spin))
+    k.use(METAL, 0)
+    k.hoop_up(V3 {}, r * 0.95, 0.025)
+    k.hoop_up(V3 {}, r * 0.38, 0.025)
+    k.orb(V3 {}, r * 0.1)
+    for i in 0..12 {
+        let b = k.put(turn_z(f(i) / 12.0 * TAU))
+        k.use(ENAMEL, if i % 3 == 0 { color } else { CHALK })
+        k.flat([v3(-r * 0.07, r * 0.36, 0.04), v3(r * 0.07, r * 0.36, -0.04), v3(r * 0.2, r, -0.10), v3(-r * 0.2, r, 0.10)])
+        k.at = b
+    }
+    k.at = back
+    k.use(look, dye)
+}
+
+pub fn Kit.pump_tower(mut k: Kit, tall: f32, color: u32) {
+    let look = k.look
+    let dye = k.dye
+    k.use(TIMBER, CEDAR)
+    let w0 = tall * 0.16
+    let w1 = tall * 0.035
+    let cs: [V2; 4] = [v2(1.0, 1.0), v2(-1.0, 1.0), v2(-1.0, -1.0), v2(1.0, -1.0)]
+    for c in cs { k.beam(v3(c.x * w0, 0.0, c.y * w0), v3(c.x * w1, tall, c.y * w1), 0.09, 0.09) }
+    for j in 0..5 {
+        let t0 = f(j) / 5.0
+        let t1 = f(j + 1) / 5.0
+        for i in 0..4 {
+            let a = cs[i]
+            let b = cs[(i + 1) % 4]
+            let p = v3(a.x * mix(w0, w1, t0), tall * t0, a.y * mix(w0, w1, t0))
+            let q = v3(b.x * mix(w0, w1, t1), tall * t1, b.y * mix(w0, w1, t1))
+            k.rod(p, q, 0.025, 4)
+            k.rod(v3(a.x * mix(w0, w1, t1), tall * t1, a.y * mix(w0, w1, t1)), q, 0.03, 4)
+        }
+    }
+    k.use(ENAMEL, color)
+    k.block(0.0, tall - 0.1, 0.0, 0.3, 0.3, 0.6)
+    k.rod(v3(0.0, tall + 0.05, 0.0), v3(0.0, tall + 0.05, -1.6), 0.03, 5)
+    k.flat([v3(0.0, tall - 0.1, -1.0), v3(0.0, tall - 0.4, -2.0), v3(0.0, tall + 0.5, -2.0), v3(0.0, tall + 0.2, -1.0)])
+    k.use(look, dye)
+}
+
+pub fn Kit.water_wheel(mut k: Kit, r: f32, wide: f32, spin: f32) {
+    let look = k.look
+    let dye = k.dye
+    let back = k.put(turn_z(spin))
+    let h = wide * 0.5
+    k.use(TIMBER, CEDAR)
+    for z in [-h, h] {
+        k.prism_ring(r * 0.84, r * 0.94, z - 0.05, z + 0.05, 32)
+        for i in 0..8 { let a = f(i) / 8.0 * TAU; k.beam(v3(0.0, 0.0, z), v3(cos(a) * r * 0.88, sin(a) * r * 0.88, z), 0.09, 0.09) }
+    }
+    k.prism(ring2(0.0, 0.0, r * 0.16, 12), -h - 0.15, h + 0.15)
+    k.use(TIMBER, HONEYWOOD)
+    for i in 0..16 {
+        let b = k.put(turn_z(f(i) / 16.0 * TAU))
+        k.box(r * 0.74, -0.03, -h - 0.04, r * 1.04, 0.03, h + 0.04)
+        k.at = b
+    }
+    k.at = back
+    k.use(look, dye)
+}
+
+pub fn Kit.tether(mut k: Kit, a: V3, b: V3, sag: f32) {
+    k.wire([slung(a, b, sag, f(i) / 16.0) for i in 0..17], 2.0, 11, 0.85)
+}

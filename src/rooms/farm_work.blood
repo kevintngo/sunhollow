@@ -1,0 +1,99 @@
+namespace city
+
+const FARM_COOP: V3 = V3 { x: -7.8, y: 0.0, z: 10.3 }
+
+fn farm_cart_round() -> Vec<V3> {
+    let out: Vec<V3> = []
+    let r: f32 = 0.55
+    let z: f32 = 8.1
+    for i in 0..5 { let a = -PI * 0.5 + f(i) / 4.0 * PI; out.push(v3(9.2 + cos(a) * r, 0.0, z + sin(a) * r)) }
+    out.push(v3(6.4, 0.0, z + r))
+    for i in 0..5 { let a = PI * 0.5 + f(i) / 4.0 * PI; out.push(v3(3.4 + cos(a) * r, 0.0, z + sin(a) * r)) }
+    out.push(v3(6.4, 0.0, z - r))
+    out
+}
+
+fn Stage.farm_work(mut s: Stage) needs { std.tasks.Tasks } {
+    let _ = s.dress(hatted(grower(35, FARM_CREAM, FARM_PINE), .Cap, FARM_GOLD, 0))
+    s.carry_part(1, farm_cart_round(), 168, 14, 4, 20, false, 110.0)
+}
+
+fn Kit.farm_cart(mut k: Kit, stage: Stage, t: f32) {
+    let _ = k.put(sized(0.95))
+    for x in [-0.5f32, 0.5] { for z in [-0.6f32, 0.62] {
+        let r: f32 = if z < 0.0 { 0.3 } else { 0.24 }
+        let b = k.put(shift(x, r, z).then(turn_y(PI * 0.5)).then(turn_z(-t * PI * 0.5)))
+        k.use(ENAMEL, CHARCOAL)
+        k.prism(ring2(0.0, 0.0, r, 16), -0.09, 0.09)
+        k.use(ENAMEL, FARM_GOLD)
+        k.prism(ring2(0.0, 0.0, r * 0.6, 12), -0.1, 0.1)
+        k.use(ENAMEL, CHARCOAL)
+        k.box(-r * 0.55, -0.025, -0.11, r * 0.55, 0.025, 0.11)
+        k.box(-0.025, -r * 0.55, -0.11, 0.025, r * 0.55, 0.11)
+        k.at = b
+    } }
+    k.use(ENAMEL, CHARCOAL)
+    k.box(-0.42, 0.3, -0.95, 0.42, 0.42, 0.9)
+    k.use(ENAMEL, FARM_RED)
+    k.slab(rounded(-0.46, 0.35, 0.46, 1.0, 0.18), 0.38, 0.82)
+    k.box(-0.46, 0.4, -0.2, 0.46, 0.62, 0.4)
+    k.use(ENAMEL, FARM_GOLD)
+    k.skirt(rounded(-0.475, 0.335, 0.475, 1.015, 0.19), 0.58, 0.68, true)
+    k.use(ENAMEL, CHALK)
+    for x in [-0.28f32, 0.28] { k.ball(v3(x, 0.74, 1.0), v3(0.08, 0.06, 0.03), 8) }
+    k.use(LEATHER, WALNUT)
+    k.box(-0.3, 0.62, -0.15, 0.3, 0.7, 0.2)
+    k.box(-0.3, 0.7, -0.22, 0.3, 1.1, -0.14)
+    k.use(METAL, CHARCOAL)
+    k.rod(v3(0.0, 0.8, 0.55), v3(0.0, 1.12, 0.4), 0.025, 6)
+    let w = k.put(shift(0.0, 1.12, 0.4).then(turn_x(-0.5)))
+    k.hoop_level(V3 {}, 0.16, 0.02)
+    k.at = w
+    k.use(ENAMEL, CHALK)
+    for x in [-0.42f32, 0.42] { k.post(x, 0.6, -0.22, 0.03, 1.4); k.rod(v3(x, 0.8, 0.6), v3(x, 2.0, 0.5), 0.03, 6) }
+    k.solar(v3(-0.55, 2.0, 0.7), v3(0.55, 2.0, 0.7), v3(0.55, 2.08, -0.4), v3(-0.55, 2.08, -0.4))
+    k.use(BOARDS, HONEYWOOD)
+    k.box(-0.5, 0.42, -1.15, 0.5, 0.5, -0.25)
+    for x in [-0.5f32, 0.46] { k.box(x, 0.5, -1.15, x + 0.04, 0.75, -0.25) }
+    k.box(-0.5, 0.5, -1.15, 0.5, 0.75, -1.11)
+    k.produce(-0.2, 0.5, -0.7, PI * 0.5, [FARM_RED, FARM_BRICK])
+    k.pumpkin(0.25, 0.5, -0.55, 0.2, 0.3, FARM_PUMPKIN)
+    k.pumpkin(0.24, 0.5, -0.95, 0.17, 1.0, FARM_AMBER)
+    k.cabbage(v3(-0.2, 0.8, -0.7), 0.16, LIME, SPRING)
+
+    let who = stage.folk[3]
+    let big = who.body.tall / 1.75
+    let p = seated(t, 0.5 / big)
+    let pose = Pose { head: v3(0.2 * sin(t * TAU), 0.0, 0.0), ..p.arms(arm_to(0.15, 0.92 / big, 0.4 / big, 1), arm_to(-0.15, 0.92 / big, 0.4 / big, 1)) }
+    let _ = k.person(who, pose, shift(0.0, 0.2, 0.0))
+}
+
+fn Kit.farm_coop(mut k: Kit) {
+    let b = k.put(spot(FARM_COOP.x, 0.0, FARM_COOP.z, 1.25).then(sized(0.9)))
+    k.use(TIMBER, WALNUT)
+    for x in [-0.7f32, 0.7] { for z in [-0.5f32, 0.5] { k.block(x, 0.0, z, 0.1, 0.6, 0.1) } }
+    k.use(BOARDS, FARM_GOLD)
+    k.box(-0.8, 0.55, -0.6, 0.8, 1.5, 0.6)
+    k.prism([v2(-0.8, 1.5), v2(0.8, 1.5), v2(0.0, 2.1)], -0.6, 0.6)
+    k.use(ROOF, BARN)
+    k.roof_slab(v3(1.0, 1.35, 0.8), v3(1.0, 1.35, -0.8), v3(0.0, 2.12, -0.8), v3(0.0, 2.12, 0.8), 0.08)
+    k.roof_slab(v3(-1.0, 1.35, -0.8), v3(-1.0, 1.35, 0.8), v3(0.0, 2.12, 0.8), v3(0.0, 2.12, -0.8), 0.08)
+    k.use(INLAY, WALNUT)
+    k.decal(doorway(-0.3, 0.62, 0.2, 0.3), 0.61)
+    k.use(TIMBER, CHALK)
+    k.trim([v2(0.15, 0.9), v2(0.6, 0.9), v2(0.6, 1.3), v2(0.15, 1.3)], 0.6, 0.06, 0.04, true)
+    k.use(INLAY, WALNUT)
+    k.decal([v2(0.15, 0.9), v2(0.6, 0.9), v2(0.6, 1.3), v2(0.15, 1.3)], 0.61)
+    k.use(TIMBER, HONEYWOOD)
+    k.beam(v3(-0.3, 0.6, 0.6), v3(-0.3, 0.02, 1.4), 0.36, 0.04)
+    for i in 1..5 { let p = v3(-0.3, 0.6, 0.6).lerp(v3(-0.3, 0.02, 1.5), f(i) / 5.0); k.box(p.x - 0.17, p.y, p.z - 0.02, p.x + 0.17, p.y + 0.05, p.z + 0.02) }
+    k.use(BOARDS, CHALK)
+    k.box(0.8, 0.7, -0.45, 1.15, 1.1, 0.45)
+    k.use(ROOF, BARN)
+    k.roof_slab(v3(1.22, 1.1, 0.5), v3(1.22, 1.1, -0.5), v3(0.8, 1.3, -0.5), v3(0.8, 1.3, 0.5), 0.05)
+    k.at = b
+    k.use(METAL, ZINC)
+    k.turned(FARM_COOP.x + 3.2, 0.0, FARM_COOP.z + 0.9, [v2(0.25, 0.0), v2(0.28, 0.08), v2(0.1, 0.1), v2(0.1, 0.45), v2(0.0, 0.55)], 14)
+    k.use(ENAMEL, FARM_RED)
+    k.drum(FARM_COOP.x + 1.6, 0.0, FARM_COOP.z + 1.1, 0.22, 0.1)
+}

@@ -1,0 +1,173 @@
+namespace city
+
+const TULIP_TANGERINE: u32 = 160
+const TULIP_GOLDEN: u32 = 161
+const TULIP_AMBER: u32 = 162
+const TULIP_GOLD: u32 = 163
+const TULIP_CREAM: u32 = 164
+const TULIP_CREAMWALL: u32 = 165
+const TULIP_TANBARK: u32 = 166
+const TULIP_BULB: u32 = 167
+const TULIP_SCARLET: u32 = 168
+const TULIP_CRIMSON: u32 = 169
+const TULIP_VERMILION: u32 = 170
+const TULIP_GARNET: u32 = 171
+const TULIP_EMBER: u32 = 172
+const TULIP_RUST: u32 = 173
+const TULIP_CORAL: u32 = 174
+const TULIP_BULB2: u32 = 175
+const TULIP_IVORY: u32 = 176
+const TULIP_IVORYSHADE: u32 = 177
+const TULIP_GOOSE: u32 = 178
+const TULIP_GOOSE2: u32 = 179
+const TULIP_OCHRE: u32 = 180
+const TULIP_BUTTER: u32 = 181
+const TULIP_DELFT: u32 = 184
+const TULIP_DELFT2: u32 = 185
+const TULIP_DELFT3: u32 = 186
+const TULIP_WHITE: u32 = 187
+const TULIP_PALEWALL: u32 = 188
+const TULIP_NAVY: u32 = 189
+const TULIP_DELFTWALL: u32 = 190
+const TULIP_SLATEWALL: u32 = 191
+const TULIP_DEEPBLUE: u32 = 192
+const TULIP_MIDBLUE: u32 = 193
+const TULIP_SEA1: u32 = 194
+const TULIP_SEA2: u32 = 195
+const TULIP_SEA3: u32 = 196
+const TULIP_SEA4: u32 = 197
+const TULIP_SLATE: u32 = 198
+const TULIP_LEAF1: u32 = 200
+const TULIP_LEAF2: u32 = 201
+const TULIP_LEAF3: u32 = 202
+const TULIP_LEAF4: u32 = 203
+const TULIP_BLOOM: u32 = 140
+const TULIP_BED: u32 = 141
+const TULIP_GREENBED: u32 = 142
+const TULIP_TILE: u32 = 143
+const TULIP_BRICKS: u32 = 144
+const TULIP_BOARDS: u32 = 145
+const TULIP_TRIM: u32 = 146
+const TULIP_SAILCLOTH: u32 = 147
+const TULIP_ROOFING: u32 = 148
+const TULIP_REEDS: u32 = 149
+const TULIP_LANE: u32 = 150
+const TULIP_QUAY: u32 = 151
+const TULIP_EARTH: u32 = 152
+const TULIP_FACADE: u32 = 153
+const TULIP_GLASS: u32 = 154
+const TULIP_GILT: u32 = 155
+const TULIP_CHECK: u32 = 156
+const TULIP_CELLS: u32 = 157
+const TULIP_WHITEBLOOM: u32 = 158
+const TULIP_FURROW: u32 = 159
+const TULIP_STONEWORK: u32 = 160
+const TULIP_YELLOWBLOOM: u32 = 161
+const TULIP_DEEPBLOOM: u32 = 162
+const TULIP_RIBBON: u32 = 163
+
+fn tulip_paints() -> Vec<V3> {
+    let p = sun_paints()
+    mix_row(mut p, OWN_WARM, [v3(1.0, 0.50, 0.07), v3(1.0, 0.82, 0.14), v3(0.82, 0.54, 0.06), v3(0.98, 0.66, 0.10), v3(1.0, 0.96, 0.84), v3(1.0, 0.92, 0.74), v3(0.84, 0.34, 0.12), v3(0.86, 0.56, 0.34)])
+    mix_row(mut p, OWN_RED, [v3(0.98, 0.15, 0.06), v3(0.56, 0.035, 0.03), v3(1.0, 0.31, 0.09), v3(0.38, 0.025, 0.025), v3(0.74, 0.27, 0.03), v3(0.54, 0.16, 0.03), v3(1.0, 0.44, 0.18), v3(0.70, 0.40, 0.26)])
+    mix_row(mut p, OWN_VIOLET, [v3(1.0, 0.98, 0.93), v3(0.90, 0.82, 0.68), v3(0.66, 0.52, 0.40), v3(0.42, 0.32, 0.28), v3(0.64, 0.38, 0.04), v3(1.0, 0.92, 0.56)])
+    mix_row(mut p, OWN_BLUE, [v3(0.10, 0.26, 0.72), v3(0.30, 0.50, 0.88), v3(0.52, 0.68, 0.98), v3(1.0, 1.0, 0.98), v3(0.56, 0.70, 0.98), v3(0.12, 0.20, 0.44), v3(0.11, 0.25, 0.70), v3(0.33, 0.42, 0.58)])
+    mix_row(mut p, OWN_TEAL, [v3(0.10, 0.20, 0.50), v3(0.26, 0.40, 0.68), v3(0.40, 0.78, 0.98), v3(0.32, 0.68, 0.94), v3(0.18, 0.52, 0.86), v3(0.12, 0.38, 0.72), v3(0.30, 0.38, 0.52)])
+    mix_row(mut p, OWN_GREEN, [v3(0.54, 0.70, 0.30), v3(0.38, 0.60, 0.28), v3(0.24, 0.48, 0.28), v3(0.16, 0.36, 0.27)])
+    remix(mut p, MEADOW_A, v3(0.37, 0.57, 0.28))
+    remix(mut p, MEADOW_B, v3(0.59, 0.71, 0.36))
+    remix(mut p, MEADOW_C, v3(0.67, 0.74, 0.36))
+    remix(mut p, LIME, v3(0.60, 0.72, 0.30))
+    remix(mut p, SPRING, v3(0.46, 0.63, 0.26))
+    remix(mut p, GREEN, v3(0.36, 0.55, 0.24))
+    remix(mut p, SAGE, v3(0.57, 0.69, 0.35))
+    remix(mut p, DEEP_GREEN, v3(0.17, 0.38, 0.24))
+    remix(mut p, EMERALD, v3(0.20, 0.48, 0.32))
+    remix(mut p, WISTERIA, v3(1.0, 0.46, 0.07))
+    remix(mut p, CERULEAN, v3(0.24, 0.44, 0.84))
+    remix(mut p, SKYBLUE, v3(0.50, 0.66, 0.96))
+    remix(mut p, TILE_BLUE, v3(0.10, 0.26, 0.72))
+    remix(mut p, TILE_TEAL, v3(0.34, 0.54, 0.90))
+    remix(mut p, LOAM, v3(0.66, 0.44, 0.32))
+    remix(mut p, SUBSOIL, v3(0.86, 0.62, 0.40))
+    remix(mut p, MARL, v3(0.94, 0.78, 0.54))
+    remix(mut p, TOPSOIL, v3(0.46, 0.30, 0.24))
+    remix(mut p, PANEL, v3(0.24, 0.46, 0.86))
+    p
+}
+
+fn tulip_looks() -> Vec<Look> {
+    let l = sun_looks()
+    let warm = v3(0.08, 0.34, 0.30)
+    set_look(mut l, TULIP_BLOOM, Look { pale: 1.15, rough: 0.0, thin: 0.4, wash: v3(0.95, 0.2, 0.1), lined: false, ink: 10, edge: 10, line: 0.4, most: 0.3, pencil: 0.5, dabbed: true, cool: v3(0.10, 0.34, 0.28), ember: warm })
+    set_look(mut l, TULIP_YELLOWBLOOM, Look { pale: 1.25, rough: 0.0, thin: 0.4, wash: v3(1.0, 0.8, 0.1), lined: false, ink: 7, edge: 7, line: 0.4, most: 0.25, pencil: 0.4, dabbed: true, cool: v3(0.03, 0.24, 0.36), ember: v3(0.03, 0.26, 0.36) })
+    set_look(mut l, TULIP_WHITEBLOOM, Look { pale: 1.3, rough: 0.0, thin: 0.4, wash: v3(1.0, 1.0, 1.0), lined: false, ink: 8, edge: 8, line: 0.4, most: 0.25, pencil: 0.3, dabbed: true, cool: v3(0.06, 0.11, 0.20) })
+    set_look(mut l, TULIP_BED, Look { pale: 1.0, rough: 0.0, wash: v3(0.8, 0.1, 0.1), lined: false, ink: 10, edge: 10, line: 0.5, most: 0.4, pencil: 1.0, dabbed: true, cool: v3(0.10, 0.30, 0.28), ember: warm })
+    set_look(mut l, TULIP_GREENBED, Look { pale: 0.95, rough: 0.0, wash: v3(0.27, 0.50, 0.27), lined: false, ink: 6, edge: 6, line: 0.5, most: 0.5, pencil: 1.0, dabbed: true, cool: v3(0.46, 0.27, 0.15) })
+    set_look(mut l, TULIP_TILE, Look { w: 0.5, h: 0.5, wash: v3(1.0, 1.0, 0.98), pair: TULIP_DELFT, net: TULIP_DELFT2, spot: TULIP_DELFT3, pale: 1.1, ..look_of(l, ZELLIGE) })
+    set_look(mut l, TULIP_CHECK, Look { lay: .Tiles, w: 0.22, h: 0.22, bevel: 0.0, pale: 1.1, rough: 0.0, mixed: 0.04, wash: v3(1.0, 1.0, 0.98), pair: TULIP_DELFT, ink: 8, edge: 8, line: 0.7, most: 0.4, crisp: true, pencil: 0.3 })
+    set_look(mut l, TULIP_BRICKS, Look { lay: .Ashlar, w: 0.62, h: 0.28, bevel: 0.02, pale: 0.95, rough: 0.06, motley: 0.6, wash: v3(0.84, 0.38, 0.26), pitch: 9.0, ink: 7, edge: 7, most: 0.6, cool: v3(0.22, 0.32, 0.20), pencil: 0.8 })
+    set_look(mut l, TULIP_BOARDS, Look { lay: .Boards, w: 0.36, h: 3.4, bevel: 0.015, pale: 1.0, rough: 0.03, motley: 0.3, wash: v3(0.13, 0.25, 0.58), pitch: 9.0, ink: 8, edge: 8, tinted: true, most: 0.6, cool: v3(0.40, 0.32, 0.14), pencil: 0.8 })
+    set_look(mut l, TULIP_DEEPBLOOM, Look { pale: 0.85, thin: 0.2, most: 0.4, ..look_of(l, TULIP_BLOOM) })
+    set_look(mut l, TULIP_TRIM, Look { pale: 1.08, rough: 0.0, wash: v3(1.0, 0.96, 0.84), pitch: 8.0, ink: 11, tinted: true, most: 0.5, line: 0.85, pencil: 0.4 })
+    set_look(mut l, TULIP_SAILCLOTH, Look { pale: 1.15, thin: 0.5, rough: 0.0, wash: v3(1.0, 0.96, 0.86), pitch: 10.0, line: 0.9, ink: 7, tinted: true, most: 0.3, pencil: 0.3, cool: v3(0.14, 0.20, 0.22) })
+    set_look(mut l, TULIP_RIBBON, Look { pale: 1.25, thin: 0.5, rough: 0.0, wash: v3(1.0, 0.5, 0.3), lined: false, ink: 10, edge: 10, line: 0.6, most: 0.2, pencil: 0.0, cool: v3(0.12, 0.18, 0.14) })
+    set_look(mut l, TULIP_ROOFING, Look { lay: .Scale, w: 0.44, h: 0.38, bevel: 0.03, pale: 1.0, rough: 0.03, motley: 0.5, wash: v3(0.30, 0.38, 0.52), pitch: 9.0, ink: 8, edge: 8, most: 0.6, tinted: true })
+    set_look(mut l, TULIP_REEDS, Look { lay: .Slate, w: 1.2, h: 0.7, bevel: 0.02, pale: 1.0, rough: 0.15, motley: 0.4, wash: v3(0.82, 0.58, 0.28), pitch: 7.0, ink: 7, edge: 7, least: 0.2, most: 0.6, along: true })
+    set_look(mut l, TULIP_LANE, Look { wash: v3(0.96, 0.80, 0.58), pale: 1.05, ..look_of(l, DIRT) })
+    set_look(mut l, TULIP_FURROW, Look { wash: v3(0.70, 0.52, 0.36), pale: 1.0, pencil: 0.8, most: 0.4, ..look_of(l, BEDSOIL) })
+    set_look(mut l, TULIP_QUAY, Look { lay: .Cobble, w: 0.55, h: 0.45, bevel: 0.06, pale: 1.05, rough: 0.05, motley: 0.5, wash: v3(0.92, 0.66, 0.50), ink: 7, most: 0.4, pencil: 0.6 })
+    set_look(mut l, TULIP_EARTH, Look { h: 0.6, pale: 1.0, wash: v3(0.78, 0.54, 0.38), most: 0.55, ..look_of(l, LOAMY) })
+    set_look(mut l, TULIP_FACADE, Look { pale: 1.0, rough: 0.05, wash: v3(1.0, 0.9, 0.8), pitch: 11.0, ink: 11, tinted: true, most: 0.55, pencil: 0.8 })
+    set_look(mut l, TULIP_GLASS, Look { pale: 1.3, rough: 0.0, wash: v3(0.28, 0.48, 0.72), lined: false, ink: 8, edge: 8, line: 0.7, most: 0.2, pencil: 0.0, cool: v3(0.2, 0.14, 0.04) })
+    set_look(mut l, TULIP_GILT, Look { pale: 1.4, rough: 0.0, wash: v3(1.0, 0.78, 0.26), pitch: 7.0, ink: 7, edge: 7, line: 0.8, most: 0.3, pencil: 0.2, cool: v3(0.04, 0.26, 0.36) })
+    set_look(mut l, TULIP_CELLS, Look { pale: 1.3, most: 0.25, wash: v3(0.12, 0.26, 0.66), ..look_of(l, SOLAR) })
+    set_look(mut l, TULIP_STONEWORK, Look { pale: 1.1, rough: 0.05, wash: v3(0.94, 0.86, 0.74), ink: 11, most: 0.5 })
+
+    set_look(mut l, MEADOW, Look { wash: v3(0.43, 0.61, 0.29), cool: v3(0.54, 0.30, 0.16), ..look_of(l, MEADOW) })
+    set_look(mut l, SOD, Look { wash: v3(0.44, 0.59, 0.27), cool: v3(0.46, 0.27, 0.16), ..look_of(l, SOD) })
+    set_look(mut l, LEAF, Look { cool: v3(0.52, 0.30, 0.16), ..look_of(l, LEAF) })
+    set_look(mut l, CANOPY, Look { cool: v3(0.52, 0.30, 0.16), ..look_of(l, CANOPY) })
+    set_look(mut l, WATER, Look { wash: v3(0.08, 0.44, 0.86), ink: 8, edge: 8, pencil: 0.8, ..look_of(l, WATER) })
+    set_look(mut l, SHALLOWS, Look { ink: 8, edge: 8, ..look_of(l, SHALLOWS) })
+    set_look(mut l, SOLAR, look_of(l, TULIP_CELLS))
+    set_look(mut l, PETAL, Look { pale: 1.2, ember: warm, ..look_of(l, PETAL) })
+    set_look(mut l, CANVAS, Look { pale: 1.1, most: 0.4, ..look_of(l, CANVAS) })
+    l
+}
+
+fn tulip_hue(i: u64) -> u32 { nth([TULIP_SCARLET, TULIP_TANGERINE, TULIP_GOLDEN, TULIP_VERMILION], i) }
+
+fn tulip_under(c: u32) -> u32 {
+    match c {
+        TULIP_CRIMSON => TULIP_GARNET
+        TULIP_SCARLET => TULIP_CRIMSON
+        TULIP_VERMILION => TULIP_SCARLET
+        TULIP_EMBER => TULIP_RUST
+        TULIP_TANGERINE => TULIP_EMBER
+        TULIP_AMBER => TULIP_OCHRE
+        TULIP_GOLD => TULIP_AMBER
+        TULIP_GOLDEN => TULIP_GOLD
+        TULIP_IVORY => TULIP_IVORYSHADE
+        _ => c
+    }
+}
+
+fn tulip_light(c: u32) -> u32 {
+    match c {
+        TULIP_CRIMSON => TULIP_SCARLET
+        TULIP_SCARLET => TULIP_VERMILION
+        TULIP_VERMILION => TULIP_CORAL
+        TULIP_EMBER => TULIP_VERMILION
+        TULIP_TANGERINE => TULIP_GOLD
+        TULIP_AMBER => TULIP_GOLD
+        TULIP_GOLD => TULIP_GOLDEN
+        TULIP_GOLDEN => TULIP_BUTTER
+        TULIP_IVORY => TULIP_WHITE
+        _ => c
+    }
+}
+
+fn tulip_look(c: u32) -> u32 {
+    if c == TULIP_CRIMSON || c == TULIP_GARNET || c == TULIP_EMBER || c == TULIP_RUST { TULIP_DEEPBLOOM } else if c == TULIP_GOLDEN || c == TULIP_GOLD || c == TULIP_AMBER || c == TULIP_OCHRE || c == TULIP_BUTTER { TULIP_YELLOWBLOOM } else if c == TULIP_WHITE || c == TULIP_CREAM || c == TULIP_IVORY || c == TULIP_IVORYSHADE { TULIP_WHITEBLOOM } else { TULIP_BLOOM }
+}

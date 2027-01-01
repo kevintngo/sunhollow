@@ -1,0 +1,150 @@
+namespace city
+
+const GROVE_CANE: u32 = 160
+const GROVE_STRAW: u32 = 161
+const GROVE_TEAK: u32 = 162
+const GROVE_UMBER: u32 = 163
+const GROVE_MANGO: u32 = 164
+const GROVE_GOLD: u32 = 165
+const GROVE_BANANA: u32 = 166
+const GROVE_TANGER: u32 = 167
+const GROVE_AMBER: u32 = 168
+const GROVE_BRICK: u32 = 169
+const GROVE_TAUPE: u32 = 178
+const GROVE_CREAM: u32 = 180
+const GROVE_SAND: u32 = 181
+const GROVE_OCHRE: u32 = 182
+const GROVE_RUST: u32 = 183
+const GROVE_CELL2: u32 = 187
+const GROVE_INK: u32 = 188
+const GROVE_STEEL: u32 = 189
+const GROVE_WHITE: u32 = 191
+const GROVE_SHALLOW: u32 = 192
+const GROVE_POOL: u32 = 193
+const GROVE_JADE: u32 = 196
+const GROVE_JADE2: u32 = 197
+const GROVE_VIRIDIAN: u32 = 198
+const GROVE_ABYSS: u32 = 199
+const GROVE_CHART: u32 = 200
+const GROVE_LIME: u32 = 201
+const GROVE_LEAFY: u32 = 202
+const GROVE_EMERALD: u32 = 203
+const GROVE_EMERALD2: u32 = 204
+const GROVE_DEEP: u32 = 205
+const GROVE_OLIVE: u32 = 206
+const GROVE_KHAKI: u32 = 207
+const GROVE_FLOOR: u32 = 140
+const GROVE_LEAVES: u32 = 141
+const GROVE_HEART: u32 = 142
+const GROVE_BARK: u32 = 143
+const GROVE_BIG: u32 = 144
+const GROVE_EARTH: u32 = 145
+const GROVE_PATH: u32 = 146
+const GROVE_POLE: u32 = 147
+const GROVE_DECK: u32 = 148
+const GROVE_ROOF: u32 = 149
+const GROVE_SOLAR: u32 = 150
+const GROVE_FRUIT: u32 = 151
+const GROVE_PAINT: u32 = 152
+const GROVE_CLOTH: u32 = 153
+const GROVE_WATER: u32 = 154
+const GROVE_WALL: u32 = 155
+const GROVE_INSIDE: u32 = 156
+const GROVE_WEAVE: u32 = 157
+const GROVE_BED: u32 = 158
+const GROVE_PETAL: u32 = 159
+const GROVE_PLUME: u32 = 160
+const GROVE_THATCH: u32 = 161
+const GROVE_GLADE: u32 = 163
+
+fn grove_paints() -> Vec<V3> {
+    let p = sun_paints()
+    mix_row(mut p, OWN_WARM, [v3(0.94, 0.76, 0.42), v3(1.0, 0.89, 0.62), v3(0.68, 0.43, 0.24), v3(0.44, 0.29, 0.19), v3(1.0, 0.58, 0.06), v3(1.0, 0.73, 0.10), v3(1.0, 0.83, 0.14), v3(0.96, 0.46, 0.06)])
+    mix_row(mut p, OWN_RED, [v3(0.98, 0.66, 0.12), v3(0.64, 0.30, 0.17)])
+    mix_row(mut p, OWN_VIOLET, [v3(0.8, 0.7, 0.5), v3(0.8, 0.7, 0.5), v3(0.66, 0.58, 0.46), v3(0.8, 0.7, 0.5), v3(1.0, 0.95, 0.82), v3(0.95, 0.83, 0.64), v3(0.86, 0.60, 0.24), v3(0.72, 0.40, 0.18)])
+    mix_row(mut p, OWN_BLUE, [v3(0.8, 0.7, 0.5), v3(0.8, 0.7, 0.5), v3(0.8, 0.7, 0.5), v3(0.32, 0.35, 0.32), v3(0.22, 0.21, 0.20), v3(0.72, 0.72, 0.68), v3(0.8, 0.7, 0.5), v3(0.99, 0.98, 0.94)])
+    mix_row(mut p, OWN_TEAL, [v3(0.58, 0.72, 0.62), v3(0.42, 0.61, 0.53), v3(0.8, 0.7, 0.5), v3(0.8, 0.7, 0.5), v3(0.30, 0.68, 0.42), v3(0.16, 0.56, 0.38), v3(0.08, 0.42, 0.32), v3(0.05, 0.29, 0.25)])
+    mix_row(mut p, OWN_GREEN, [v3(0.74, 0.86, 0.22), v3(0.52, 0.78, 0.18), v3(0.28, 0.68, 0.21), v3(0.12, 0.58, 0.27), v3(0.08, 0.46, 0.26), v3(0.06, 0.35, 0.24), v3(0.50, 0.62, 0.20), v3(0.74, 0.66, 0.44)])
+    for c in [CRIMSON, SCARLET, POPPY, RUBY, CORAL, MAGENTA] { remix(mut p, c, v3(0.96, 0.50, 0.08)) }
+    for c in [ORANGE, TANGERINE] { remix(mut p, c, v3(1.0, 0.60, 0.08)) }
+    for c in [YELLOW, SUNFLOWER, LEMON, TILE_GOLD, MARIGOLD, AMBER, MUSTARD] { remix(mut p, c, v3(1.0, 0.76, 0.14)) }
+    for c in [COBALT, CERULEAN, TILE_BLUE, ULTRAMARINE, TURQUOISE, TILE_TEAL, DENIM, TEAL, INDIGO, PERIWINKLE, VIOLET] { remix(mut p, c, v3(0.10, 0.46, 0.27)) }
+    remix(mut p, LIME, v3(0.74, 0.86, 0.20))
+    remix(mut p, SPRING, v3(0.48, 0.76, 0.18))
+    remix(mut p, GRASS, v3(0.20, 0.64, 0.22))
+    remix(mut p, FERN, v3(0.08, 0.52, 0.28))
+    remix(mut p, PINE, v3(0.07, 0.40, 0.29))
+    remix(mut p, FOREST, v3(0.05, 0.30, 0.25))
+    remix(mut p, GREEN, v3(0.20, 0.62, 0.24))
+    remix(mut p, DEEP_GREEN, v3(0.07, 0.42, 0.28))
+    remix(mut p, SAGE, v3(0.52, 0.78, 0.28))
+    remix(mut p, EMERALD, v3(0.10, 0.58, 0.32))
+    remix(mut p, MOSS, v3(0.44, 0.60, 0.18))
+    remix(mut p, BAMBOO, v3(0.94, 0.78, 0.40))
+    remix(mut p, MEADOW_A, v3(0.10, 0.46, 0.26))
+    remix(mut p, MEADOW_B, v3(0.44, 0.72, 0.20))
+    remix(mut p, MEADOW_C, v3(0.62, 0.80, 0.22))
+    remix(mut p, TOPSOIL, v3(0.52, 0.24, 0.15))
+    remix(mut p, LOAM, v3(0.68, 0.36, 0.22))
+    remix(mut p, SUBSOIL, v3(0.90, 0.52, 0.28))
+    remix(mut p, MARL, v3(0.94, 0.70, 0.44))
+    remix(mut p, CLAY, v3(0.80, 0.40, 0.22))
+    p
+}
+
+fn grove_looks() -> Vec<Look> {
+    let l = sun_looks()
+    let meadow = look_of(l, MEADOW)
+    let cool = v3(0.66, 0.28, 0.14)
+    let warm = v3(0.20, 0.34, 0.24)
+    let ember = v3(0.08, 0.34, 0.34)
+    set_look(mut l, GROVE_FLOOR, Look { w: 4.0, wash: v3(0.24, 0.60, 0.24), pair: MEADOW_A, net: MEADOW_B, spot: MEADOW_C, cool, most: 0.45, ..meadow })
+    set_look(mut l, GROVE_GLADE, Look { w: 3.0, wash: v3(0.50, 0.74, 0.20), pair: GROVE_LEAFY, net: GROVE_CHART, spot: GROVE_LIME, cool, most: 0.4, ..meadow })
+    set_look(mut l, GROVE_LEAVES, Look { pale: 1.05, cool, ember: v3(0.16, 0.40, 0.28), most: 0.5, pencil: 1.1, ..look_of(l, CANOPY) })
+    set_look(mut l, GROVE_HEART, Look { pale: 0.55, cool: v3(0.40, 0.20, 0.12), most: 0.5, ..look_of(l, HEART) })
+    set_look(mut l, GROVE_BARK, Look { pale: 0.95, rough: 0.5, along: true, wash: v3(0.62, 0.44, 0.32), pitch: 10.0, ink: 7, edge: 7, most: 0.6, cool: v3(0.26, 0.32, 0.22), tinted: true })
+    set_look(mut l, GROVE_BIG, Look { pale: 1.05, cool: v3(0.50, 0.22, 0.12), most: 0.45, thin: 0.5, ..look_of(l, BIGLEAF) })
+    set_look(mut l, GROVE_EARTH, Look { h: 0.6, pale: 1.0, wash: v3(0.80, 0.46, 0.28), pair: LOAM, net: SUBSOIL, spot: MARL, most: 0.5, cool: warm, ..look_of(l, LOAMY) })
+    set_look(mut l, GROVE_PATH, Look { pale: 1.05, wash: v3(0.92, 0.58, 0.36), cool: warm, ..look_of(l, DIRT) })
+    set_look(mut l, GROVE_BED, Look { pale: 1.05, wash: v3(0.74, 0.36, 0.20), cool: warm, ..look_of(l, BEDSOIL) })
+    set_look(mut l, GROVE_POLE, Look { pale: 1.15, wash: v3(0.96, 0.76, 0.38), most: 0.45, cool: warm, pencil: 0.5, ..look_of(l, TIMBER) })
+    set_look(mut l, GROVE_DECK, Look { w: 2.6, h: 0.34, pale: 1.5, wash: v3(0.94, 0.70, 0.44), most: 0.4, cool: warm, motley: 0.4, ..look_of(l, SIDING) })
+    set_look(mut l, GROVE_ROOF, Look { lay: .Scale, w: 0.6, h: 0.5, bevel: 0.03, pale: 1.5, rough: 0.03, motley: 0.25, wash: v3(0.90, 0.40, 0.18), pitch: 10.0, ink: 7, edge: 7, most: 0.34, cool: v3(0.10, 0.30, 0.22), ember: v3(0.08, 0.30, 0.24), tinted: true, pencil: 0.6 })
+    set_look(mut l, GROVE_THATCH, Look { lay: .Scale, w: 0.5, h: 0.55, bevel: 0.03, pale: 1.1, rough: 0.08, motley: 0.5, wash: v3(0.94, 0.68, 0.30), pitch: 8.0, ink: 7, edge: 7, most: 0.5, cool: warm })
+    set_look(mut l, GROVE_SOLAR, Look { lay: .Cells, w: 0.4, h: 0.4, bevel: 0.0, pale: 1.2, rough: 0.0, mixed: 0.1, wash: v3(0.24, 0.27, 0.25), pair: GROVE_CELL2, pitch: 9.0, ink: 4, edge: 4, line: 0.7, most: 0.35, crisp: true, pencil: 0.3, sunny: 0.3, cool: v3(0.2, 0.2, 0.18) })
+    set_look(mut l, GROVE_FRUIT, Look { pale: 1.35, rough: 0.0, wash: v3(1.0, 0.6, 0.1), lined: false, ink: 7, line: 0.7, most: 0.3, pencil: 0.0, cool: ember, ember })
+    set_look(mut l, GROVE_PAINT, Look { pale: 1.2, rough: 0.0, wash: v3(0.98, 0.96, 0.90), pitch: 8.0, ink: 11, tinted: true, most: 0.45, line: 0.85, pencil: 0.4 })
+    set_look(mut l, GROVE_CLOTH, Look { pale: 1.25, cool: v3(0.22, 0.30, 0.22), ember, ..look_of(l, CANVAS) })
+    set_look(mut l, GROVE_WATER, Look { pale: 1.15, rough: 0.0, wash: v3(0.46, 0.63, 0.55), lined: false, ink: 9, edge: 9, line: 0.6, most: 0.2, pencil: 0.0, cool: v3(0.14, 0.08, 0.03), sunny: 0.0 })
+    set_look(mut l, GROVE_WALL, Look { lay: .Ashlar, w: 0.7, h: 0.36, pale: 1.15, bevel: 0.02, motley: 0.7, wash: v3(0.84, 0.46, 0.28), pitch: 9.0, ink: 7, edge: 7, most: 0.5, cool: warm })
+    set_look(mut l, GROVE_INSIDE, Look { pale: 2.0, rough: 0.03, wash: v3(0.94, 0.72, 0.46), pitch: 8.0, ink: 7, tinted: true, most: 0.38, line: 0.85, pencil: 0.5, cool: warm })
+    set_look(mut l, GROVE_WEAVE, Look { lay: .Tiles, w: 0.34, h: 0.24, bevel: 0.03, pale: 1.7, rough: 0.04, mixed: 0.08, wash: v3(1.0, 0.86, 0.56), pair: GROVE_CANE, pitch: 8.0, ink: 7, edge: 7, line: 0.85, most: 0.35, cool: warm, pencil: 0.5 })
+    set_look(mut l, GROVE_PETAL, Look { pale: 1.3, rough: 0.0, wash: v3(1.0, 0.6, 0.1), lined: false, ink: 7, edge: 7, line: 0.6, most: 0.3, pencil: 0.3, cool: v3(0.10, 0.36, 0.24), ember: v3(0.10, 0.40, 0.30) })
+    set_look(mut l, GROVE_PLUME, Look { pale: 1.3, rough: 0.0, wash: v3(1.0, 0.6, 0.1), pitch: 7.0, ink: 11, tinted: true, line: 0.8, most: 0.35, pencil: 0.2 })
+
+    set_look(mut l, MEADOW, look_of(l, GROVE_FLOOR))
+    set_look(mut l, BARK, look_of(l, GROVE_BARK))
+    set_look(mut l, SOD, Look { wash: v3(0.26, 0.60, 0.22), cool, ..look_of(l, SOD) })
+    set_look(mut l, WICKER, Look { pale: 1.15, wash: v3(0.94, 0.72, 0.38), cool: warm, most: 0.45, ..look_of(l, WICKER) })
+    set_look(mut l, TIMBER, Look { pale: 1.1, cool: warm, most: 0.5, ..look_of(l, TIMBER) })
+    set_look(mut l, WOOD, Look { pale: 1.05, wash: v3(0.84, 0.60, 0.36), most: 0.6, ..look_of(l, WOOD) })
+    set_look(mut l, CANVAS, look_of(l, GROVE_CLOTH))
+    set_look(mut l, FRUIT, look_of(l, GROVE_FRUIT))
+    set_look(mut l, SOLAR, look_of(l, GROVE_SOLAR))
+    set_look(mut l, ROCK, Look { wash: v3(0.86, 0.74, 0.60), cool: warm, ..look_of(l, ROCK) })
+    set_look(mut l, PETAL, Look { pale: 1.25, ..look_of(l, PETAL) })
+    set_look(mut l, FABRIC, Look { pale: 1.25, most: 0.55, ..look_of(l, FABRIC) })
+    set_look(mut l, FLESH, Look { pale: 1.25, ..look_of(l, FLESH) })
+    set_look(mut l, LOCKS, Look { pale: 1.15, ..look_of(l, LOCKS) })
+    l
+}
+
+fn grove_crown(kind: u64) -> Vec<u32> {
+    match kind {
+        0 => [GROVE_CHART, GROVE_LIME, GROVE_LEAFY, GROVE_EMERALD, GROVE_EMERALD2, GROVE_DEEP]
+        1 => [GROVE_LIME, GROVE_LEAFY, GROVE_EMERALD, GROVE_EMERALD2, GROVE_VIRIDIAN, GROVE_ABYSS]
+        2 => [GROVE_JADE, GROVE_JADE, GROVE_JADE2, GROVE_JADE2, GROVE_VIRIDIAN, GROVE_ABYSS]
+        3 => [GROVE_CHART, GROVE_CHART, GROVE_LIME, GROVE_LIME, GROVE_LEAFY, GROVE_EMERALD]
+        _ => [GROVE_EMERALD, GROVE_EMERALD2, GROVE_EMERALD2, GROVE_DEEP, GROVE_VIRIDIAN, GROVE_ABYSS]
+    }
+}

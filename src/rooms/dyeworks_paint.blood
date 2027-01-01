@@ -1,0 +1,168 @@
+namespace city
+
+const DYEWORKS_SAFFRON: u32 = 160
+const DYEWORKS_AMBER: u32 = 161
+const DYEWORKS_STRAW: u32 = 162
+const DYEWORKS_OCHRE: u32 = 163
+const DYEWORKS_CREAM: u32 = 164
+const DYEWORKS_TIMBER: u32 = 165
+const DYEWORKS_WOOD: u32 = 166
+const DYEWORKS_SAND: u32 = 167
+const DYEWORKS_NAVY: u32 = 184
+const DYEWORKS_INDIGO: u32 = 185
+const DYEWORKS_ULTRA: u32 = 186
+const DYEWORKS_COBALT: u32 = 187
+const DYEWORKS_AI: u32 = 188
+const DYEWORKS_PERI: u32 = 189
+const DYEWORKS_MIST: u32 = 190
+const DYEWORKS_WHITE: u32 = 191
+const DYEWORKS_SEA1: u32 = 192
+const DYEWORKS_SEA2: u32 = 193
+const DYEWORKS_SEA3: u32 = 194
+const DYEWORKS_SEA4: u32 = 195
+const DYEWORKS_SLATE: u32 = 198
+const DYEWORKS_LEAF1: u32 = 200
+const DYEWORKS_LEAF2: u32 = 201
+const DYEWORKS_LEAF3: u32 = 202
+const DYEWORKS_LEAF4: u32 = 203
+const DYEWORKS_SILK: u32 = 140
+const DYEWORKS_SILKW: u32 = 141
+const DYEWORKS_DYE: u32 = 142
+const DYEWORKS_WALL: u32 = 143
+const DYEWORKS_PAVE: u32 = 144
+const DYEWORKS_BEAM: u32 = 145
+const DYEWORKS_EARTH: u32 = 146
+const DYEWORKS_TILE: u32 = 147
+const DYEWORKS_ROOF: u32 = 148
+const DYEWORKS_GILT: u32 = 149
+const DYEWORKS_BLOOM: u32 = 150
+const DYEWORKS_BED: u32 = 151
+const DYEWORKS_RIM: u32 = 152
+const DYEWORKS_PLASTER: u32 = 153
+const DYEWORKS_FLAT: u32 = 154
+const DYEWORKS_BOARDS: u32 = 155
+const DYEWORKS_CELLS: u32 = 156
+const DYEWORKS_DARK: u32 = 157
+const DYEWORKS_CHECK: u32 = 158
+const DYEWORKS_ROPE: u32 = 159
+const DYEWORKS_WOOL: u32 = 160
+const DYEWORKS_DYEW: u32 = 161
+const DYEWORKS_BLOOMW: u32 = 162
+const DYEWORKS_PAVE2: u32 = 163
+
+fn dyeworks_paints() -> Vec<V3> {
+    let p = sun_paints()
+    mix_row(mut p, OWN_WARM, [v3(1.0, 0.55, 0.04), v3(0.86, 0.42, 0.05), v3(1.0, 0.76, 0.30), v3(0.90, 0.66, 0.38), v3(1.0, 0.96, 0.87), v3(0.46, 0.29, 0.21), v3(0.70, 0.48, 0.31), v3(0.98, 0.86, 0.68)])
+    mix_row(mut p, OWN_BLUE, [v3(0.07, 0.09, 0.30), v3(0.11, 0.14, 0.50), v3(0.16, 0.20, 0.66), v3(0.23, 0.30, 0.80), v3(0.38, 0.45, 0.88), v3(0.60, 0.64, 0.95), v3(0.80, 0.82, 0.98), v3(0.99, 0.98, 0.95)])
+    mix_row(mut p, OWN_TEAL, [v3(0.74, 0.84, 0.90), v3(0.58, 0.72, 0.84), v3(0.44, 0.60, 0.76), v3(0.34, 0.48, 0.68), v3(0.4, 0.5, 0.6), v3(0.4, 0.5, 0.6), v3(0.36, 0.40, 0.54)])
+    mix_row(mut p, OWN_GREEN, [v3(0.62, 0.74, 0.36), v3(0.42, 0.62, 0.32), v3(0.26, 0.50, 0.32), v3(0.16, 0.37, 0.30)])
+    remix(mut p, MEADOW_A, v3(0.34, 0.54, 0.30))
+    remix(mut p, MEADOW_B, v3(0.58, 0.70, 0.36))
+    remix(mut p, MEADOW_C, v3(0.70, 0.74, 0.42))
+    remix(mut p, GREEN, v3(0.40, 0.60, 0.30))
+    remix(mut p, DEEP_GREEN, v3(0.22, 0.44, 0.30))
+    remix(mut p, SAGE, v3(0.60, 0.72, 0.40))
+    remix(mut p, LOAM, v3(0.62, 0.45, 0.36))
+    remix(mut p, SUBSOIL, v3(0.84, 0.64, 0.44))
+    remix(mut p, MARL, v3(0.95, 0.82, 0.62))
+    remix(mut p, TOPSOIL, v3(0.46, 0.33, 0.29))
+    remix(mut p, TILE_BLUE, v3(0.14, 0.19, 0.56))
+    remix(mut p, TILE_TEAL, v3(0.38, 0.46, 0.86))
+    for c in [TILE_GOLD, SUNFLOWER, YELLOW, MARIGOLD, AMBER] { remix(mut p, c, v3(1.0, 0.70, 0.16)) }
+    for c in [TANGERINE, ORANGE, POPPY, CORAL] { remix(mut p, c, v3(0.94, 0.58, 0.14)) }
+    remix(mut p, CERULEAN, v3(0.25, 0.34, 0.80))
+    remix(mut p, PANEL, v3(0.30, 0.38, 0.72))
+    remix(mut p, CEDAR, v3(0.62, 0.40, 0.26))
+    remix(mut p, WALNUT, v3(0.44, 0.28, 0.21))
+    p
+}
+
+fn dyeworks_looks() -> Vec<Look> {
+    let l = sun_looks()
+    let warm = v3(0.06, 0.30, 0.30)
+    let cool = v3(0.26, 0.30, 0.08)
+    set_look(mut l, DYEWORKS_SILK, Look { pale: 1.0, thin: 0.6, rough: 0.0, wash: v3(0.25, 0.3, 0.8), pitch: 10.0, line: 0.85, crease: 0.3, ink: 8, tinted: true, most: 0.22, pencil: 0.5, cool: v3(0.20, 0.20, 0.06) })
+    set_look(mut l, DYEWORKS_SILKW, Look { pale: 1.15, thin: 0.6, rough: 0.0, wash: v3(1.0, 0.6, 0.1), pitch: 10.0, line: 0.85, crease: 0.3, ink: 7, tinted: true, most: 0.2, pencil: 0.5, cool: v3(0.04, 0.24, 0.30), ember: warm })
+    set_look(mut l, DYEWORKS_DYE, Look { pale: 1.05, rough: 0.0, wash: v3(0.2, 0.25, 0.7), lined: false, ink: 8, edge: 8, line: 0.6, most: 0.15, pencil: 0.3, cool: v3(0.12, 0.11, 0.03), sunny: 0.3 })
+    set_look(mut l, DYEWORKS_DYEW, Look { pale: 1.25, rough: 0.0, wash: v3(1.0, 0.6, 0.1), lined: false, ink: 7, edge: 7, line: 0.6, most: 0.15, pencil: 0.3, cool: v3(0.02, 0.14, 0.18), ember: warm, sunny: 0.3 })
+    set_look(mut l, DYEWORKS_WALL, Look { lay: .Ashlar, w: 0.95, h: 0.42, bevel: 0.03, pale: 1.0, rough: 0.08, motley: 0.6, wash: v3(0.94, 0.70, 0.42), pitch: 9.0, ink: 7, edge: 7, most: 0.6, cool: v3(0.22, 0.34, 0.16), ember: v3(0.14, 0.32, 0.20), pencil: 0.8 })
+    set_look(mut l, DYEWORKS_PAVE, Look { lay: .Flags, w: 0.9, h: 0.7, bevel: 0.03, pale: 1.12, rough: 0.04, motley: 0.4, wash: v3(0.98, 0.84, 0.62), ink: 7, edge: 7, most: 0.45, pencil: 0.6, cool })
+    set_look(mut l, DYEWORKS_PAVE2, Look { lay: .Flags, w: 0.7, h: 0.55, bevel: 0.03, pale: 1.12, rough: 0.04, motley: 0.5, wash: v3(0.97, 0.80, 0.60), ink: 7, edge: 7, most: 0.45, pencil: 0.6, cool })
+    set_look(mut l, DYEWORKS_BEAM, Look { pale: 1.0, rough: 0.04, wash: v3(0.46, 0.28, 0.20), pitch: 8.0, ink: 7, edge: 7, tinted: true, most: 0.6, line: 0.95, pencil: 0.6 })
+    set_look(mut l, DYEWORKS_EARTH, Look { h: 0.6, pale: 1.0, wash: v3(0.80, 0.56, 0.40), most: 0.55, ..look_of(l, LOAMY) })
+    set_look(mut l, DYEWORKS_TILE, Look { w: 0.46, h: 0.46, wash: v3(1.0, 0.97, 0.90), pair: DYEWORKS_INDIGO, net: DYEWORKS_AI, spot: DYEWORKS_PERI, pale: 1.15, ..look_of(l, ZELLIGE) })
+    set_look(mut l, DYEWORKS_ROOF, Look { lay: .Scale, w: 0.46, h: 0.40, bevel: 0.03, pale: 1.1, rough: 0.03, motley: 0.5, wash: v3(0.20, 0.25, 0.62), pitch: 9.0, ink: 8, edge: 8, most: 0.55, tinted: true, cool: v3(0.26, 0.26, 0.08) })
+    set_look(mut l, DYEWORKS_GILT, Look { pale: 1.4, rough: 0.0, wash: v3(1.0, 0.76, 0.22), pitch: 7.0, ink: 7, edge: 7, line: 0.8, most: 0.3, pencil: 0.2, cool: v3(0.04, 0.26, 0.36) })
+    set_look(mut l, DYEWORKS_BLOOM, Look { pale: 1.15, rough: 0.0, thin: 0.4, wash: v3(0.3, 0.4, 0.9), lined: false, ink: 8, edge: 8, line: 0.4, most: 0.3, pencil: 0.5, dabbed: true, cool: v3(0.24, 0.24, 0.08) })
+    set_look(mut l, DYEWORKS_BLOOMW, Look { pale: 1.2, rough: 0.0, thin: 0.4, wash: v3(1.0, 0.7, 0.1), lined: false, ink: 7, edge: 7, line: 0.4, most: 0.25, pencil: 0.4, dabbed: true, cool: v3(0.02, 0.26, 0.36), ember: warm })
+    set_look(mut l, DYEWORKS_BED, Look { pale: 1.0, rough: 0.0, wash: v3(0.24, 0.5, 0.26), lined: false, ink: 6, edge: 6, line: 0.5, most: 0.5, pencil: 1.0, dabbed: true, cool: v3(0.40, 0.28, 0.10) })
+    set_look(mut l, DYEWORKS_RIM, Look { pale: 1.12, rough: 0.06, wash: v3(0.98, 0.84, 0.64), pitch: 10.0, ink: 7, edge: 7, most: 0.5, pencil: 0.6, cool: v3(0.22, 0.30, 0.14) })
+    set_look(mut l, DYEWORKS_PLASTER, Look { pale: 1.1, rough: 0.06, wash: v3(1.0, 0.86, 0.64), pitch: 11.0, ink: 7, tinted: true, most: 0.55, pencil: 0.8, cool: v3(0.22, 0.32, 0.14) })
+    set_look(mut l, DYEWORKS_FLAT, Look { pale: 1.2, rough: 0.0, wash: v3(0.9, 0.8, 0.7), lined: false, ink: 11, line: 0.6, most: 0.35, pencil: 0.3, tinted: true })
+    set_look(mut l, DYEWORKS_BOARDS, Look { lay: .Plank, w: 3.0, h: 0.32, bevel: 0.015, pale: 1.05, rough: 0.04, motley: 0.4, wash: v3(0.76, 0.52, 0.32), pitch: 9.0, ink: 7, edge: 7, tinted: true, most: 0.6, pencil: 0.7 })
+    set_look(mut l, DYEWORKS_CELLS, Look { pale: 1.3, most: 0.25, wash: v3(0.16, 0.22, 0.50), ..look_of(l, SOLAR) })
+    set_look(mut l, DYEWORKS_DARK, Look { pale: 0.8, rough: 0.0, wash: v3(0.26, 0.25, 0.34), lined: false, ink: 8, edge: 8, line: 0.6, most: 0.4, pencil: 0.4 })
+    set_look(mut l, DYEWORKS_CHECK, Look { lay: .Tiles, w: 0.3, h: 0.3, bevel: 0.0, pale: 1.1, rough: 0.0, mixed: 0.04, wash: v3(1.0, 0.96, 0.88), pair: DYEWORKS_INDIGO, ink: 8, edge: 8, line: 0.7, most: 0.4, crisp: true, pencil: 0.3 })
+    set_look(mut l, DYEWORKS_ROPE, Look { pale: 1.1, rough: 0.1, wash: v3(0.86, 0.70, 0.46), pitch: 6.0, ink: 7, edge: 7, line: 0.7, most: 0.5, pencil: 0.3 })
+    set_look(mut l, DYEWORKS_WOOL, Look { pale: 1.2, rough: 0.4, wash: v3(0.98, 0.95, 0.88), pitch: 6.0, line: 0.75, ink: 8, tinted: true, most: 0.45, pencil: 0.5 })
+
+    set_look(mut l, MEADOW, Look { wash: v3(0.46, 0.64, 0.32), cool: v3(0.46, 0.32, 0.12), ..look_of(l, MEADOW) })
+    set_look(mut l, WATER, Look { wash: v3(0.46, 0.62, 0.76), pencil: 0.3, pale: 1.3, most: 0.18, pitch: 16.0, ink: 8, edge: 8, shine: 0.25, ..look_of(l, WATER) })
+    set_look(mut l, SHALLOWS, Look { wash: v3(0.44, 0.60, 0.78), ink: 8, edge: 8, ..look_of(l, SHALLOWS) })
+    set_look(mut l, FALL, Look { wash: v3(0.76, 0.85, 0.94), ink: 8, edge: 8, ..look_of(l, FALL) })
+    set_look(mut l, SOD, Look { wash: v3(0.44, 0.60, 0.30), ..look_of(l, SOD) })
+    set_look(mut l, SOLAR, look_of(l, DYEWORKS_CELLS))
+    set_look(mut l, ROCK, Look { wash: v3(0.90, 0.76, 0.60), ..look_of(l, ROCK) })
+    set_look(mut l, STONE, Look { wash: v3(0.96, 0.80, 0.58), ..look_of(l, STONE) })
+    set_look(mut l, CANVAS, Look { pale: 1.25, most: 0.4, ..look_of(l, CANVAS) })
+    set_look(mut l, PETAL, Look { pale: 1.2, ..look_of(l, PETAL) })
+    set_look(mut l, DIRT, Look { wash: v3(0.98, 0.84, 0.62), pale: 1.08, ..look_of(l, DIRT) })
+    l
+}
+
+fn dyeworks_warm(c: u32) -> bool { c >= 160 && c < 168 }
+fn dyeworks_silk(c: u32) -> u32 { if dyeworks_warm(c) { DYEWORKS_SILKW } else { DYEWORKS_SILK } }
+fn dyeworks_liquid(c: u32) -> u32 { if dyeworks_warm(c) { DYEWORKS_DYEW } else { DYEWORKS_DYE } }
+fn dyeworks_bloom(c: u32) -> u32 { if dyeworks_warm(c) { DYEWORKS_BLOOMW } else { DYEWORKS_BLOOM } }
+
+fn dyeworks_hue(i: u64) -> u32 {
+    nth([DYEWORKS_INDIGO, DYEWORKS_INDIGO, DYEWORKS_COBALT, DYEWORKS_COBALT, DYEWORKS_AI, DYEWORKS_CREAM, DYEWORKS_ULTRA, DYEWORKS_ULTRA, DYEWORKS_PERI, DYEWORKS_NAVY, DYEWORKS_INDIGO, DYEWORKS_SAFFRON, DYEWORKS_COBALT, DYEWORKS_AI, DYEWORKS_AI, DYEWORKS_ULTRA], i)
+}
+
+fn dyeworks_light(c: u32) -> u32 {
+    match c {
+        DYEWORKS_NAVY => DYEWORKS_ULTRA
+        DYEWORKS_INDIGO => DYEWORKS_COBALT
+        DYEWORKS_ULTRA => DYEWORKS_AI
+        DYEWORKS_COBALT | DYEWORKS_AI => DYEWORKS_PERI
+        DYEWORKS_PERI => DYEWORKS_MIST
+        DYEWORKS_SAFFRON => DYEWORKS_STRAW
+        DYEWORKS_AMBER => DYEWORKS_SAFFRON
+        DYEWORKS_CREAM | DYEWORKS_WHITE | DYEWORKS_MIST => DYEWORKS_PERI
+        _ => DYEWORKS_CREAM
+    }
+}
+
+fn dyeworks_deep(c: u32) -> u32 {
+    match c {
+        DYEWORKS_NAVY | DYEWORKS_INDIGO | DYEWORKS_ULTRA => DYEWORKS_NAVY
+        DYEWORKS_COBALT => DYEWORKS_INDIGO
+        DYEWORKS_AI => DYEWORKS_ULTRA
+        DYEWORKS_PERI => DYEWORKS_AI
+        DYEWORKS_MIST => DYEWORKS_PERI
+        DYEWORKS_SAFFRON | DYEWORKS_AMBER => DYEWORKS_AMBER
+        DYEWORKS_STRAW => DYEWORKS_SAFFRON
+        DYEWORKS_CREAM | DYEWORKS_WHITE => DYEWORKS_SAND
+        _ => DYEWORKS_NAVY
+    }
+}
+
+fn dyeworks_ink(c: u32) -> u32 {
+    match c {
+        DYEWORKS_SAFFRON | DYEWORKS_AMBER => hard(P_MARIGOLD)
+        DYEWORKS_STRAW => hard(P_BUTTER)
+        DYEWORKS_PERI | DYEWORKS_MIST | DYEWORKS_AI => hard(P_PERIWINKLE)
+        DYEWORKS_NAVY | DYEWORKS_INDIGO => hard(P_NAVY)
+        _ => hard(P_COBALT)
+    }
+}

@@ -1,0 +1,127 @@
+namespace city
+
+fn courts_local(m: Xf, p: V3) -> V3 {
+    let o = p.sub(m.o)
+    v3(o.dot(m.x) / m.x.dot(m.x), o.dot(m.y) / m.y.dot(m.y), o.dot(m.z) / m.z.dot(m.z))
+}
+
+fn courts_polar(r: f32, a: f32, z: f32) -> V3 { v3(cos(a) * r, sin(a) * r, z) }
+
+fn Kit.courts_merge(mut k: Kit, from: u64) {
+    let part = k.fresh()
+    for i in from..k.tris.len() { k.tris[i] = Tri { part, ..k.tris[i] } }
+}
+
+fn Kit.courts_quad(mut k: Kit, a: V3, b: V3, c: V3, d: V3) { k.flat3(a, b, c); k.flat3(a, c, d) }
+
+fn Kit.courts_rect(mut k: Kit, x0: f32, z0: f32, x1: f32, z1: f32, y: f32) {
+    let _ = k.fresh()
+    k.courts_quad(v3(x0, y, z1), v3(x1, y, z1), v3(x1, y, z0), v3(x0, y, z0))
+}
+
+fn Kit.courts_line(mut k: Kit, pts: [V2], w: f32, y: f32, closed: bool) {
+    let n = pts.len()
+    let _ = k.fresh()
+    let l: Vec<V3> = []
+    let r: Vec<V3> = []
+    for i in 0..n {
+        let prev = if i > 0 { pts[i - 1] } else if closed { pts[n - 1] } else { pts[i] }
+        let next = if i + 1 < n { pts[i + 1] } else if closed { pts[0] } else { pts[i] }
+        let d1 = if prev.sub(pts[i]).len() > 0.0001 { pts[i].sub(prev).norm() } else { next.sub(pts[i]).norm() }
+        let d2 = if next.sub(pts[i]).len() > 0.0001 { next.sub(pts[i]).norm() } else { d1 }
+        let t = d1.add(d2).norm()
+        let s = v2(-t.y, t.x)
+        let m = w * 0.5 / max(s.dot(v2(-d1.y, d1.x)), 0.5)
+        l.push(v3(pts[i].x + s.x * m, y, pts[i].y + s.y * m))
+        r.push(v3(pts[i].x - s.x * m, y, pts[i].y - s.y * m))
+    }
+    let spans = if closed { n } else { n - 1 }
+    for i in 0..spans { let j = (i + 1) % n; k.courts_quad(l[i], r[i], r[j], l[j]) }
+}
+
+fn Kit.courts_seg(mut k: Kit, x0: f32, z0: f32, x1: f32, z1: f32, w: f32, y: f32) { k.courts_line([v2(x0, z0), v2(x1, z1)], w, y, false) }
+
+fn courts_arc(cx: f32, cz: f32, r: f32, a0: f32, a1: f32, n: u64) -> Vec<V2> {
+    [v2(cx + r * cos(mix(a0, a1, f(i) / f(n))), cz + r * sin(mix(a0, a1, f(i) / f(n)))) for i in 0..n + 1]
+}
+
+fn courts_box2(x0: f32, z0: f32, x1: f32, z1: f32) -> Vec<V2> { [v2(x0, z0), v2(x1, z0), v2(x1, z1), v2(x0, z1)] }
+
+fn Kit.courts_band(mut k: Kit, a: [V2], b: [V2], y: f32) {
+    let _ = k.fresh()
+    let n = a.len()
+    for i in 0..n {
+        let j = (i + 1) % n
+        k.courts_quad(v3(a[i].x, y, a[i].y), v3(b[i].x, y, b[i].y), v3(b[j].x, y, b[j].y), v3(a[j].x, y, a[j].y))
+    }
+}
+
+fn Kit.courts_disc(mut k: Kit, c: V3, r: f32, d: f32, n: u64) {
+    let b = k.put(shift(c.x, c.y, c.z).then(turn_x(PI * 0.5)))
+    k.lathe([v2(0.0, -d * 0.5), v2(r, -d * 0.5), v2(r, d * 0.5), v2(0.0, d * 0.5)], n)
+    k.at = b
+}
+
+fn Kit.courts_hoop(mut k: Kit, c: V3, r: f32, thick: f32, n: u64) {
+    k.tube([c.add(courts_polar(r, f(i) / f(n) * TAU, 0.0)) for i in 0..n + 1], [thick], 6)
+}
+
+fn Kit.courts_patch(mut k: Kit, x0: f32, y0: f32, x1: f32, y1: f32, z: f32) {
+    let _ = k.fresh()
+    k.courts_quad(v3(x0, y0, z), v3(x1, y0, z), v3(x1, y1, z), v3(x0, y1, z))
+}
+
+fn Kit.courts_stroke(mut k: Kit, a: V2, b: V2, w0: f32, w1: f32, z: f32) {
+    let d = b.sub(a)
+    let ang = std.f32.atan2(d.y, d.x)
+    let pts: Vec<V2> = []
+    for i in 0..7 { let g = ang - PI * 0.5 + PI * f(i) / 6.0; pts.push(b.add(v2(cos(g), sin(g)).mul(w1))) }
+    for i in 0..7 { let g = ang + PI * 0.5 + PI * f(i) / 6.0; pts.push(a.add(v2(cos(g), sin(g)).mul(w0))) }
+    k.flat([v3(q.x, q.y, z) for q in pts])
+}
+
+fn Kit.courts_dot(mut k: Kit, c: V2, r: f32, z: f32) { k.flat([v3(q.x, q.y, z) for q in ring2(c.x, c.y, r, 20)]) }
+
+fn Kit.courts_digit(mut k: Kit, n: u64, x: f32, y: f32, h: f32, z: f32) {
+    let masks: [u32; 10] = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111]
+    let m = masks[n % 10]
+    let w = h * 0.55
+    let t = h * 0.13
+    let segs: [(f32, f32, f32, f32); 7] = [(0.0, h - t, w, h), (w - t, h * 0.5, w, h), (w - t, 0.0, w, h * 0.5), (0.0, 0.0, w, t), (0.0, 0.0, t, h * 0.5), (0.0, h * 0.5, t, h), (0.0, h * 0.5 - t * 0.5, w, h * 0.5 + t * 0.5)]
+    let from = k.tris.len()
+    for i in 0..7 {
+        if (m >> i.to_u32()) & 1 == 1 { let s = segs[i]; k.courts_patch(x + s.0, y + s.1, x + s.2, y + s.3, z) }
+    }
+    k.courts_merge(from)
+}
+
+fn Kit.courts_net(mut k: Kit, a: V3, b: V3, c: V3, d: V3, nu: u64, nv: u64, wide: f32, ink: u32, strong: f32) {
+    for i in 0..nu + 1 { let u = f(i) / f(nu); k.wire([a.lerp(b, u), d.lerp(c, u)], wide, ink, strong) }
+    for j in 0..nv + 1 { let v = f(j) / f(nv); k.wire([a.lerp(d, v), b.lerp(c, v)], wide, ink, strong) }
+}
+
+fn courts_wall(a: V2, b: V2, y: f32) -> Xf {
+    let d = b.sub(a).norm()
+    let x = v3(d.x, 0.0, d.y)
+    Xf { x, y: UPWARD, z: x.cross(UPWARD), o: v3(a.x, y, a.y) }
+}
+
+fn Kit.courts_football(mut k: Kit, c: V3, r: f32, spin: f32) {
+    k.use(COURTS_PAINT, COURTS_WHITE)
+    k.ball(c, v3(r, r, r), 12)
+    k.use(COURTS_PAINT, COURTS_INK)
+    for i in 0..6 {
+        let a = f(i) * 2.4 + spin
+        let e = -0.8 + 0.32 * f(i)
+        let o = v3(cos(a) * cos(e), sin(e), sin(a) * cos(e))
+        k.ball(c.go(o, r * 0.86), v3(r * 0.32, r * 0.32, r * 0.32), 6)
+    }
+}
+
+fn Kit.courts_basketball(mut k: Kit, c: V3, r: f32, spin: f32) {
+    k.use(FRUIT, COURTS_TRACK)
+    k.ball(c, v3(r, r, r), 12)
+    let e = v3(cos(spin), sin(spin), 0.0)
+    k.wire([c.go(e, cos(f(i) / 12.0 * TAU) * r * 1.03).add(v3(0.0, 0.0, sin(f(i) / 12.0 * TAU) * r * 1.03)) for i in 0..13], 1.4, 7, 0.9)
+    k.wire([c.add(v3(cos(f(i) / 12.0 * TAU) * r * 1.03, 0.0, sin(f(i) / 12.0 * TAU) * r * 1.03)) for i in 0..13], 1.4, 7, 0.9)
+}

@@ -1,0 +1,162 @@
+namespace city
+
+fn hillside_blooms() -> Vec<u32> { [HILLSIDE_BLOOM1, HILLSIDE_BLOOM1, HILLSIDE_BLOOM2, HILLSIDE_BLOOM2, HILLSIDE_BLOOM3] }
+fn Kit.hillside_local(k: Kit, d: V3) -> V3 { v3(d.dot(k.at.x.norm()), d.dot(k.at.y.norm()), d.dot(k.at.z.norm())) }
+
+fn Kit.hillside_bracts(mut k: Kit, c: V3, r: f32, flat: f32, leafy: f32) {
+    let colors = hillside_blooms()
+    let e = v3(r, r * flat, r)
+    if leafy > 0.6 { k.use(HEART, HILLSIDE_LEAF4) } else { k.use(HILLSIDE_BLOOMHEART, HILLSIDE_BLOOM4) }
+    k.ball(c, e.mul(0.72), 8)
+    let leaf_ = clamp(r * 0.6, 0.16, 0.26)
+    let count = (r * r * (0.6 + flat) * 16.0 / (leaf_ * leaf_)).to_u64()
+    let sun = k.hillside_local(v3(-0.4, 0.0, 0.9))
+    let eye = k.hillside_local(EYE)
+    for i in 0..count {
+        let o = k.dice.ball()
+        if o.dot(eye) > 0.5 { continue }
+        let out = v3(o.x, o.y / flat, o.z).norm()
+        let p = c.add(o.per(e).mul(k.dice.span(0.78, 1.12)))
+        let t = k.dice.ball()
+        let d = square(t, out).go(out, 0.5).add(v3(0.0, -0.3, 0.0)).norm()
+        let n = square(out.go(t, 0.3).add(v3(0.0, 0.25, 0.0)).norm(), d)
+        let low = 0.48 - 0.42 * o.y - 0.3 * o.dot(sun) + k.dice.sway(0.25)
+        if k.dice.roll() < leafy { k.use(CANOPY, if low < 0.25 { HILLSIDE_LEAF1 } else if low < 0.55 { HILLSIDE_LEAF2 } else { HILLSIDE_LEAF3 }) }
+        else { k.use(HILLSIDE_BLOOM, colors[umin((sat(low) * 5.0).to_u64(), 4)]) }
+        let s = leaf_ * k.dice.span(0.75, 1.3)
+        k.leaf(p.go(d, -s * 0.4), d, n, s, s * 0.8)
+    }
+}
+
+fn Kit.hillside_cascade(mut k: Kit, a: V3, b: V3, out: V3, long: f32, size: f32, leafy: f32) {
+    let len = b.sub(a).len()
+    let n = umax((len / (0.45 * size)).to_u64(), 2)
+    let seed = k.dice.seed()
+    for i in 0..n + 1 {
+        let u = f(i) / f(n)
+        let sw = sin(u * PI) * 0.7 + 0.3
+        let p = a.lerp(b, u)
+        let r = (0.28 + 0.2 * sw) * size * k.dice.span(0.8, 1.2)
+        k.hillside_bracts(p.go(out, 0.12).add(v3(0.0, 0.05 + k.dice.sway(0.1), 0.0)), r, 0.8, leafy)
+        let fall = long * sw * (0.55 + 0.6 * (noise2(u * 3.0, 1.0, seed) + 0.5))
+        let y: f32 = 0.3 * size
+        while y < fall {
+            let q = y / max(fall, 0.1)
+            let rr = r * (1.0 - 0.65 * q)
+            k.hillside_bracts(p.go(out, 0.2).add(v3(k.dice.sway(0.08), -y, k.dice.sway(0.08))), rr, 1.2, leafy)
+            y += rr * 1.3 + 0.05
+        }
+    }
+}
+
+fn Kit.hillside_climb(mut k: Kit, foot: V3, top: V3, size: f32, leafy: f32) {
+    k.use(BARK, 0)
+    let mid = foot.lerp(top, 0.5).add(v3(0.15, 0.0, 0.1))
+    k.bough([foot, mid, top], 0.07, 0.04, 6)
+    let n = umax((top.sub(foot).len() / 0.5).to_u64(), 2)
+    for i in 1..n + 1 {
+        let u = f(i) / f(n)
+        let p = if u < 0.5 { foot.lerp(mid, u * 2.0) } else { mid.lerp(top, u * 2.0 - 1.0) }
+        k.hillside_bracts(p.add(v3(k.dice.sway(0.15), 0.0, k.dice.sway(0.1))), (0.18 + 0.3 * u) * size, 1.0, leafy)
+    }
+}
+
+fn Kit.hillside_pot(mut k: Kit, p: V3, s: f32, flower: u32) {
+    k.use(HILLSIDE_PAINT, HILLSIDE_CLAY)
+    k.turned(p.x, p.y, p.z, [v2(0.15 * s, 0.0), v2(0.23 * s, 0.32 * s), v2(0.26 * s, 0.33 * s), v2(0.26 * s, 0.40 * s), v2(0.0, 0.38 * s)], 12)
+    let c = p.add(v3(0.0, 0.52 * s, 0.0))
+    k.clump(c, 0.27 * s, 0.8, 0.13, hillside_greens())
+    if flower > 0 { k.hillside_dots(c, 0.28 * s, 0.8, 8, 0.075 * s, flower) }
+}
+
+fn Kit.hillside_dots(mut k: Kit, c: V3, r: f32, flat: f32, n: u64, size: f32, color: u32) {
+    let eye = k.hillside_local(EYE)
+    k.use(if color >= HILLSIDE_LEAF1 { CANOPY } else { PETAL }, color)
+    for i in 0..n {
+        let o = k.dice.ball()
+        o = v3(o.x, abs(o.y) + 0.05, o.z).norm()
+        if o.dot(eye) > 0.2 { o = o.go(eye, -2.0 * o.dot(eye)).norm() }
+        k.ball(c.add(o.per(v3(r, r * flat, r)).mul(1.02)), v3(size, size * 0.85, size), 6)
+    }
+}
+
+fn Kit.hillside_flowerbox(mut k: Kit, x: f32, y: f32, w: f32, flower: u32) {
+    k.use(HILLSIDE_PAINT, HILLSIDE_CLAY)
+    k.box(x - w * 0.5, y - 0.24, 0.02, x + w * 0.5, y, 0.3)
+    let n = umax((w / 0.3).to_u64(), 2)
+    for i in 0..n {
+        let c = v3(x - w * 0.5 + (f(i) + 0.5) * w / f(n), y + 0.06, 0.18)
+        k.clump(c, 0.17, 0.8, 0.12, hillside_greens())
+        k.hillside_dots(c, 0.18, 0.8, 4, 0.07, flower)
+    }
+}
+
+fn Kit.hillside_agave(mut k: Kit, p: V3, s: f32) {
+    for i in 0..14 {
+        let o = heading(f(i) * 2.4)
+        let up = 0.35 + 1.3 * f(i) / 14.0
+        k.use(BIGLEAF, if i % 3 == 0 { HILLSIDE_AGAVE2 } else { HILLSIDE_AGAVE })
+        let d = o.add(v3(0.0, up, 0.0)).norm()
+        k.leaf(p, d, square(UPWARD.go(o, -0.5), d), s * (1.0 - 0.3 * f(i) / 14.0), s * 0.3)
+    }
+}
+
+fn Kit.hillside_palm(mut k: Kit, p: V3, h: f32, lean: V3) {
+    let top = p.add(lean).add(v3(0.0, h, 0.0))
+    let mid = p.add(lean.mul(0.25)).add(v3(0.0, h * 0.5, 0.0))
+    let line = curve([p.add(v3(0.0, -0.2, 0.0)), mid, top], 6)
+    k.use(BARK, 0)
+    k.tube(line, [mix(0.24, 0.15, f(i) / 12.0) for i in 0..13], 10)
+    let rt = k.hillside_local(RIGHT)
+    let tw = k.hillside_local(TOWARD)
+    for i in 1..12 { k.faint_mark([line[i].go(rt, -0.18), line[i].go(tw, 0.2).add(v3(0.0, -0.05, 0.0)), line[i].go(rt, 0.18)], 1.6, 7, 0.7) }
+    let len = h * 0.42
+    for i in 0..11 {
+        let o = heading(f(i) * 2.4)
+        let lift_ = if i < 4 { 0.9f32 } else if i < 8 { 0.55 } else { 0.3 }
+        let col = nth([HILLSIDE_LEAF1, HILLSIDE_LEAF2, HILLSIDE_LEAF2, HILLSIDE_LEAF3], i / 3)
+        let side = v3(-o.z, 0.0, o.x)
+        let segs: u64 = 11
+        for j in 0..segs {
+            let u = f(j) / f(segs)
+            let a = top.go(o, len * u).add(v3(0.0, len * (lift_ * u - 1.0 * u * u), 0.0))
+            let u2 = u + 1.0 / f(segs)
+            let b = top.go(o, len * u2).add(v3(0.0, len * (lift_ * u2 - 1.0 * u2 * u2), 0.0))
+            let w = len * 0.26 * sin(PI * (0.1 + 0.85 * u))
+            k.use(CANOPY, col)
+            for m in [-1.0f32, 1.0] {
+                let d = side.mul(m).go(o, 0.7).add(v3(0.0, -0.45, 0.0)).norm()
+                k.leaf(a, d, square(UPWARD, d), w + 0.15, 0.3)
+            }
+            k.use(CANOPY, HILLSIDE_LEAF3)
+            k.rod(a, b, 0.025, 4)
+        }
+    }
+    k.use(FRUIT, HILLSIDE_WOOD)
+    for i in 0..4 { k.orb(top.go(heading(f(i) * 1.6), 0.2).add(v3(0.0, -0.2, 0.0)), 0.13) }
+}
+
+fn Kit.hillside_tree(mut k: Kit, p: V3, tall: f32, wide: f32, seed: u32, fruit: u32) {
+    let fr: Vec<u32> = []
+    if fruit > 0 { fr.push(fruit) }
+    let w = k.at.point(p)
+    let b = k.at
+    k.at = Xf {}
+    let _ = k.broadleaf(w.x, w.y, w.z, Treeish { tall, wide, clear: tall * 0.4, thick: tall * 0.04, colors: hillside_greens(), fruit: fr, fruits: if fruit > 0 { 7u64 } else { 0 }, seed })
+    k.at = b
+}
+
+fn Kit.hillside_bloomtree(mut k: Kit, p: V3, tall: f32, wide: f32, seed: u32, colors: [u32]) {
+    let w = k.at.point(p)
+    let b = k.at
+    k.at = Xf {}
+    let _ = k.broadleaf(w.x, w.y, w.z, Treeish { tall, wide, clear: tall * 0.42, thick: tall * 0.04, colors: [c for c in colors], seed })
+    k.at = b
+}
+
+fn Kit.hillside_bush(mut k: Kit, p: V3, r: f32, flower: u32) {
+    let c = p.add(v3(0.0, r * 0.5, 0.0))
+    k.clump(c, r, 0.8, clamp(r * 0.35, 0.13, 0.22), hillside_greens())
+    k.clump(c.add(v3(r * 0.7, -r * 0.15, r * 0.2)), r * 0.65, 0.8, clamp(r * 0.3, 0.12, 0.2), hillside_greens())
+    if flower > 0 { k.hillside_dots(c, r * 1.02, 0.8, (r * 22.0).to_u64(), 0.09, flower) }
+}

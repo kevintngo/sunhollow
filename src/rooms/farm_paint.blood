@@ -1,0 +1,93 @@
+namespace city
+
+const FARM_RED: u32 = OWN_RED
+const FARM_BRICK: u32 = OWN_RED + 1
+const FARM_RUST: u32 = OWN_RED + 2
+const FARM_GOLD: u32 = OWN_WARM
+const FARM_AMBER: u32 = OWN_WARM + 1
+const FARM_STRAW: u32 = OWN_WARM + 2
+const FARM_CREAM: u32 = OWN_WARM + 3
+const FARM_PUMPKIN: u32 = OWN_WARM + 4
+const FARM_LINEN: u32 = OWN_WARM + 5
+const FARM_LEAF: u32 = OWN_GREEN
+const FARM_PINE: u32 = OWN_GREEN + 1
+const FARM_SAGE: u32 = OWN_GREEN + 2
+const FARM_SLATE: u32 = OWN_BLUE
+const FARM_POOL: u32 = OWN_TEAL
+
+fn farm_paints() -> Vec<V3> {
+    let p = sun_paints()
+    let red = v3(0.82, 0.18, 0.11)
+    let brick = v3(0.62, 0.17, 0.12)
+    let rust = v3(0.88, 0.40, 0.24)
+    mix_row(mut p, OWN_RED, [red, brick, rust])
+    let gold = v3(1.0, 0.72, 0.12)
+    let amber = v3(0.92, 0.60, 0.14)
+    let straw = v3(0.99, 0.88, 0.56)
+    let cream = v3(0.99, 0.95, 0.84)
+    let pumpkin = v3(0.92, 0.50, 0.16)
+    mix_row(mut p, OWN_WARM, [gold, amber, straw, cream, pumpkin, v3(1.0, 0.90, 0.70)])
+    let leaf = v3(0.30, 0.50, 0.24)
+    let pine = v3(0.18, 0.36, 0.24)
+    let sage = v3(0.60, 0.70, 0.44)
+    mix_row(mut p, OWN_GREEN, [leaf, pine, sage])
+    let slate = v3(0.24, 0.27, 0.31)
+    let slate2 = v3(0.38, 0.41, 0.45)
+    mix_row(mut p, OWN_BLUE, [slate, slate2])
+    mix_row(mut p, OWN_TEAL, [v3(0.62, 0.78, 0.68), v3(0.48, 0.68, 0.60), v3(0.36, 0.58, 0.52), v3(0.26, 0.48, 0.44)])
+
+    for c in [POPPY, SCARLET, RUBY, MAGENTA] { remix(mut p, c, red) }
+    for c in [CRIMSON, WINE, PLUM, AUBERGINE] { remix(mut p, c, brick) }
+    for c in [CORAL, ROSE, SALMON, TERRACOTTA] { remix(mut p, c, rust) }
+    for c in [YELLOW, SUNFLOWER, LEMON, TILE_GOLD, PERIWINKLE, LAVENDER] { remix(mut p, c, gold) }
+    for c in [MARIGOLD, AMBER, MUSTARD, WISTERIA, VIOLET] { remix(mut p, c, amber) }
+    for c in [ORANGE, TANGERINE] { remix(mut p, c, pumpkin) }
+    for c in [BUTTER, APRICOT, LILAC, SKYBLUE, AQUA] { remix(mut p, c, straw) }
+    for c in [BLOSSOM, BLUSH, PINK, PEACHY] { remix(mut p, c, cream) }
+    for c in [TEAL, JADE, TURQUOISE, TILE_TEAL, VERDIGRIS, GLOWTEAL, CERULEAN] { remix(mut p, c, leaf) }
+    for c in [COBALT, TILE_BLUE, ULTRAMARINE, LAPIS, INDIGO, NAVY] { remix(mut p, c, pine) }
+    remix(mut p, MINT, sage)
+    remix(mut p, DENIM, v3(0.36, 0.34, 0.30))
+    remix(mut p, DUSK, slate2)
+    remix(mut p, SLATEBLUE, slate2)
+    remix(mut p, EMERALD, leaf)
+    remix(mut p, PANEL, v3(0.30, 0.33, 0.37))
+    remix(mut p, MEADOW_C, v3(0.70, 0.74, 0.28))
+    p
+}
+
+fn farm_looks() -> Vec<Look> {
+    let l = sun_looks()
+    set_look(mut l, LITWINDOW, Look { wash: v3(0.46, 0.52, 0.56), ..look_of(l, ENAMEL) })
+    set_look(mut l, GLOW, look_of(l, ENAMEL))
+    set_look(mut l, FARM_SAIL, Look { pale: 1.8, thin: 0.9, most: 0.15, pitch: 10.0, cool: v3(0.06, 0.12, 0.22), ..look_of(l, CANVAS) })
+    set_look(mut l, SOLAR, Look { wash: v3(0.17, 0.20, 0.24), ink: 11, edge: 11, sunny: 0.6, ..look_of(l, SOLAR) })
+    repaint(mut l, WATER, v3(0.32, 0.60, 0.56))
+    l
+}
+
+fn Kit.farm_recolor(mut k: Kit, from: u64, swaps: [(u32, u32)]) {
+    for i in from..k.tris.len() {
+        let t = k.tris[i]
+        if t.dye == 0 { continue }
+        for s in swaps { if t.dye == s.0 { k.tris[i] = Tri { dye: s.1, ..t }; break } }
+    }
+}
+
+fn farm_anyone(n: u32) -> (Body, Wear) {
+    let (b, w) = anyone(n)
+    (b, Wear { main: farm_cloth(w.main), under: farm_cloth(w.under), legs: farm_cloth(w.legs), band: farm_cloth(w.band), shoes: farm_cloth(w.shoes), ..w })
+}
+
+fn farm_cloth(c: u32) -> u32 {
+    match c {
+        CORAL | POPPY | MAGENTA => FARM_RED
+        MARIGOLD | SUNFLOWER | TANGERINE => FARM_GOLD
+        CERULEAN | TURQUOISE => FARM_CREAM
+        JADE => FARM_PINE
+        SPRING | PERIWINKLE => FARM_SAGE
+        INDIGO => FARM_PINE
+        DENIM => WALNUT
+        _ => c
+    }
+}

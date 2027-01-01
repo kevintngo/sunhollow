@@ -1,0 +1,214 @@
+namespace city
+
+const GROVE_C_BUNCH: u32 = 0
+const GROVE_C_BUNCH2: u32 = 1
+const GROVE_C_ROLL: u32 = 2
+const GROVE_C_FLOAT: u32 = 5
+const GROVE_C_RIDE: u32 = 8
+const GROVE_C_TRUCK: u32 = 11
+const GROVE_C_TRAILER: u32 = 12
+const GROVE_C_MACAW: u32 = 13
+const GROVE_C_MACAW2: u32 = 14
+const GROVE_C_PORTER: u32 = 15
+const GROVE_C_PORTER2: u32 = 16
+const GROVE_C_LEAF: u32 = 18
+const GROVE_C_DROP: u32 = 20
+const GROVE_HANG: f32 = 2.0
+const GROVE_F_DRIVER: u64 = 0
+const GROVE_F_PORTER: u64 = 1
+
+fn Stage.grove_traffic(mut s: Stage) {
+    let cable = grove_cable()
+    let n: u64 = 9
+    for i in 0..n {
+        s.drift(if i % 3 == 2 { GROVE_C_BUNCH2 } else { GROVE_C_BUNCH }, 288, 8, 8, 0.785, true, 90.0, { u => cable.at(u).add(v3(0.0, -GROVE_HANG, 0.0)) })
+        s.late(i * 32)
+    }
+
+    let chute = grove_chute()
+    for i in 0..15 {
+        let off = (f(i % 3) - 1.0) * 0.18
+        s.drift(GROVE_C_ROLL + (i % 3).to_u32(), 90, 15, 6, 0.785, true, 110.0, { u =>
+            let w = 0.15 * u + 0.85 * (u * 0.6 + 0.4 * u * u)
+            chute.at(w).go(chute.side(w), off).add(v3(0.0, 0.08 + 0.05 * abs(sin(u * 60.0)), 0.0))
+        })
+        s.nearer(0.5)
+        s.late(i * 6 + (i % 2) * 2)
+    }
+    for i in 0..12 {
+        let z = (f(i % 4) - 1.5) * 0.42
+        let ph = f(i) * 1.7
+        s.drift(GROVE_C_FLOAT + (i % 3).to_u32(), 120, 8, 8, 0.785, true, 110.0, { u =>
+            grove_in_works(mix(GROVE_FLUME0 - 0.5, GROVE_FLUME1 + 0.5, u), GROVE_WATERY - 0.08 + 0.04 * sin(u * 30.0 + ph), z + 0.08 * sin(u * 9.0 + ph))
+        })
+        s.nearer(0.6)
+        s.late(i * 10)
+    }
+    for i in 0..12 {
+        let z = (f(i % 3) - 1.0) * 0.26
+        s.drift(GROVE_C_RIDE + (i % 3).to_u32(), 120, 1, 1, 0.785, true, 110.0, { u =>
+            let x = mix(GROVE_FLUME1 + 0.5, GROVE_BELT1 - 0.5, u)
+            let y = if x < GROVE_BELT1 { mix(GROVE_BELTY, 0.75, sat((GROVE_BELT1 - x) / 0.5)) } else { grove_belt_y(x) }
+            grove_in_works(x, y, z)
+        })
+        s.nearer(0.5)
+        s.late(i * 10 + (i % 3) * 2)
+    }
+
+    let lane = grove_lane()
+    s.shuttle(GROVE_C_TRUCK, [lane.at(mix(0.31, 0.92, f(i) / 20.0)) for i in 0..21], 96, 30, 7, 6, 32, false, 90.0)
+    s.shuttle(GROVE_C_TRAILER, [lane.at(mix(0.10, 0.71, f(i) / 20.0)) for i in 0..21], 96, 30, 1, 1, 32, false, 90.0)
+
+    let p0 = grove_porter_path(0)
+    s.carry_part(GROVE_C_PORTER, p0, 192, 16, 8, 12, false, 110.0)
+    s.follow_ground({ x, z => grove_floor(v3(x, 0.0, z)) })
+    let p1 = grove_porter_path(1)
+    s.carry_part(GROVE_C_PORTER2, p1, 192, 16, 8, 12, false, 110.0)
+    s.follow_ground({ x, z => grove_floor(v3(x, 0.0, z)) })
+
+    for i in 0..3 {
+        let top = grove_drop_at(i)
+        let g = grove_h(top.x, top.z)
+        s.drift(GROVE_C_DROP, 72, 1, 1, 0.0, true, 100.0, { u =>
+            let q = sat(u / 0.22)
+            let bounce = if u > 0.22 && u < 0.32 { 0.4 * sin((u - 0.22) / 0.1 * PI) } else { 0.0 }
+            v3(top.x, mix(top.y, g + 0.05, q * q) + bounce, top.z)
+        })
+        s.nearer(1.0)
+        s.late(i * 24)
+    }
+
+    let a = grove_air(-3.0, 15.5, 10.0, 2.4, 8.0, false)
+    s.carry_part(GROVE_C_MACAW, a, 192, 24, 8, 12, true, 90.0)
+    s.carry_part(GROVE_C_MACAW, [p.add(v3(0.0, -1.1, 0.0)) for p in a], 192, 24, 8, 12, true, 90.0)
+    s.late(10)
+    let b = grove_air(4.0, 8.5, 8.0, 1.8, 12.0, true)
+    s.carry_part(GROVE_C_MACAW2, b, 168, 21, 8, 12, true, 90.0)
+    s.late(60)
+    s.carry_part(GROVE_C_MACAW2, [p.add(v3(0.0, 1.0, 0.0)) for p in b], 168, 21, 8, 12, true, 90.0)
+    s.late(70)
+
+    s.blown(GROVE_C_LEAF, 2, -9.0, 12.0, 4.0, 3.0, 9.0, 7.0, 10, 31)
+}
+
+fn grove_drop_at(i: u64) -> V3 {
+    let at: [(f32, f32); 3] = [(-11.0, -1.6), (-7.6, -1.4), (-12.6, -2.4)]
+    vat(at[i].0, 8.0, at[i].1)
+}
+
+fn grove_porter_path(i: u64) -> Vec<V3> {
+    if i == 0 {
+        return [grove_in_works(-5.6, 0.0, -1.9), grove_in_works(-2.5, 0.0, -2.3), grove_in_hall(0.9, 0.0, 6.4), grove_in_hall(0.6, 0.0, 4.6), grove_in_hall(-0.6, 0.0, 4.4), grove_in_hall(-0.8, 0.0, 6.2), grove_in_works(-3.0, 0.0, -3.0), grove_in_works(-5.8, 0.0, -2.7)]
+    }
+    [vat(-13.2, 0.0, 0.9), vat(-10.0, 0.0, 1.2), vat(-7.4, 0.0, 0.6), vat(-5.4, 0.0, -0.7), vat(-5.2, 0.0, 0.1), vat(-7.2, 0.0, 1.3), vat(-10.0, 0.0, 1.8), vat(-13.1, 0.0, 1.5)]
+}
+
+fn grove_air(x: f32, y: f32, rx: f32, ry: f32, near: f32, back_: bool) -> Vec<V3> {
+    let way: f32 = if back_ { -1.0 } else { 1.0 }
+    [aloft(x + cos(f(i) / 10.0 * TAU) * rx, y + way * sin(f(i) / 10.0 * TAU) * ry + 0.4 * sin(f(i) / 5.0 * TAU), near + 3.0 * sin(f(i) / 10.0 * TAU) * way) for i in 0..10]
+}
+
+fn grove_carried(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    let hue = nth([GROVE_MANGO, GROVE_GOLD, GROVE_TANGER], i)
+    if id == GROVE_C_BUNCH || id == GROVE_C_BUNCH2 {
+        let _ = k.put(shift(0.0, GROVE_HANG, 0.0))
+        k.use(GROVE_PAINT, GROVE_INK)
+        k.block(0.0, -0.08, 0.0, 0.22, 0.16, 0.1)
+        let _ = k.put(turn_z(0.06 * sin(t * TAU)))
+        k.wire([V3 {}, v3(0.0, -0.4, 0.0)], 2.2, 11, 1.0)
+        k.grove_bunch(v3(0.0, -0.35, 0.0), 1.45, if id == GROVE_C_BUNCH { GROVE_BANANA } else { GROVE_CHART }, false)
+    } else if id >= GROVE_C_ROLL && id < GROVE_C_FLOAT {
+        let _ = k.put(shift(0.0, 0.17, 0.0).then(turn_z(t * TAU)))
+        k.grove_ripe(V3 {}, 0.22, i * 2)
+    } else if id >= GROVE_C_FLOAT && id < GROVE_C_RIDE {
+        k.faint_mark([v3(cos(f(j) / 12.0 * TAU) * 0.3, 0.11, sin(f(j) / 12.0 * TAU) * 0.3) for j in 0..13], 2.4, 1, 0.9)
+        let _ = k.put(shift(0.0, 0.14, 0.0).then(turn_z(t * TAU)))
+        k.grove_ripe(V3 {}, 0.18, i)
+    } else if id >= GROVE_C_RIDE && id < GROVE_C_TRUCK {
+        k.grove_ripe(v3(0.0, 0.15, 0.0), 0.17, i)
+    } else if id == GROVE_C_TRUCK {
+        k.grove_truck(stage, t)
+    } else if id == GROVE_C_TRAILER {
+        k.grove_trailer()
+    } else if id == GROVE_C_MACAW || id == GROVE_C_MACAW2 {
+        k.grove_macaw(t, id == GROVE_C_MACAW2, 1.7)
+    } else if id == GROVE_C_PORTER {
+        k.grove_porter(stage.folk[GROVE_F_PORTER], t, 0)
+    } else if id == GROVE_C_PORTER2 {
+        k.grove_porter(stage.folk[GROVE_F_PORTER + 1], t, 1)
+    } else if id == GROVE_C_DROP {
+        k.grove_mango(v3(0.0, 0.15, 0.0), 0.17, hue)
+    } else {
+        k.blown_leaf(t, if id == GROVE_C_LEAF { GROVE_LIME } else { GROVE_GOLD }, 0.4)
+    }
+}
+
+fn Kit.grove_truck(mut k: Kit, stage: Stage, t: f32) {
+    for x in [-0.62f32, 0.62] {
+        k.grove_wheel(v3(x, 0.36, -0.6), 0.36, 0.24, GROVE_GOLD)
+        k.grove_wheel(v3(x, 0.28, 0.75), 0.28, 0.2, GROVE_GOLD)
+    }
+    k.use(GROVE_PAINT, GROVE_EMERALD2)
+    k.slab(rounded(-0.6, -1.0, 0.6, 1.1, 0.25), 0.35, 0.8)
+    k.slab(rounded(-0.45, 0.35, 0.45, 1.15, 0.2), 0.8, 1.25)
+    k.use(GROVE_PAINT, GROVE_CREAM)
+    k.slab(rounded(-0.62, -1.02, 0.62, 1.12, 0.26), 0.62, 0.72)
+    k.box(-0.3, 0.85, 1.14, 0.3, 1.15, 1.17)
+    k.use(GROVE_PAINT, GROVE_INK)
+    k.box(-0.3, 0.8, -0.75, 0.3, 0.95, -0.3)
+    k.box(-0.3, 0.95, -0.82, 0.3, 1.4, -0.72)
+    k.rod(v3(0.0, 1.1, 0.4), v3(0.0, 1.4, 0.1), 0.03, 5)
+    for x in [-0.55f32, 0.55] { for z in [-0.95f32, 0.5] { k.use(GROVE_PAINT, GROVE_CREAM); k.rod(v3(x, 0.8, z), v3(x, 2.45, z), 0.035, 5) } }
+    k.use(GROVE_PAINT, GROVE_GOLD)
+    k.box(-0.72, 2.45, -1.15, 0.72, 2.53, 0.75)
+    k.use(GROVE_SOLAR, 0)
+    k.panel(v3(-0.64, 2.55, 0.67), v3(0.64, 2.55, 0.67), v3(0.64, 2.55, -1.07), v3(-0.64, 2.55, -1.07))
+    k.somebody(stage, GROVE_F_DRIVER.to_u32(), Doing { act: .Ride, high: 0.5, far: 0.55, side: -1.0 }, t, shift(0.0, 0.48, -0.5))
+}
+
+fn Kit.grove_trailer(mut k: Kit) {
+    for x in [-0.7f32, 0.7] { k.grove_wheel(v3(x, 0.32, 0.0), 0.32, 0.2, GROVE_GOLD) }
+    k.use(GROVE_PAINT, GROVE_TEAK)
+    k.box(-0.62, 0.5, -1.1, 0.62, 0.62, 1.1)
+    k.use(GROVE_PAINT, GROVE_INK)
+    k.rod(v3(0.0, 0.55, 1.1), v3(0.0, 0.5, 1.9), 0.04, 5)
+    for i in 0..6 {
+        let p = v3((f(i % 2) - 0.5) * 0.6, 0.62, (f(i / 2) - 1.0) * 0.72)
+        let b = k.put(shift(p.x, p.y, p.z).then(scale(0.85, 1.0, 1.0)))
+        k.grove_crate(V3 {}, PI * 0.5, 0, 0)
+        k.grove_crate(v3(0.0, 0.35, 0.0), PI * 0.5, nth([1, 3, 4, 2, 1, 3], i).to_u64(), if i % 2 == 0 { GROVE_STRAW } else { 0 })
+        k.at = b
+    }
+    k.grove_crate(v3(0.0, 1.32, 0.0), 0.3, 1, GROVE_STRAW)
+}
+
+fn Kit.grove_macaw(mut k: Kit, t: f32, blue: bool, s: f32) {
+    let b = k.put(sized(s))
+    let flap = 0.15 + 0.75 * sin(t * TAU)
+    let one = if blue { GROVE_GOLD } else { GROVE_TANGER }
+    let two = if blue { GROVE_MANGO } else { GROVE_GOLD }
+    let three = GROVE_EMERALD2
+    let _ = k.put(shift(0.0, -0.04 * sin(t * TAU), 0.0))
+    k.use(GROVE_PLUME, one)
+    k.ball(V3 {}, v3(0.10, 0.10, 0.24), 12)
+    k.ball(v3(0.0, 0.04, 0.25), v3(0.085, 0.085, 0.09), 10)
+    if blue { k.use(GROVE_PLUME, GROVE_MANGO); k.ball(v3(0.0, -0.04, 0.02), v3(0.09, 0.08, 0.2), 10) }
+    k.use(GROVE_PLUME, GROVE_WHITE)
+    for m in [1.0f32, -1.0] { k.ball(v3(0.055 * m, 0.05, 0.29), v3(0.035, 0.04, 0.04), 8) }
+    k.use(GROVE_PLUME, if blue { GROVE_INK } else { GROVE_CREAM })
+    k.tube([v3(0.0, 0.05, 0.32), v3(0.0, 0.04, 0.39), v3(0.0, -0.02, 0.41)], [0.04, 0.03, 0.006], 6)
+    for i in 0..3 {
+        let x = (f(i) - 1.0) * 0.05
+        let len: f32 = if i == 1 { 0.62 } else { 0.48 }
+        k.cloth(1, 5, 1.0, 0, { _, v => (GROVE_PLUME, if v > 0.6 { three } else { one }) }, { u, v => v3(x * (0.5 + v * 1.5) + (u - 0.5) * 0.08 * (1.0 - 0.7 * v), 0.0, -0.18 - len * v) })
+    }
+    for m in [1.0f32, -1.0] {
+        k.cloth(8, 4, 1.0, 0, { u, v => (GROVE_PLUME, if u > 0.62 || v > 0.72 { three } else if v > 0.3 || u > 0.4 { two } else { one }) }, { u, v =>
+            let a = flap * (0.7 + 0.6 * u)
+            let c = 0.28 * (1.0 - 0.75 * u * u) * (0.8 + 0.3 * sin(u * PI))
+            v3(m * (0.05 + cos(a) * u * 0.62), 0.03 + sin(a) * u * 0.62, 0.14 - 0.155 * u * u - v * c)
+        })
+    }
+    k.at = b
+}

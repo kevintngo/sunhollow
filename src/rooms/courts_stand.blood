@@ -1,0 +1,140 @@
+namespace city
+
+fn Kit.courts_stand(mut k: Kit) {
+    let back = COURTS_HZ0
+    for r in 0..COURTS_ROWS {
+        let zf = COURTS_SZ - COURTS_ROW_D * f(r)
+        let y = COURTS_ROOF + COURTS_ROW_H * f(r + 1)
+        k.use(COURTS_CAST, COURTS_CONCRETE)
+        k.box(COURTS_SX0, COURTS_ROOF, back, COURTS_SX1, y, zf)
+        let n: u64 = 22
+        let w = (COURTS_SX1 - COURTS_SX0) / f(n)
+        for i in 0..n {
+            let x = COURTS_SX0 + w * (f(i) + 0.5)
+            if i % 8 == 3 {
+                k.use(COURTS_PAINT, COURTS_WHITE)
+                k.box(x - w * 0.5, y - COURTS_ROW_H, zf, x + w * 0.5, y - COURTS_ROW_H * 0.5, zf + 0.25)
+                continue
+            }
+            k.use(COURTS_TIMBER, COURTS_WOOD)
+            k.box(x - w * 0.40, y + 0.30, zf - 0.46, x + w * 0.40, y + 0.37, zf - 0.14)
+            k.box(x - 0.05, y, zf - 0.36, x + 0.05, y + 0.30, zf - 0.26)
+            k.box(x - w * 0.40, y + 0.37, zf - 0.52, x + w * 0.40, y + 0.74, zf - 0.46)
+        }
+    }
+    let top = COURTS_ROOF + COURTS_ROW_H * f(COURTS_ROWS)
+    let n: u64 = 12
+    let w = (COURTS_SX1 - COURTS_SX0) / f(n)
+    for i in 0..n {
+        k.use(COURTS_PAINT, if i % 4 == 1 { COURTS_TRACK } else { COURTS_PINE })
+        let x = COURTS_SX0 + w * f(i)
+        k.box(x + 0.03, COURTS_ROOF, COURTS_SZ + 0.26, x + w - 0.03, COURTS_ROOF + 0.55, COURTS_SZ + 0.32)
+    }
+    k.use(COURTS_SLATS, 0)
+    k.box(COURTS_SX0, top, back, COURTS_SX1, top + 1.1, back + 0.12)
+    k.use(COURTS_FIELD, COURTS_TURF3)
+    k.sheet(24, 1, { u, v => let p = courts_canopy_at(u, 0.05); v3(p.x, mix(top, p.y, v), back - 0.05) })
+    for i in 0..22 {
+        let u = (f(i) + 0.5) / 22.0
+        let p = courts_canopy_at(u, 0.05)
+        for j in 0..4 {
+            let y = mix(top + 1.4, p.y - 0.5, (f(j) + k.dice.roll() * 0.8) / 4.0)
+            k.puff(v3(p.x + k.dice.sway(0.2), y, back + 0.1), v3(0.5, 0.6, 0.2), 40, 0.26, [COURTS_LEAF1, COURTS_LEAF2, COURTS_LEAF3, COURTS_LEAF4])
+        }
+    }
+    for i in 0..7 {
+        let x = mix(COURTS_SX0 + 1.0, COURTS_SX1 - 1.0, f(i) / 6.0)
+        let c = if i % 2 == 0 { COURTS_CREAM } else { COURTS_TRACK }
+        k.moving(M_BANNER, shift(x, top + 3.3, back + 0.45), 1.1, 2.1, c, if i % 2 == 0 { COURTS_TRACK } else { COURTS_CREAM }, 12, 2, 80.0)
+        k.stands_on(COURTS_ROOF)
+    }
+    k.courts_scoreboard()
+}
+
+fn Kit.courts_scoreboard(mut k: Kit) {
+    let b = k.put(spot(COURTS_BOARD.x, COURTS_ROOF, COURTS_BOARD.y, 0.55))
+    k.use(COURTS_PAINT, COURTS_PINE)
+    for s in [-1.0f32, 1.0] { k.rod(v3(s * 0.9, 0.0, 0.0), v3(s * 0.9, 3.0, 0.0), 0.09, 8) }
+    k.box(-1.5, 2.6, -0.1, 1.5, 4.5, 0.2)
+    k.use(COURTS_TIMBER, COURTS_WOOD)
+    k.box(-1.6, 4.5, -0.15, 1.6, 4.72, 0.25)
+    k.box(-1.6, 2.45, -0.15, 1.6, 2.6, 0.25)
+    k.use(COURTS_MURAL, COURTS_TRACK)
+    k.courts_patch(-1.3, 4.0, -0.2, 4.3, 0.21)
+    k.use(COURTS_MURAL, COURTS_SAGE)
+    k.courts_patch(0.2, 4.0, 1.3, 4.3, 0.21)
+    k.use(COURTS_LINE, COURTS_WHITE)
+    k.courts_digit(4, -1.28, 2.9, 0.9, 0.22)
+    k.courts_digit(2, -0.68, 2.9, 0.9, 0.22)
+    k.use(COURTS_LINE, COURTS_WHITE)
+    k.courts_digit(3, 0.2, 2.9, 0.9, 0.22)
+    k.courts_digit(8, 0.8, 2.9, 0.9, 0.22)
+    k.sun_disc(v3(0.0, 5.2, 0.1), 0.6)
+    k.use(COURTS_PAINT, COURTS_PINE)
+    k.courts_disc(v3(0.0, 5.2, 0.05), 0.4, 0.08, 20)
+    k.at = b
+}
+
+const COURTS_AX0: f32 = -5.6
+const COURTS_AX1: f32 = 8.8
+
+fn courts_arch(u: f32) -> V3 {
+    let h = 4.0 * u * (1.0 - u)
+    let skew = 1.0 + 0.25 * (0.5 - u)
+    v3(mix(COURTS_AX0, COURTS_AX1, u), COURTS_ROOF + 12.0 * power(h, 0.75) * skew, COURTS_HZ0 + 0.3 + 2.2 * h)
+}
+
+fn courts_canopy_at(u: f32, v: f32) -> V3 {
+    let x = mix(COURTS_AX0 + 0.6, COURTS_AX1 - 0.6, u)
+    let bow = sin(u * PI)
+    let reach_ = 2.2 + 1.1 * bow
+    let bay = fract(u * 8.0)
+    let z = COURTS_HZ0 - 0.3 + reach_ * v - 0.35 * sin(bay * PI) * v * v
+    let y = COURTS_ROOF + 6.6 + 1.2 * bow + 0.6 * (1.0 - u) - 0.7 * v + 0.25 * sin(bay * PI) * sin(v * PI)
+    v3(x, y, z)
+}
+
+fn Kit.courts_canopy(mut k: Kit) {
+    let nu: u64 = 96
+    let nv: u64 = 10
+    k.skin(nu, nv, { u, v =>
+        let bay = fract(u * 8.0)
+        if v > 0.8 { (COURTS_CLOTH, COURTS_CREAM) }
+        else if bay < 0.09 || bay > 0.91 || v < 0.1 { (COURTS_CLOTH, COURTS_WHITE) }
+        else { (COURTS_CELLS, 0u32) }
+    }, { u, v => v2(u * 13.0, v * 4.0) }, { u, v => courts_canopy_at(u, v) })
+    k.use(COURTS_INSIDE, COURTS_WOOD)
+    k.sheet(nu, nv, { u, v => courts_canopy_at(u, v).add(v3(0.0, -0.12, 0.0)) })
+    k.cloth(nu, 1, 1.0, 0, { u, _ => (COURTS_PAINT, COURTS_CREAM) }, { u, v => courts_canopy_at(u, 1.0).add(v3(0.0, -0.4 * v, 0.01)) })
+    k.use(COURTS_PAINT, COURTS_PINE)
+    k.tube([courts_canopy_at(f(i) / 48.0, 0.0) for i in 0..49], [0.12], 6)
+    for u in [0.0f32, 1.0] { k.tube([courts_canopy_at(u, f(i) / 10.0) for i in 0..11], [0.1], 6) }
+
+    let n: u64 = 48
+    let up = [courts_arch(f(i) / f(n)) for i in 0..n + 1]
+    let lo = [courts_arch(f(i) / f(n)).add(v3(0.0, -0.7 * sin(f(i) / f(n) * PI), -0.3 * sin(f(i) / f(n) * PI))) for i in 0..n + 1]
+    k.use(COURTS_PAINT, COURTS_TRACK)
+    k.tube(up, [0.2], 10)
+    k.tube(lo, [0.14], 8)
+    k.use(COURTS_PAINT, COURTS_CLAY)
+    for i in 2..n - 2 { if i % 2 == 0 { k.rod(up[i], lo[i + 1], 0.05, 5); k.rod(lo[i + 1], up[i + 2], 0.05, 5) } }
+    for u in [0.0f32, 1.0] { let p = courts_arch(u); k.use(COURTS_CAST, COURTS_CONCRETE); k.drum(p.x, COURTS_ROOF, p.z, 0.45, 0.6) }
+
+    for i in 0..9 {
+        let u = f(i) / 8.0
+        let lip = courts_canopy_at(u, 0.95)
+        let a = courts_arch(clamp((lip.x - COURTS_AX0) / (COURTS_AX1 - COURTS_AX0), 0.0, 1.0))
+        if a.y > lip.y + 0.5 { k.wire([a.add(v3(0.0, -0.5, -0.2)), lip], 2.0, 11, 1.0) }
+        let bk = courts_canopy_at(u, 0.05)
+        k.use(COURTS_TIMBER, COURTS_WOOD)
+        if i % 2 == 0 { k.rod(v3(bk.x, COURTS_ROOF, COURTS_HZ0 + 0.05), bk, 0.13, 8) }
+        k.rod(bk.add(v3(0.0, -0.18, 0.0)), lip.add(v3(0.0, -0.18, 0.0)), 0.08, 6)
+    }
+    let c = courts_arch(0.45)
+    let b = k.put(spot(c.x, c.y + 0.2, c.z, 0.5))
+    k.use(COURTS_GILT, COURTS_TRACK)
+    k.prism(star_plan(V2 {}, 1.25, 0.75, 14), -0.06, 0.06)
+    k.use(COURTS_GILT, 0)
+    k.ball(v3(0.0, 0.0, 0.08), v3(0.62, 0.62, 0.18), 18)
+    k.at = b
+}

@@ -1,0 +1,147 @@
+namespace city
+
+fn Kit.grove_cane(mut k: Kit, a: V3, b: V3, r: f32) {
+    k.use(GROVE_POLE, 0)
+    k.rod(a, b, r, 7)
+    let n = (b.sub(a).len() / 0.8).to_u64()
+    let e = b.sub(a).norm()
+    k.use(GROVE_POLE, GROVE_OCHRE)
+    for i in 1..n + 1 {
+        let p = a.lerp(b, f(i) / f(n + 1))
+        k.tube([p.go(e, -0.03), p.go(e, 0.03)], [r * 1.22], 7)
+    }
+}
+
+fn Kit.grove_bent(mut k: Kit, p: [V3], r: f32, dye: u32) {
+    k.use(GROVE_POLE, dye)
+    k.tube(curve(p, 5), [r], 6)
+}
+
+@derive(Copy)
+struct GroveVault { cx: f32, half: f32, z0: f32, z1: f32, eave: f32, r0: f32, r1: f32, prow: f32 }
+
+fn GroveVault.ridge(g: GroveVault, v: f32) -> f32 { mix(g.r0, g.r1, v) - 0.06 * g.r1 * sin(v * PI) + g.prow * power(v, 3.0) }
+
+fn GroveVault.at(g: GroveVault, s: f32, v: f32) -> V3 {
+    let a = abs(s)
+    let r = g.ridge(v)
+    let e = g.eave + 0.5 * power(v, 3.0)
+    let q = 0.72 * (1.0 - power(a, 1.7)) + 0.28 * power(1.0 - a, 1.6)
+    let w = g.half * (0.82 + 0.18 * sin(min(v * 1.3, 1.0) * PI * 0.5))
+    let z = mix(g.z0, g.z1, v) + g.prow * 0.9 * power(v, 3.0) * sq(1.0 - a)
+    v3(g.cx + s * w, e + (r - e) * q + 0.25 * power(a, 6.0), z)
+}
+
+fn Kit.grove_vault(mut k: Kit, g: GroveVault, cells: bool) {
+    let len = g.z1 - g.z0
+    k.skin(32, 28, { u, v =>
+        let s = abs(u * 2.0 - 1.0)
+        let bay = fract(v * 5.0)
+        if cells && s > 0.3 && s < 0.78 && v > 0.2 && v < 0.8 && bay > 0.08 && bay < 0.92 { (GROVE_SOLAR, 0) }
+        else if s > 0.93 || v > 0.96 { (GROVE_PAINT, GROVE_GOLD) }
+        else if s < 0.07 { (GROVE_PAINT, GROVE_CREAM) }
+        else { (GROVE_ROOF, 0) }
+    }, { u, v => v2(v * len, abs(u * 2.0 - 1.0) * (g.half + 3.0)) }, { u, v => g.at(1.0 - u * 2.0, v) })
+    k.use(GROVE_INSIDE, GROVE_CANE)
+    k.sheet(20, 12, { u, v => g.at(u * 2.0 - 1.0, v).add(v3(0.0, -0.15, 0.0)) })
+    for i in 0..6 {
+        let v = f(i) / 5.0
+        let edge = i == 5 || i == 0
+        k.use(GROVE_POLE, if edge { GROVE_TEAK } else { 0 })
+        k.tube([g.at(f(j) / 12.0 - 1.0, v).add(v3(0.0, if edge { -0.06 } else { 0.04 }, 0.0)) for j in 0..25], [if edge { 0.15f32 } else { 0.07 }], 6)
+    }
+    k.use(GROVE_POLE, GROVE_TEAK)
+    for s in [-1.0f32, 1.0] { k.tube([g.at(s, f(j) / 16.0).add(v3(0.0, -0.07, 0.0)) for j in 0..17], [0.12], 6) }
+    let ridge = [g.at(0.0, f(j) / 16.0).add(v3(0.0, 0.1, 0.0)) for j in 0..17]
+    let tip = ridge[16]
+    ridge.push(tip.add(v3(0.0, 0.25, 0.45)))
+    ridge.push(tip.add(v3(0.0, 0.6, 0.8)))
+    k.tube(ridge, [if j > 16 { 0.17 - 0.06 * f(j - 16) } else { 0.17 } for j in 0..19], 8)
+    if cells {
+        for i in 1..4 { for m in [-1.0f32, 1.0] {
+            let v = f(i) / 5.0
+            k.faint_mark([g.at(m * 0.65, v + 0.05).add(v3(0.0, 0.1, 0.0)), g.at(m * 0.35, v + 0.14).add(v3(0.0, 0.1, 0.0))], 3.0, 1, 0.5)
+        } }
+    }
+}
+
+fn grove_nave() -> GroveVault { GroveVault { cx: 0.0, half: 3.8, z0: -4.4, z1: 3.2, eave: 6.4, r0: 11.6, r1: 12.6, prow: 1.8 } }
+fn grove_aisle(m: f32) -> GroveVault { GroveVault { cx: m * 4.2, half: 2.3, z0: -3.4, z1: 2.4, eave: 4.6, r0: 7.3, r1: 7.7, prow: 0.9 } }
+
+fn Kit.grove_column(mut k: Kit, p: V3, h: f32) {
+    k.use(GROVE_WALL, 0)
+    k.drum(p.x, p.y, p.z, 0.32, 0.35)
+    for i in 0..5 {
+        let o = heading(f(i) / 5.0 * TAU + 0.3)
+        k.grove_bent([p.go(o, 0.13), p.go(o, 0.12).add(v3(0.0, h * 0.6, 0.0)), p.go(o, 0.4).add(v3(0.0, h * 0.85, 0.0)), p.go(o, 0.9).add(v3(0.0, h + 0.6, 0.0))], 0.085, 0)
+    }
+    k.use(GROVE_PAINT, GROVE_BRICK)
+    for y in [1.2f32, h * 0.58] { k.drum(p.x, p.y + y, p.z, 0.24, 0.16) }
+}
+
+fn Kit.grove_gable_wall(mut k: Kit, g: GroveVault, v: f32, y0: f32, span: f32, look_: u32, dye: u32) {
+    let z = g.at(0.0, v).z
+    k.skin(24, 4, { _, _ => (look_, dye) }, { u, w => v2(u * g.half * 2.0, w * 6.0) }, { u, w =>
+        let p = g.at((u * 2.0 - 1.0) * span, v)
+        v3(p.x, mix(y0, max(p.y, y0), w), z)
+    })
+}
+
+const GROVE_LOFT: f32 = 4.2
+
+fn Kit.grove_build_hall(mut k: Kit) {
+    let back = k.put(grove_hall())
+    let y = GROVE_DECKY
+    k.use(GROVE_WALL, 0)
+    k.box(-5.8, -0.5, -3.3, 5.8, y - 0.08, 4.6)
+    k.use(GROVE_DECK, 0)
+    k.box(-5.9, y - 0.1, -3.4, 5.9, y, 4.7)
+    k.use(GROVE_WALL, 0)
+    k.stairs(-2.0, 2.0, y, 4.7, 0.35, 3)
+
+    let nave = grove_nave()
+    k.grove_gable_wall(nave, 0.14, y, 0.95, GROVE_WEAVE, 0)
+    for m in [-1.0f32, 1.0] { k.grove_gable_wall(grove_aisle(m), 0.1, y, 0.9, GROVE_WEAVE, 0) }
+    k.use(GROVE_WALL, 0)
+    k.box(-5.6, y, -3.0, 5.6, y + 1.0, -2.8)
+
+    let l = GROVE_LOFT
+    k.use(GROVE_DECK, 0)
+    k.box(-2.7, l - 0.18, -2.9, 2.7, l, -0.8)
+    k.use(GROVE_INSIDE, GROVE_TEAK)
+    k.box(-2.7, l - 0.32, -0.9, 2.7, l - 0.04, -0.74)
+    k.grove_cane(v3(-2.8, l + 0.95, -0.85), v3(2.8, l + 0.95, -0.85), 0.05)
+    k.grove_cane(v3(-2.8, l + 0.5, -0.85), v3(2.8, l + 0.5, -0.85), 0.03)
+    k.use(GROVE_POLE, 0)
+    for i in 0..15 { let x = -2.8 + 0.4 * f(i); k.rod(v3(x, l, -0.85), v3(x, l + 0.95, -0.85), 0.03, 5) }
+
+    for z in [-2.8f32, -0.2, 2.4] {
+        for m in [-1.0f32, 1.0] {
+            k.grove_column(v3(m * 2.8, y, z), 7.0)
+            k.grove_column(v3(m * 5.4, y, z * 0.8), 4.8)
+        }
+    }
+    for i in 0..4 {
+        let v = 0.2 + 0.25 * f(i)
+        k.use(GROVE_POLE, 0)
+        let pts: Vec<V3> = [v3(-2.8, 4.5, nave.at(0.0, v).z - 0.3)]
+        for j in 0..13 { let s = mix(-0.7, 0.7, f(j) / 12.0); pts.push(nave.at(s, v).add(v3(0.0, -0.9 + 0.5 * abs(s), 0.0))) }
+        pts.push(v3(2.8, 4.5, nave.at(0.0, v).z - 0.3))
+        k.tube(curve(pts, 3), [0.11], 6)
+    }
+    let gz: f32 = 2.9
+    let hub = v3(0.0, 10.2, gz)
+    for i in 0..11 {
+        let s = mix(-0.75, 0.75, f(i) / 10.0)
+        let e = nave.at(s, 0.95)
+        k.grove_cane(hub, v3(e.x, e.y - 0.25, gz), 0.045)
+    }
+    k.grove_cane(v3(-3.1, 8.0, gz), v3(3.1, 8.0, gz), 0.1)
+    k.use(GROVE_PAINT, GROVE_EMERALD2)
+    k.prism(ring2(hub.x, hub.y, 1.5, 32), gz + 0.05, gz + 0.13)
+    k.sun_disc(v3(hub.x, hub.y, gz + 0.15), 1.36)
+
+    k.grove_vault(nave, true)
+    for m in [-1.0f32, 1.0] { k.grove_vault(grove_aisle(m), true) }
+    k.at = back
+}

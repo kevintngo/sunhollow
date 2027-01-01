@@ -1,0 +1,182 @@
+namespace city
+
+const TULIP_POLE: f32 = 5.6
+const TULIP_RAIL_T0: f32 = -2.2
+const TULIP_RAIL_T1: f32 = 7.8
+
+fn tulip_table_frame() -> Xf { let p = tulip_bed_at(TULIP_LANE_BED, 4.6, 0.0); spot(p.x, 0.03, p.z, tulip_bed_turn(TULIP_LANE_BED, 4.6) - PI * 0.5) }
+fn tulip_cart_frame() -> Xf { spot(-9.6, 0.0, tulip_far_bank() - 1.55, 0.3) }
+fn tulip_stand_frame() -> Xf { spot(8.9, 0.02, TULIP_FRONT_Z + 0.25, 0.0) }
+fn tulip_seat_frame() -> Xf { spot(5.25, 0.02, TULIP_FRONT_Z + 0.5, 0.0) }
+fn tulip_round(a: f32, r: f32) -> V3 { seen_from(v3(TULIP_GREEN.x, 0.05, TULIP_GREEN.y), cos(a) * r, 0.0, sin(a) * r) }
+fn tulip_band_at(i: u64) -> V3 { tulip_round([-2.2f32, -1.65, -1.1][i], 2.75) }
+
+fn Kit.tulip_grounds(mut k: Kit) {
+    let far = tulip_far_bank()
+    let near = tulip_near_bank()
+    let flags: [u32; 2] = [TULIP_SCARLET, TULIP_CREAM]
+
+    for i in 0..8 {
+        let x = -10.5 + f(i) * 3.1
+        if abs(x - TULIP_BRIDGE_X) < 1.8 { continue }
+        k.tulip_bollard(v3(x, 0.08, far - 0.2))
+    }
+    k.tulip_banner_post(v3(0.9, 0.02, far - 0.6), TULIP_SCARLET, TULIP_CREAM, 1.0)
+    k.tulip_banner_post(v3(6.6, 0.02, far - 0.6), TULIP_SCARLET, TULIP_CREAM, 1.0)
+    k.tulip_banner_post(v3(11.5, 0.02, far - 0.6), TULIP_SCARLET, TULIP_CREAM, -1.0)
+    k.bunting(v3(6.6, 2.85, far - 0.6), v3(11.5, 2.85, far - 0.6), 0.4, flags, 3)
+    for i in 0..4 {
+        let q = tulip_house_of(i)
+        let m = q.frame()
+        let side: f32 = if q.gable == 1 { 1.0 } else { -1.0 }
+        if i != 2 {
+            k.tulip_bucket(m.point(v3(side * 1.15, 0.02, 0.45)), 1.0, q.flower, TULIP_DELFT)
+            k.tulip_bucket(m.point(v3(side * 0.65, 0.02, 0.5)), 0.85, nth([TULIP_GOLDEN, TULIP_SCARLET, TULIP_TANGERINE, TULIP_VERMILION], i), TULIP_WHITE)
+        }
+    }
+    let b = k.put(tulip_seat_frame())
+    k.seat(1.5, true, TULIP_MIDBLUE)
+    k.at = b
+    b = k.put(tulip_stand_frame())
+    k.tulip_stand()
+    k.at = b
+    k.use(TULIP_TRIM, HONEYWOOD)
+    k.box(10.3, 0.02, far - 1.5, 11.3, 0.3, far - 0.9)
+    k.tulip_cheese(v3(10.56, 0.3, far - 1.2), 3)
+    k.tulip_cheese(v3(11.05, 0.3, far - 1.2), 2)
+    let h1 = tulip_house_of(1)
+    k.moving(TULIP_M_HOIST, h1.frame().then(shift(0.0, h1.h + 1.85, 0.75)), 1.0, 4.2, TULIP_SCARLET, TULIP_VERMILION, 16, 4, 90.0)
+    let h0 = tulip_house_of(0)
+    let vane = h0.frame().point(v3(0.0, h0.h + h0.rise + 0.5, -0.12))
+    k.use(TULIP_GILT, 0)
+    k.post(vane.x, vane.y, vane.z, 0.03, 1.3)
+    k.moving(TULIP_M_VANE, shift(vane.x, vane.y + 1.2, vane.z), 1.0, 0.0, 0, 0, 12, 3, 100.0)
+
+    b = k.put(tulip_cart_frame())
+    k.tulip_flower_cart()
+    k.at = b
+    k.tulip_poplar(v3(-1.9, 0.0, -11.4), 8.0, 0.8, 3)
+    k.tulip_poplar(v3(-3.3, 0.0, -11.6), 6.5, 0.7, 5)
+    k.tulip_pollard(v3(-11.4, 0.0, -8.6), 0.9, 8)
+    k.tulip_turbine(spot(7.2, 12.2, -11.4, 0.6), 2.8)
+    let post = tulip_on(-8.2, -11.5)
+    k.use(TULIP_TRIM, TULIP_DELFT)
+    k.post(post.x, post.y - 0.2, post.z, 0.07, 4.4)
+
+    let mf = tulip_mill_frame()
+    for i in 0..30 {
+        let a = f(i) / 30.0 * TAU
+        let r = 3.95 + 0.15 * sin(f(i) * 3.0)
+        let p = tulip_on(TULIP_MILL.x + cos(a) * r, TULIP_MILL.y + sin(a) * r)
+        if p.z < TULIP_FIELD_Z + 0.1 || abs(p.x) > 11.7 { continue }
+        for j in 0..4 { k.tulip_stem(p.add(v3(k.dice.sway(0.22), -0.05, k.dice.sway(0.22))), k.dice.span(0.4, 0.6), 0.09, nth([TULIP_GOLDEN, TULIP_GOLDEN, TULIP_GOLD], i), V3 {}) }
+    }
+    k.tulip_crate(mf.point(v3(-1.3, 0.0, 2.75)), TULIP_MILL_TURN - 0.4, TULIP_SCARLET, HONEYWOOD)
+    k.tulip_pyramid(mf.point(v3(1.35, 0.0, 2.75)), 1.1)
+    k.pennant(mf.point(v3(0.0, 17.05, 0.0)), 2.4, 0.7, TULIP_SCARLET, TULIP_GOLD)
+    let m2 = tulip_mill2_frame().o
+    k.use(TULIP_TRIM, TULIP_DEEPBLUE)
+    k.post(m2.x, m2.y + 6.8, m2.z, 0.04, 1.2)
+    k.moving(TULIP_M_FLAG, shift(m2.x, m2.y + 8.0, m2.z), 1.4, 0.8, TULIP_SCARLET, TULIP_DELFT, 12, 2, 80.0)
+
+    let g = v3(TULIP_GREEN.x, 0.05, TULIP_GREEN.y)
+    k.cloth(12, 40, 1.0, 0, { u, v => (TULIP_TRIM, if fract(u * 2.0 + v * 8.0) < 0.5 { TULIP_SCARLET } else { TULIP_WHITE }) }, { u, v => g.add(v3(cos(u * TAU) * 0.11, v * TULIP_POLE, -sin(u * TAU) * 0.11)) })
+    k.use(TULIP_GREENBED, TULIP_LEAF2)
+    k.hoop_level(g.add(v3(0.0, TULIP_POLE - 0.5, 0.0)), 0.55, 0.12)
+    for i in 0..14 { let o = heading(f(i) / 14.0 * TAU); k.tulip_cup(g.add(v3(0.0, TULIP_POLE - 0.45, 0.0)).go(o, 0.6), o.add(UPWARD).norm(), 0.09, nth([TULIP_SCARLET, TULIP_GOLDEN], i), f(i)) }
+    k.tulip_bunch(g.add(v3(0.0, TULIP_POLE, 0.0)), 0.3, 0.3, 0.25, 0.09, [TULIP_SCARLET, TULIP_SCARLET, TULIP_VERMILION], 14)
+    k.use(TULIP_GILT, 0)
+    k.post(g.x, TULIP_POLE, g.z, 0.04, 1.0)
+    k.moving(TULIP_M_STREAMERS, shift(g.x, TULIP_POLE + 1.0, g.z), 2.4, 0.0, 0, 0, 12, 2, 80.0)
+    k.bunting(g.add(v3(0.0, TULIP_POLE - 0.6, 0.0)), v3(0.9, 2.85, far - 0.6), 0.4, flags, 20)
+    k.bunting(g.add(v3(0.0, TULIP_POLE - 0.6, 0.0)), post.add(v3(0.0, 4.1, 0.0)), 0.4, flags, 21)
+
+    k.tulip_rails()
+
+    b = k.put(tulip_table_frame())
+    k.tulip_bench_table()
+    k.at = b
+
+    for i in 0..5 {
+        let x = 5.8 + f(i) * 1.4
+        k.tulip_pinpost(v3(x, 0.0, TULIP_FIELD_Z - 0.1), 0.95 + 0.2 * f(i % 2), 0.34, i)
+    }
+    for i in 0..6 {
+        k.tulip_pinpost(tulip_bed_at(TULIP_RAIL_BED, -0.5 + f(i) * 1.8, -0.98), 1.5 + 0.25 * f(i % 2), 0.42, i + 3)
+    }
+    let nods: [(f32, f32); 6] = [(19.0, -0.6), (20.0, 1.3), (23.0, 7.0), (13.0, 2.6), (16.0, 7.2), (22.0, 13.6)]
+    for i in 0..6 {
+        let bed = nods[i].0.to_u64()
+        let p = tulip_bed_at(bed, nods[i].1, 0.0)
+        let c = tulip_bed_color(bed)
+        k.moving(TULIP_M_NOD, shift(p.x, 0.3, p.z), 0.75, 0.0, c, tulip_light(c), 12, 2, 90.0)
+    }
+
+    for i in 0..10 {
+        let x = k.dice.span(-11.7, -11.0)
+        let z = k.dice.span(far + 0.4, near - 0.4)
+        k.pad(x, -TULIP_DROP + 0.01, z, k.dice.span(0.2, 0.3), if i % 3 == 0 { TULIP_IVORY } else { 0 })
+    }
+    for i in 0..5 { k.reeds(-11.7 + 0.35 * f(i), -TULIP_DROP, near - 0.25, 0.3, 14, 1.2, if i % 2 == 0 { TULIP_GOLDEN } else { 0 }) }
+    k.ripples(0.0, -TULIP_DROP, TULIP_CANAL_Z, 11.5, 1.5, 70)
+
+    let gusts: [(f32, f32, f32); 4] = [(-12.0, 3.2, 4.0), (-3.0, 2.6, 8.0), (5.0, 3.0, 9.0), (1.0, 2.4, 12.0)]
+    for q in gusts {
+        let p = vat(q.0, q.1, q.2)
+        k.moving(TULIP_M_GUST, shift(p.x, p.y, p.z), 5.0, 0.0, 1, 0, 16, 2, 50.0)
+    }
+
+    for i in 0..1400 {
+        let x = k.dice.span(-11.9, 11.9)
+        let z = k.dice.span(-11.9, 11.9)
+        let p = tulip_on(x, z)
+        let dm = tulip_from_mill(x, z)
+        let open = (z < far - 0.5 && x < -2.8 && tulip_from_green(x, z) > TULIP_GREEN_R + 0.2 && v2(x - TULIP_MILL2.x, z - TULIP_MILL2.y).len() > 1.7) || (z > TULIP_FIELD_Z && dm < 4.0 && dm > 2.9)
+        if !open { continue }
+        if i % 3 == 0 { k.bloom(p.add(v3(0.0, 0.15, 0.0)), v3(0.3, 1.0, 0.3).norm(), 0.18, if i % 2 == 0 { WHITE } else { TULIP_GOLDEN }, MARIGOLD, 5) } else { k.tuft(p, 0.3) }
+    }
+    k.tulip_bulbs()
+}
+
+fn Kit.tulip_rails(mut k: Kit) {
+    let n: u64 = 40
+    for m in [-0.35f32, 0.35] {
+        k.use(METAL, 0)
+        k.tube([tulip_bed_at(TULIP_RAIL_BED, mix(TULIP_RAIL_T0 - 0.8, TULIP_RAIL_T1 + 0.7, f(i) / f(n)), m).add(v3(0.0, 0.12, 0.0)) for i in 0..n + 1], [0.035], 4)
+    }
+    k.use(TIMBER, CEDAR)
+    for i in 0..26 {
+        let t = mix(TULIP_RAIL_T0 - 0.8, TULIP_RAIL_T1 + 0.7, f(i) / 25.0)
+        k.beam(tulip_bed_at(TULIP_RAIL_BED, t, -0.55).add(v3(0.0, 0.06, 0.0)), tulip_bed_at(TULIP_RAIL_BED, t, 0.55).add(v3(0.0, 0.06, 0.0)), 0.16, 0.07)
+    }
+}
+
+fn Kit.tulip_bulbs(mut k: Kit) {
+    for q in 0..2 {
+        let b = k.put(near_side(q))
+        let n: u64 = 30
+        for i in 0..n {
+            let x = -11.5 + 23.0 * (f(i) + 0.5) / f(n) + k.dice.sway(0.15)
+            let w = near_side(q).point(v3(x, 0.0, -0.6))
+            if !tulip_grows(w) { continue }
+            let y = -0.42 - k.dice.span(0.0, 0.12)
+            k.use(TULIP_GREENBED, TULIP_LEAF1)
+            k.rod(v3(x, y, 0.1), v3(x + 0.03, 0.05, 0.1), 0.03, 4)
+            k.use(FRUIT, if i % 3 == 0 { TULIP_BULB2 } else { TULIP_BULB })
+            let c = k.put(shift(x, y - 0.16, 0.1).then(scale(1.0, 1.0, 0.5)))
+            k.lathe([v2(0.0, 0.0), v2(0.12, 0.03), v2(0.15, 0.12), v2(0.10, 0.22), v2(0.02, 0.32)], 14)
+            k.at = c
+            for j in 0..3 { k.faint_mark([v3(x, y - 0.15, 0.12), v3(x + (f(j) - 1.0) * 0.08, y - 0.3, 0.12), v3(x + (f(j) - 1.0) * 0.16, y - 0.45 - 0.1 * f(j % 2), 0.12)], 1.6, 1, 0.8) }
+        }
+        if q == 0 { k.tulip_drain(-3.0, 3.0) } else {
+            for i in 0..2 {
+                let x = if i == 0 { -tulip_near_bank() - 0.15 } else { -tulip_far_bank() + 0.15 }
+                k.use(TULIP_TRIM, WALNUT)
+                k.box(x - 0.1, -2.7, -0.2, x + 0.1, -1.2, 0.14)
+                k.use(TULIP_BRICKS, 0)
+                k.box(x - 0.22, -1.4, -0.1, x + 0.22, -0.04, 0.18)
+            }
+        }
+        k.at = b
+    }
+}

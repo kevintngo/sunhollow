@@ -1,0 +1,120 @@
+namespace city
+
+fn Kit.lido_grounds(mut k: Kit) {
+    let rim = lido_rim()
+    let apron = lido_apron()
+
+    let b = k.put(lido_guard())
+    k.lido_highchair()
+    k.at = b
+    b = k.put(lido_kiosk())
+    k.lido_kiosk_build()
+    k.at = b
+    b = k.put(lido_volley())
+    k.lido_net(1.5)
+    k.at = b
+    b = k.put(lido_shower_at())
+    k.lido_shower()
+    k.at = b
+    for i in 0..8 {
+        b = k.put(lido_lounger_at(i))
+        k.lido_lounger(LIDO_SEA, LIDO_WHITE)
+        k.at = b
+    }
+    b = k.put(lido_class())
+    k.use(LIDO_DECK, 0)
+    k.slab(rounded(-2.6, -1.6, 2.6, 1.5, 0.5), 0.0, 0.12)
+    for i in 0..4 {
+        let p = lido_mat(i)
+        k.use(LIDO_FLAT, LIDO_SEA)
+        k.floor(rounded(p.x - 0.45, p.z - 0.4, p.x + 0.45, p.z + 0.4, 0.1), 0.13)
+    }
+    k.use(LIDO_PAINT, LIDO_DEEP)
+    k.box(-0.6, 0.12, 0.75, 0.6, 0.4, 1.45)
+    k.at = b
+
+    b = k.put(spot(LIDO_X1 + 0.05, 0.0, 10.6, -PI * 0.5)); k.lido_ladder(); k.at = b
+    b = k.put(spot(6.3, 0.0, 11.3, 0.6)); k.lido_buoy(); k.at = b
+    b = k.put(spot(3.3, 0.0, -7.6, 0.1)); k.lido_rack(); k.at = b
+
+    let towels: [(f32, f32, f32); 4] = [(7.0, -5.2, 1.5), (10.4, -6.4, 0.3), (4.6, -3.4, 1.2), (10.9, -3.6, 0.2)]
+    for i in 0..4 {
+        b = k.put(spot(towels[i].0, 0.0, towels[i].1, towels[i].2))
+        k.lido_towel(0.9, 1.8, LIDO_CORAL, LIDO_WHITE)
+        k.at = b
+    }
+    k.lido_ball(v3(7.6, 0.3, 5.6), 0.3, 0.4)
+    k.lido_ring(v3(4.9, 0.18, -5.2), 0.4, 0.16, LIDO_CORAL, LIDO_WHITE)
+
+    k.use(LIDO_STEEL, LIDO_WHITE)
+    k.post(8.4, 0.0, -11.5, 0.05, 2.0)
+    k.post(11.4, 0.0, -11.5, 0.05, 2.0)
+    k.moving(LIDO_M_TOWELS, shift(8.4, 1.95, -11.5), 3.0, 0.0, LIDO_TURQ, LIDO_WHITE, 8, 3, 80.0)
+
+    let t = lido_tower().point(v3(2.32, 8.3, 1.0))
+    let hall = lido_on(LIDO_B0, LIDO_CR - 0.1, LIDO_CH2 + 0.2)
+    k.lido_string(t, hall, 0.8)
+    let glints: [(f32, f32, f32, f32); 5] = [(-3.5, 8.5, 2.6, 2.6), (2.0, 8.5, 2.6, 2.6), (-2.5, 1.2, 2.6, 2.6), (5.8, 0.6, 2.0, 2.0), (1.0, 3.6, 2.0, 1.2)]
+    for g in glints { k.moving(LIDO_M_SHIMMER, shift(g.0, LIDO_WET, g.1), g.2, g.3, 0, 0, 10, 3, 60.0) }
+
+    k.lido_garden(rim, apron)
+    k.lido_underworks()
+}
+
+fn lido_mat(i: u64) -> V3 { v3(-1.8 + f(i) * 1.2, 0.12, -0.6 + 0.5 * f(i % 2)) }
+
+fn Kit.lido_string(mut k: Kit, a: V3, b: V3, sag: f32) {
+    let d = b.sub(a)
+    let e = d.norm()
+    let s = e.cross(UPWARD).norm()
+    k.moving(LIDO_M_FLAGS, Xf { o: a, x: e, y: s.cross(e), z: s }, d.len(), sag, LIDO_RED, LIDO_WHITE, 8, 3, 60.0)
+}
+
+fn Kit.lido_garden(mut k: Kit, rim: [V2], apron: [V2]) {
+    let trees: [(f32, f32, f32, f32); 5] = [(-10.6, -6.2, 10.5, 2.7), (-10.4, -10.3, 9.5, 2.9), (-6.8, -10.8, 8.0, 2.4), (-3.0, -11.4, 7.0, 1.8), (3.0, -11.7, 7.0, 1.5)]
+    for i in 0..5 {
+        let q = trees[i]
+        let _ = k.broadleaf(q.0, 0.0, q.1, Treeish { tall: q.2, wide: q.3, clear: q.2 * 0.45, thick: 0.3, colors: if i % 2 == 0 { lido_deep_greens() } else { lido_greens() }, seed: 30 + i.to_u32() })
+    }
+    k.lido_planter(v3(-5.4, 0.0, -3.0), 0.6, LIDO_RED)
+    k.lido_planter(v3(11.0, 0.0, -2.6), 0.6, LIDO_CORAL)
+    k.lido_planter(v3(-9.2, 0.0, 5.5), 0.45, LIDO_CORAL)
+    let d = dice(77)
+    for i in 0..16 {
+        let u = f(i) / 15.0
+        k.shrub(11.5, 0.0, mix(-11.4, -4.4, u), d.span(0.45, 0.7), lido_greens(), lido_bloom(i), 8)
+    }
+    for i in 0..7 {
+        k.shrub(-11.5, 0.0, mix(-1.5, 4.5, f(i) / 6.0), d.span(0.4, 0.6), lido_greens(), lido_bloom(i), 7)
+    }
+    k.banana(v3(9.4, 0.0, -9.0), 2.6, 8)
+    k.tufts(-12.0, -12.0, 12.0, 12.0, 0.0, 3.0, 0.22, { x, z => !inside(apron, x, z) && !inside(rim, x, z) })
+}
+
+fn Kit.lido_underworks(mut k: Kit) {
+    let b = k.put(near_side(1))
+    k.use(LIDO_WALL, LIDO_CONCRETE)
+    k.prism(rounded(-3.2, -3.3, 1.6, -1.1, 0.5), 0.0, 0.14)
+    k.use(LIDO_BELOW, LIDO_UNDER)
+    k.decal(rounded(-2.95, -3.05, 1.35, -1.75, 0.3), 0.16)
+    k.use(LIDO_BELOW, LIDO_TEAL)
+    k.decal(rounded(-2.95, -3.05, 1.35, -1.35, 0.3), 0.15)
+    k.wire([v3(-2.8 + f(i) * 0.4, -1.75 + 0.04 * sin(f(i) * 1.7), 0.18) for i in 0..11], 3.0, 1, 0.9)
+    k.use(LIDO_GLOSS, LIDO_TURQ)
+    k.tube([v3(1.5, -2.4, 0.2), v3(4.0, -2.4, 0.2), v3(4.6, -1.8, 0.2), v3(7.5, -1.8, 0.2), v3(7.9, -1.4, 0.2), v3(7.9, -0.3, 0.2)], [0.12], 10)
+    k.use(LIDO_GLOSS, LIDO_RED)
+    k.tube([v3(-3.1, -1.6, 0.2), v3(-6.5, -1.6, 0.2), v3(-7.0, -1.1, 0.2), v3(-7.0, -0.3, 0.2)], [0.1], 10)
+    k.use(LIDO_GLOSS, LIDO_WHITE)
+    for x in [2.6f32, 6.0] { let y: f32 = if x < 4.0 { -2.4 } else { -1.8 }; k.rod(v3(x, y, 0.2), v3(x + 0.15, y, 0.2), 0.17, 10) }
+    k.hoop_up(v3(-5.0, -1.6, 0.36), 0.2, 0.04)
+    let d = dice(12)
+    for i in 0..9 {
+        let x = -10.5 + f(i) * 2.6 + d.sway(0.6)
+        for j in 0..4 {
+            let c = k.put(shift(x + f(j) * 0.22, 0.02, 0.14))
+            k.trailer(d.span(0.5, 1.6), [LIDO_LEAF2, LIDO_LEAF3, LIDO_LEAF4], lido_bloom(i), 0.3)
+            k.at = c
+        }
+    }
+    k.at = b
+}

@@ -1,0 +1,352 @@
+namespace city
+
+const OASIS_SAND0: u32 = 160
+const OASIS_SAND1: u32 = 161
+const OASIS_ADOBE: u32 = 163
+const OASIS_ADOBE2: u32 = 164
+const OASIS_CAMEL: u32 = 165
+const OASIS_CAMEL2: u32 = 166
+const OASIS_GOLD: u32 = 167
+const OASIS_BED0: u32 = 168
+const OASIS_BED1: u32 = 169
+const OASIS_BED2: u32 = 170
+const OASIS_BED3: u32 = 171
+const OASIS_BED4: u32 = 172
+const OASIS_BED5: u32 = 173
+const OASIS_BRICK: u32 = 174
+const OASIS_CORAL: u32 = 175
+const OASIS_MIRROR: u32 = SURF
+const OASIS_SKYGLASS: u32 = FATHOM
+const OASIS_CLAY: u32 = SUBSOIL
+const OASIS_CRUST: u32 = LOAM
+const OASIS_RUST: u32 = SOIL_DARK
+const OASIS_UMBER: u32 = TOPSOIL
+const OASIS_CREAM: u32 = PATH
+const OASIS_JADE0: u32 = 192
+const OASIS_JADE1: u32 = 193
+const OASIS_JADE2: u32 = 194
+const OASIS_JADE3: u32 = 195
+const OASIS_AGAVE: u32 = 196
+const OASIS_AGAVE2: u32 = 197
+const OASIS_GLAZE: u32 = 198
+const OASIS_DEEPJADE: u32 = 199
+const OASIS_PALM0: u32 = 200
+const OASIS_PALM1: u32 = 201
+const OASIS_PALM2: u32 = 202
+const OASIS_PALM3: u32 = 203
+const OASIS_CACTUS: u32 = 204
+const OASIS_CACTUS2: u32 = 205
+const OASIS_DUNE: u32 = 140
+const OASIS_ROCK: u32 = 141
+const OASIS_MUD: u32 = 142
+const OASIS_CUT: u32 = 143
+const OASIS_SUNFIRE: u32 = 144
+const OASIS_GLASS: u32 = 145
+const OASIS_PAVE: u32 = 146
+const OASIS_SILK: u32 = 147
+const OASIS_CAPROCK: u32 = 148
+const OASIS_TILE: u32 = 149
+const OASIS_HOLLOW: u32 = 150
+const OASIS_FLESHY: u32 = 151
+const OASIS_TRAIL: u32 = 152
+const OASIS_LAWN: u32 = 153
+const OASIS_DOME: u32 = 154
+const OASIS_LEE: u32 = 155
+const OASIS_WEAVE: u32 = 156
+const OASIS_SEAM: u32 = 157
+const OASIS_SPLASH: u32 = 158
+const OASIS_TREAD: u32 = 159
+const OASIS_CLOTH: u32 = 160
+
+fn oasis_paints() -> Vec<V3> {
+    let p = sun_paints()
+    mix_row(mut p, OWN_WARM, [v3(0.95, 0.70, 0.42), v3(1.0, 0.87, 0.62), v3(0.98, 0.74, 0.58), v3(1.0, 0.91, 0.76), v3(1.0, 0.80, 0.62), v3(0.84, 0.58, 0.34), v3(0.62, 0.40, 0.24), v3(1.0, 0.66, 0.12)])
+    mix_row(mut p, OWN_RED, [v3(0.90, 0.42, 0.30), v3(0.98, 0.58, 0.36), v3(0.78, 0.32, 0.24), v3(1.0, 0.76, 0.56), v3(0.90, 0.48, 0.40), v3(0.64, 0.27, 0.22), v3(0.66, 0.21, 0.13), v3(0.98, 0.48, 0.30)])
+    mix_row(mut p, OWN_TEAL, [v3(0.54, 0.92, 0.85), v3(0.22, 0.80, 0.74), v3(0.08, 0.64, 0.62), v3(0.05, 0.44, 0.46), v3(0.40, 0.66, 0.56), v3(0.26, 0.52, 0.46), v3(0.06, 0.60, 0.63), v3(0.04, 0.33, 0.38)])
+    mix_row(mut p, OWN_GREEN, [v3(0.62, 0.74, 0.26), v3(0.42, 0.62, 0.24), v3(0.25, 0.50, 0.26), v3(0.14, 0.36, 0.26), v3(0.36, 0.60, 0.36), v3(0.25, 0.48, 0.32)])
+    remix(mut p, SEA, v3(0.26, 0.80, 0.74))
+    remix(mut p, MARL, v3(0.98, 0.80, 0.64))
+    remix(mut p, OASIS_CLAY, v3(0.88, 0.42, 0.24))
+    remix(mut p, OASIS_CRUST, v3(0.88, 0.56, 0.26))
+    remix(mut p, OASIS_RUST, v3(0.78, 0.32, 0.18))
+    remix(mut p, OASIS_UMBER, v3(0.40, 0.22, 0.17))
+    remix(mut p, OASIS_CREAM, v3(1.0, 0.93, 0.80))
+    remix(mut p, OASIS_MIRROR, v3(0.86, 0.96, 0.92))
+    remix(mut p, OASIS_SKYGLASS, v3(0.56, 0.82, 0.76))
+    for c in [CRIMSON, SCARLET, POPPY, RUBY, BARN, MAGENTA] { remix(mut p, c, v3(0.78, 0.32, 0.20)) }
+    remix(mut p, TERRACOTTA, v3(0.86, 0.42, 0.26))
+    remix(mut p, WINE, v3(0.52, 0.22, 0.16))
+    for c in [CORAL, PINK, ROSE, BLOSSOM, BLUSH] { remix(mut p, c, v3(1.0, 0.70, 0.54)) }
+    remix(mut p, ORANGE, v3(0.94, 0.52, 0.26))
+    for c in [SUNFLOWER, LEMON, MARIGOLD, MUSTARD] { remix(mut p, c, v3(0.96, 0.70, 0.36)) }
+    remix(mut p, YELLOW, v3(1.0, 0.90, 0.72))
+    for c in [COBALT, CERULEAN, TILE_BLUE, ULTRAMARINE, INDIGO, DENIM, VIOLET, PERIWINKLE] { remix(mut p, c, v3(0.05, 0.42, 0.45)) }
+    for c in [TURQUOISE, TILE_TEAL] { remix(mut p, c, v3(0.08, 0.62, 0.62)) }
+    remix(mut p, PANEL, v3(0.22, 0.35, 0.36))
+    remix(mut p, GREEN, v3(0.38, 0.60, 0.24))
+    remix(mut p, SAGE, v3(0.56, 0.70, 0.32))
+    remix(mut p, EMERALD, v3(0.20, 0.52, 0.34))
+    remix(mut p, DEEP_GREEN, v3(0.16, 0.40, 0.24))
+    p
+}
+
+fn oasis_looks(mut p: Vec<V3>) -> Vec<Look> {
+    let l = sun_looks()
+    drift_ground(mut l, mut p, OASIS_DUNE, OASIS_SAND0, v3(0.97, 0.62, 0.38), v3(0.99, 0.70, 0.46), v3(1.0, 0.78, 0.56), v3(0.98, 0.64, 0.46), v3(0.24, 0.40, 0.26))
+    set_look(mut l, OASIS_DUNE, Look { w: 7.0, dabbed: false, pencil: 0.35, ink: 7, edge: 7, most: 0.35, rough: 0.04, pale: 1.0, ..look_of(l, OASIS_DUNE) })
+    set_look(mut l, OASIS_LEE, Look { pale: 1.4, rough: 0.0, wash: v3(0.88, 0.52, 0.38), lined: false, ink: 10, edge: 7, line: 0.3, most: 0.0, pencil: 0.5, cool: v3(0.16, 0.24, 0.14), sunny: 0.0 })
+    set_look(mut l, OASIS_TREAD, Look { pale: 1.3, rough: 0.0, wash: v3(0.99, 0.82, 0.66), lined: false, ink: 7, edge: 7, line: 0.7, most: 0.2, pencil: 0.3, cool: v3(0.20, 0.26, 0.16) })
+    set_look(mut l, OASIS_CLOTH, Look { pale: 1.6, rough: 0.0, wash: v3(0.99, 0.95, 0.86), lined: false, ink: 9, edge: 9, line: 0.7, thin: 1.0, most: 0.1, pencil: 0.4, cool: v3(0.14, 0.12, 0.10) })
+    set_look(mut l, OASIS_SEAM, Look { pale: 1.0, rough: 0.12, wash: v3(0.94, 0.58, 0.44), pitch: 10.0, ink: 10, edge: 7, line: 0.7, most: 0.45, level: true, tinted: true, pencil: 0.9, cool: v3(0.22, 0.35, 0.22) })
+    set_look(mut l, OASIS_SPLASH, Look { pale: 1.6, rough: 0.0, wash: v3(0.70, 0.96, 0.92), lined: false, ink: 9, edge: 9, line: 0.5, most: 0.1, pencil: 0.0, sunny: 0.0 })
+    set_look(mut l, OASIS_WEAVE, Look { pale: 1.0, rough: 0.0, wash: v3(0.5, 0.3, 0.3), pitch: 7.0, line: 0.8, ink: 10, thin: 0.5, tinted: true, most: 0.5, pencil: 0.8 })
+    set_look(mut l, OASIS_ROCK, Look { pale: 0.95, rough: 0.25, pitch: 12.0, ink: 10, edge: 7, line: 0.85, most: 0.36, level: true, tinted: true, pencil: 1.0, cool: v3(0.24, 0.42, 0.29) })
+    set_look(mut l, OASIS_CAPROCK, Look { pale: 1.0, rough: 0.15, wash: v3(0.99, 0.64, 0.40), pitch: 11.0, ink: 7, edge: 7, line: 0.8, most: 0.5, pencil: 0.6, cool: v3(0.24, 0.36, 0.24) })
+    set_look(mut l, OASIS_MUD, Look { pale: 1.25, rough: 0.06, wash: v3(1.0, 0.93, 0.80), pitch: 13.0, ink: 7, edge: 7, line: 0.85, most: 0.32, pencil: 0.7, cool: v3(0.24, 0.30, 0.18) })
+    strata_look(mut l, mut p, OASIS_CUT, 180, v3(0.94, 0.58, 0.44), v3(0.82, 0.42, 0.38), v3(1.0, 0.78, 0.56), v3(0.70, 0.40, 0.34), 0.55)
+    set_look(mut l, OASIS_CUT, Look { ink: 10, cool: v3(0.22, 0.35, 0.22), most: 0.5, pale: 0.95, ..look_of(l, OASIS_CUT) })
+    set_look(mut l, OASIS_SUNFIRE, Look { pale: 1.0, rough: 0.0, glow: 2.0, wash: v3(1.0, 0.90, 0.52), edge: 3, line: 0.6 })
+    set_look(mut l, OASIS_GLASS, Look { pale: 1.6, rough: 0.0, wash: v3(0.74, 0.91, 0.86), lined: false, ink: 9, edge: 9, line: 0.6, most: 0.2, pencil: 0.2, sunny: 0.2, cool: v3(0.16, 0.08, 0.08) })
+    set_look(mut l, OASIS_PAVE, Look { w: 1.1, h: 0.8, wash: v3(1.0, 0.80, 0.60), motley: 0.5, most: 0.35, pale: 1.2, ink: 7, pencil: 0.4, ..look_of(l, PAVING) })
+    set_look(mut l, OASIS_SILK, Look { pale: 1.05, rough: 0.0, wash: v3(0.99, 0.95, 0.86), pitch: 8.0, line: 0.8, crease: 0.4, ink: 11, thin: 0.9, tinted: true, most: 0.45, pencil: 0.6 })
+    set_look(mut l, OASIS_TILE, Look { w: 0.42, h: 0.42, wash: v3(1.0, 0.95, 0.86), pair: OASIS_GLAZE, net: OASIS_JADE3, spot: OASIS_JADE1, ink: 9, pencil: 0.15, cool: v3(0.30, 0.24, 0.24), ..look_of(l, ZELLIGE) })
+    set_look(mut l, OASIS_HOLLOW, Look { pale: 0.5, rough: 0.0, wash: v3(0.40, 0.26, 0.22), ink: 10, edge: 10, line: 0.7, most: 0.5, pencil: 0.4 })
+    set_look(mut l, OASIS_FLESHY, Look { pale: 1.0, rough: 0.0, wash: v3(0.40, 0.60, 0.36), pitch: 8.0, ink: 9, edge: 9, line: 0.8, most: 0.45, tinted: true, pencil: 0.5, cool: v3(0.44, 0.30, 0.18) })
+    set_look(mut l, OASIS_TRAIL, Look { wash: v3(1.0, 0.84, 0.62), cool: v3(0.26, 0.36, 0.22), pencil: 0.25, ..look_of(l, DIRT) })
+    set_look(mut l, OASIS_LAWN, Look { wash: v3(0.56, 0.70, 0.30), pair: OASIS_PALM1, net: OASIS_PALM0, spot: WHEAT, ..look_of(l, MEADOW) })
+    set_look(mut l, OASIS_DOME, Look { lay: .Scale, w: 0.36, h: 0.32, bevel: 0.0, pale: 1.0, rough: 0.0, motley: 0.4, wash: v3(0.08, 0.62, 0.68), pitch: 9.0, ink: 9, edge: 9, line: 0.8, most: 0.45, pencil: 0.5 })
+    set_look(mut l, WATER, Look { wash: v3(0.06, 0.62, 0.63), ..look_of(l, WATER) })
+    set_look(mut l, ROCK, Look { wash: v3(0.92, 0.52, 0.38), motley: 0.5, most: 0.55, ink: 7, cool: v3(0.22, 0.38, 0.24), ..look_of(l, ROCK) })
+    set_look(mut l, STONE, Look { wash: v3(0.98, 0.82, 0.68), most: 0.55, ..look_of(l, STONE) })
+    set_look(mut l, FALL, Look { wash: v3(0.48, 0.90, 0.89), pale: 1.3, most: 0.25, pencil: 0.4, cool: v3(0.22, 0.08, 0.08), ..look_of(l, FALL) })
+    set_look(mut l, SHALLOWS, Look { wash: v3(0.16, 0.64, 0.62), cool: v3(0.16, 0.06, 0.08), ..look_of(l, SHALLOWS) })
+    set_look(mut l, INLAY, Look { cool: v3(0.30, 0.26, 0.24), ember: v3(0.16, 0.34, 0.28), ..look_of(l, INLAY) })
+    set_look(mut l, SOLAR, Look { wash: v3(0.16, 0.28, 0.29), ink: 9, edge: 9, ..look_of(l, SOLAR) })
+    set_look(mut l, SOLAR_LEAF, Look { wash: v3(0.18, 0.32, 0.33), ink: 9, edge: 9, ..look_of(l, SOLAR_LEAF) })
+    l
+}
+
+fn oasis_bed(i: u64) -> f32 {
+    let h = [0.0f32, 0.9, 1.5, 2.6, 3.0, 4.1, 4.7, 5.9, 6.3, 7.4, 8.2, 9.4, 9.9, 10.4, 10.8, 13.8, 14.2, 15.0, 16.5, 18.0]
+    h[umin(i, 19)]
+}
+
+fn oasis_bed_color(i: u64) -> u32 {
+    nth([OASIS_BED2, OASIS_BED0, OASIS_BED1, OASIS_BED3, OASIS_BED4, OASIS_BED5, OASIS_BED0, OASIS_BED3, OASIS_BED1, OASIS_BED4, OASIS_BED4, OASIS_BED3, OASIS_BED0, OASIS_BED4, OASIS_BED1, OASIS_BED3], i)
+}
+
+fn oasis_bed_jut(i: u64) -> f32 {
+    let c = oasis_bed_color(i)
+    if c == OASIS_BED3 { 0.22 } else if c == OASIS_BED5 || c == OASIS_BED2 { -0.14 } else { sway(hash(i.to_u32() * 7 + 3)) * 0.12 }
+}
+
+fn oasis_dip(x: f32, z: f32) -> f32 { 0.035 * x - 0.02 * z + 0.16 * noise2(x * 0.25, z * 0.25, 404) }
+
+@derive(Copy)
+struct OasisRock {
+    r: f32
+    t: f32
+    a: f32
+    b: f32
+    top: f32
+    foot: f32 = -0.2
+    turn: f32 = 0.0
+    taper: f32 = 0.12
+    flare: f32 = 0.8
+    rough: f32 = 1.0
+    boxy: f32 = 2.6
+    seed: u32 = 1
+}
+
+fn OasisRock.at(q: OasisRock, g: f32, y: f32, out: f32) -> V3 {
+    let c = cos(g)
+    let s = sin(g)
+    let e = 2.0 / q.boxy
+    let ex = (if c < 0.0 { -1.0f32 } else { 1.0 }) * power(abs(c), e)
+    let ey = (if s < 0.0 { -1.0f32 } else { 1.0 }) * power(abs(s), e)
+    let u = sat((y - q.foot) / (q.top - q.foot))
+    let big = 1.0 + q.rough * (0.13 * noise2(c * 1.3 + 3.0, s * 1.3, q.seed) + 0.05 * noise2(c * 3.5, s * 3.5 + y * 0.15, q.seed + 1))
+    let gully = max(noise2(c * 4.0 + 9.0, s * 4.0 + y * 0.08, q.seed + 2) - 0.15, 0.0) * 1.3 * q.rough
+    let k = big * (1.0 - q.taper * u)
+    let scree = q.flare * sq(1.0 - sat((y - q.foot) / 2.2))
+    let push = out + scree - gully * min(q.a, q.b) * 0.35
+    let lx = ex * (q.a * k + push)
+    let ly = ey * (q.b * k + push)
+    let ct = cos(q.turn)
+    let st = sin(q.turn)
+    let w = vat(q.r + lx * ct - ly * st, y, q.t + lx * st + ly * ct)
+    v3(max(min(w.x, 12.0), -12.6), y, max(min(w.z, 12.0), -12.6))
+}
+
+fn Kit.oasis_rock(mut k: Kit, q: OasisRock) {
+    let n = umax(((q.a + q.b) * 9.0).to_u64(), 24)
+    let i: u64 = 0
+    while oasis_bed(i + 1) <= q.foot + 0.05 { i += 1 }
+    let first = i
+    while oasis_bed(i) < q.top - 0.05 && i < 19 {
+        let y0 = max(oasis_bed(i), q.foot)
+        let y1 = min(oasis_bed(i + 1), q.top)
+        if q.top - y1 < 0.3 { y1 = q.top }
+        let last = y1 >= q.top - 0.01
+        let jut = oasis_bed_jut(i) * q.rough
+        let below = if i == first { jut } else { oasis_bed_jut(i - 1) * q.rough }
+        let c = OasisCourse { q, y0, y1, jut, below, last, first: i == first }
+        let dye = oasis_bed_color(i)
+        k.skin(n, 6, { _, _ => (OASIS_ROCK, dye) }, { u, v => v2(u * (q.a + q.b) * 3.0, mix(y0, y1, v)) }, { u, v => c.at(u * TAU, v) })
+        if last { break }
+        i += 1
+    }
+    let mid = vat(q.r, q.top, q.t)
+    let cap_ = OasisCourse { q, y0: q.top, y1: q.top, jut: 0.0, below: 0.0, last: true, first: false }
+    k.skin(n, 4, { _, _ => (OASIS_CAPROCK, 0) }, { u, v => let p = cap_.lid(u * TAU, v, mid); v2(p.x, p.z) }, { u, v => cap_.lid(u * TAU, v, mid) })
+    let d = dice(q.seed + 50)
+    for j in 0..((q.a + q.b) * 1.6).to_u64() {
+        let g = d.roll() * TAU
+        let p = q.at(g, q.top * 0.5, 0.0)
+        if p.sub(v3(mid.x, p.y, mid.z)).dot(TOWARD) < 0.0 { continue }
+        let y = d.span(q.foot + 1.0, q.top - 0.2)
+        let l = min(d.span(0.8, 2.4), y - q.foot - 0.3)
+        if l < 0.4 { continue }
+        k.faint_mark([q.at(g + 0.01 * sin(f(m) * 2.0), y - l * f(m) / 4.0, 0.26) for m in 0..5], d.span(1.6, 3.0), 10, 0.45)
+    }
+}
+
+@derive(Copy)
+struct OasisCourse { q: OasisRock, y0: f32, y1: f32, jut: f32, below: f32, last: bool, first: bool }
+
+fn OasisCourse.at(c: OasisCourse, g: f32, v: f32) -> V3 {
+    let h = c.y1 - c.y0
+    let lip = min(0.12 / max(h, 0.1), 0.3)
+    let y = mix(c.y0, c.y1, v)
+    let out = mix(c.below, c.jut, step(0.0, lip, v)) + 0.07 * sin(v * PI) * c.q.rough
+    if c.last { out = mix(out, -0.25, sq(step(1.0 - min(0.35 / max(h, 0.2), 0.6), 1.0, v))) }
+    let p = c.q.at(g, y, out)
+    let dip = oasis_dip(p.x, p.z) * (if c.last { 1.0 - v } else { 1.0 }) * (if c.first { v } else { 1.0 })
+    v3(p.x, y + dip, p.z)
+}
+
+fn OasisCourse.lid(c: OasisCourse, g: f32, v: f32, mid: V3) -> V3 {
+    let p = c.q.at(g, c.y1, -0.25)
+    let w = p.lerp(mid, v * 0.98)
+    v3(w.x, c.y1 + 0.10 * sin(min(v * 2.0, 1.0) * PI * 0.5) + 0.05 * noise2(w.x, w.z, 8), w.z)
+}
+
+fn oasis_bed_of(y: f32) -> u64 {
+    let i: u64 = 0
+    while i < 18 && oasis_bed(i + 1) <= y { i += 1 }
+    i
+}
+
+fn oasis_jut_at(y: f32) -> f32 {
+    let i = oasis_bed_of(y)
+    let y0 = oasis_bed(i)
+    let y1 = oasis_bed(i + 1)
+    let here = oasis_bed_jut(i) + 0.06 * sin(sat((y - y0) / (y1 - y0)) * PI)
+    if i == 0 { return here }
+    mix(oasis_bed_jut(i - 1), here, step(0.0, 0.16, y - y0))
+}
+
+fn Kit.oasis_band(mut k: Kit, src: [Tri]) {
+    let part = k.fresh()
+    for t0 in src {
+        let t = Tri { part, ..t0 }
+        let ha = t.a.y - oasis_dip(t.a.x, t.a.z)
+        let hb = t.b.y - oasis_dip(t.b.x, t.b.z)
+        let hc = t.c.y - oasis_dip(t.c.x, t.c.z)
+        let lo = oasis_bed_of(min(ha, min(hb, hc)))
+        let hi = oasis_bed_of(max(ha, max(hb, hc)))
+        if lo == hi { k.tris.push(Tri { look: OASIS_ROCK, dye: oasis_bed_color(lo), ..t }); continue }
+        let ps: [V3; 3] = [t.a, t.b, t.c]
+        let ns: [V3; 3] = [t.na, t.nb, t.nc]
+        let hs: [f32; 3] = [ha, hb, hc]
+        for b in lo..hi + 1 {
+            let y0 = if b == lo { -99.0 } else { oasis_bed(b) }
+            let y1 = if b == hi { 99.0 } else { oasis_bed(b + 1) }
+            let (p1, n1, h1) = oasis_clip([ps[0], ps[1], ps[2]], [ns[0], ns[1], ns[2]], [hs[0], hs[1], hs[2]], y0, 1.0)
+            let (p2, n2, _) = oasis_clip(p1, n1, h1, y1, -1.0)
+            if p2.len() < 3 { continue }
+            for j in 1..p2.len() - 1 {
+                k.tris.push(Tri { a: p2[0], b: p2[j], c: p2[j + 1], na: n2[0], nb: n2[j], nc: n2[j + 1], ua: v2(p2[0].x + p2[0].z, p2[0].y), ub: v2(p2[j].x + p2[j].z, p2[j].y), uc: v2(p2[j + 1].x + p2[j + 1].z, p2[j + 1].y), look: OASIS_ROCK, dye: oasis_bed_color(b), ..t })
+            }
+        }
+    }
+}
+
+fn oasis_clip(p: [V3], n: [V3], h: [f32], at: f32, side: f32) -> (Vec<V3>, Vec<V3>, Vec<f32>) {
+    let op: Vec<V3> = []
+    let on: Vec<V3> = []
+    let oh: Vec<f32> = []
+    let m = p.len()
+    for i in 0..m {
+        let j = (i + 1) % m
+        let a = (h[i] - at) * side
+        let b = (h[j] - at) * side
+        if a >= 0.0 { op.push(p[i]); on.push(n[i]); oh.push(h[i]) }
+        if (a >= 0.0) != (b >= 0.0) {
+            let u = a / (a - b)
+            op.push(p[i].lerp(p[j], u)); on.push(n[i].lerp(n[j], u).norm()); oh.push(at)
+        }
+    }
+    (op, on, oh)
+}
+
+fn Kit.oasis_arch(mut k: Kit, a: V3, b: V3, tall: f32, deep: f32, seed: u32) {
+    let span_ = b.sub(a)
+    let len = span_.len()
+    let e = span_.mul(1.0 / len)
+    let q = OasisArch { len, tall, deep, seed, o: a, e }
+    let raw = Kit.new(1)
+    raw.carve(v3(-3.2, -0.6, -deep * 1.3 - 2.0), v3(len + 3.4, tall + 1.6, deep * 1.3 + 2.0), 0.16, { p => q.depth(p) })
+    let m = Xf { o: a, x: e, y: UPWARD, z: e.cross(UPWARD) }
+    let moved = Kit.new(1)
+    moved.stamp(raw.tris, m)
+    let face = if m.z.dot(TOWARD) > 0.0 { m.z } else { m.z.mul(-1.0) }
+    let lit = [Tri { na: oasis_favor(t.na, face), nb: oasis_favor(t.nb, face), nc: oasis_favor(t.nc, face), ..t } for t in moved.tris]
+    k.oasis_band(lit)
+}
+
+fn oasis_favor(n: V3, face: V3) -> V3 { n.go(OASIS_SUN.norm(), 0.55 * sat(n.dot(face))).norm() }
+
+@derive(Copy)
+struct OasisArch { len: f32, tall: f32, deep: f32, seed: u32, o: V3, e: V3 }
+
+fn OasisArch.depth(q: OasisArch, p: V3) -> f32 {
+    let u = p.x / q.len
+    let low = 1.0 - sat(p.y / q.tall)
+    let back_ = q.tall + through([v2(-0.3, -2.4), v2(-0.05, -0.5), v2(0.10, 0.2), v2(0.22, 0.1), v2(0.32, -0.5), v2(0.55, -0.75), v2(0.74, -0.6), v2(0.84, -0.1), v2(0.96, 0.0), v2(1.2, -1.6)], u) + 0.14 * noise2(u * 9.0, 2.0, q.seed)
+    let bend_ = max(p.x - (q.len - 0.6), 0.0)
+    let top = back_ - 0.55 * bend_ * bend_
+    let flare = 1.2 * low * low * low
+    let half = q.deep * (0.78 + 0.25 * step(0.72, 1.0, u) + 0.35 * step(0.3, 0.0, u)) + flare * 0.8
+    let side = abs(p.z - 0.25 * sin(u * 3.0)) - half
+    let waist = 0.35 * sin(sat((p.y - 1.5) / 8.0) * PI)
+    let ends = max(p.x - (q.len + 1.25 - waist + flare * 0.8), -p.x - 2.6)
+    let outer = -blend(-max(p.y - top, ends), -side, 0.6)
+    let cx = q.len * 0.50
+    let rx = q.len * 0.5 - 1.45 - 0.7 * low * low
+    let ry = q.tall - 2.85 + 0.6 * (u - 0.5)
+    let dx = (p.x - cx) / rx
+    let dy = max(p.y - 1.5, 0.0) / (ry - 1.5)
+    let r = power(power(abs(dx), 2.4) + power(dy, 2.4), 1.0 / 2.4)
+    let hole = (r - 1.0) * min(rx, ry)
+    let d = scoop(outer, hole, 0.6)
+    if d > 0.8 || d < -0.8 { return d }
+    let w = q.o.go(q.e, p.x)
+    let h = p.y - oasis_dip(w.x, w.z)
+    let wear = 0.16 * noise3(p.mul(0.35), q.seed) + 0.05 * noise3(p.mul(1.7), q.seed + 1)
+    let joint = 0.18 * max(noise2(p.x * 0.9, p.z * 0.9 + p.y * 0.1, q.seed + 2) - 0.2, 0.0) * 2.0
+    d - wear + joint - oasis_jut_at(h) * 0.7
+}
+
+fn OasisRock.rim(q: OasisRock, way_r: f32, way_t: f32, y: f32, out: f32) -> V3 {
+    let mid = vat(q.r, y, q.t)
+    let w = ground_at(way_r, way_t).norm()
+    let best = -1.0e9f32
+    let at = mid
+    for i in 0..96 {
+        let p = q.at(f(i) / 96.0 * TAU, y, out)
+        let s = p.sub(mid).dot(w)
+        if s > best { best = s; at = p }
+    }
+    at
+}

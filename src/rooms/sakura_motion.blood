@@ -1,0 +1,331 @@
+namespace city
+
+const SAKURA_M_SPRAY: u32 = 600
+const SAKURA_M_WHEEL: u32 = 601
+const SAKURA_M_KNOCK: u32 = 602
+const SAKURA_M_CARP: u32 = 603
+const SAKURA_M_FUKI: u32 = 604
+const SAKURA_M_SPINNER: u32 = 605
+const SAKURA_M_SUN: u32 = 606
+const SAKURA_M_SWIRL: u32 = 607
+const SAKURA_M_BELL: u32 = 608
+const SAKURA_M_LEAP: u32 = 609
+const SAKURA_M_TRESS: u32 = 610
+const SAKURA_M_NOBORI: u32 = 611
+const SAKURA_M_EDDY: u32 = 613
+const SAKURA_M_VALANCE: u32 = 614
+const SAKURA_M_FLAGS: u32 = 616
+const SAKURA_M_PINWHEELS: u32 = 615
+
+fn sakura_carp_at(len: f32, u: f32, v: f32, t: f32) -> V3 {
+    let r = len * through([v2(0.0, 0.14), v2(0.18, 0.19), v2(0.55, 0.14), v2(0.85, 0.07), v2(1.0, 0.10)], v)
+    let a = u * TAU
+    let tail = if v > 0.82 { (v - 0.82) * 1.1 * abs(cos(a)) } else { 0.0 }
+    let flat = mix(1.0, 0.35, step(0.7, 1.0, v))
+    let sw = len * 0.13 * v * sin(v * 5.5 - t * TAU)
+    let bob = len * 0.05 * v * sin(v * 4.0 - t * TAU + 1.0)
+    v3(sw + sin(a) * r * flat, cos(a) * r - len * 0.10 * v * v + bob, (v + tail) * len)
+}
+
+fn Kit.sakura_carp(mut k: Kit, len: f32, t: f32, one: u32, two: u32) {
+    k.cloth(20, 24, 1.0, 0, { u, v =>
+        let row = (v * 12.0).to_u64()
+        let col = u * 10.0 + 0.5 * f(row % 2)
+        let fu = fract(col) - 0.5
+        let fv = fract(v * 12.0)
+        let scale_ = fv > 0.45 + fu * fu * 2.0
+        let c = if v < 0.06 { WHITE } else if v > 0.24 && v < 0.29 { SAKURA_GOLD } else if v > 0.86 { two } else if v > 0.29 && abs(cos(u * TAU) + 0.9) < 0.12 { WHITE } else if v > 0.29 && scale_ { two } else { one }
+        (SAKURA_SILK, c)
+    }, { u, v => sakura_carp_at(len, u, v, t) })
+    for s in [0.25f32, 0.75] {
+        let e = sakura_carp_at(len, s, 0.15, t)
+        let c = sakura_carp_at(len, s + 0.5, 0.15, t).lerp(e, 0.5)
+        let o = e.sub(c).norm()
+        k.use(ENAMEL, SAKURA_GOLD)
+        k.orb(e, len * 0.062)
+        k.use(ENAMEL, WHITE)
+        k.orb(e.go(o, len * 0.025), len * 0.048)
+        k.use(ENAMEL, SAKURA_INK)
+        k.orb(e.go(o, len * 0.055), len * 0.028)
+        let f0 = sakura_carp_at(len, s + (if s < 0.5 { 0.08 } else { -0.08 }), 0.32, t)
+        k.use(SAKURA_SILK, two)
+        k.flat([f0, f0.go(o, len * 0.12).add(v3(0.0, -len * 0.08, len * 0.16)), f0.add(v3(0.0, 0.0, len * 0.14))])
+    }
+    k.use(SAKURA_SILK, two)
+    k.sheet(6, 1, { u, v => sakura_carp_at(len, 0.0, 0.3 + 0.35 * u, t).add(v3(0.0, len * 0.07 * sin(u * PI) * v, 0.05 * len * v)) })
+}
+
+fn Kit.sakura_flying(mut k: Kit, p: V3, a: f32, s: f32, color: u32) {
+    let w = k.at.point(p)
+    let back = k.at
+    k.at = Xf {}
+    k.use(SAKURA_FLY, color)
+    let n = EYE.mul(-1.0).go(RIGHT, 0.8 * sin(a)).go(UP, 0.5 * cos(a * 1.3)).norm()
+    let e = square(RIGHT.mul(cos(a * 0.7)).go(UP, sin(a * 0.7)), n)
+    let _ = k.fresh()
+    let side = e.cross(n)
+    let o = v2(0.0, 0.0)
+    let c = w.go(e, s * 0.08)
+    let rim: [V2; 7] = [v2(-0.5, 0.0), v2(-0.15, 0.24), v2(0.2, 0.34), v2(0.48, 0.2), v2(0.36, 0.0), v2(0.48, -0.2), v2(0.2, -0.34)]
+    let pts = [w.go(e, q.x * s).go(side, q.y * s) for q in rim]
+    let last = w.go(e, -0.15 * s).go(side, -0.24 * s)
+    for i in 0..6 { k.tri(c, pts[i], pts[i + 1], n, n, n, o, o, o) }
+    k.tri(c, pts[6], last, n, n, n, o, o, o)
+    k.tri(c, last, pts[0], n, n, n, o, o, o)
+    k.at = back
+}
+
+fn Kit.sakura_spun(mut k: Kit, m: Mover, t: f32) {
+    let w = sin(t * TAU)
+    match m.what {
+        SAKURA_M_SPRAY => {
+            k.use(FOAM, 0)
+            let from = k.tris.len()
+            for i in 0..16 {
+                let h = hash(i.to_u32() + 7)
+                let u = fract(t + unit(h))
+                let p = v3(sway(hash(h)) * m.s * (1.0 + 0.15 * u), 0.1 + m.more * u * (0.3 + 0.7 * unit(hash(h + 1))), 0.5 * u * unit(hash(h + 2)))
+                let r = (0.09 + 0.1 * unit(hash(h + 3))) * sin(u * PI)
+                if r > 0.03 { k.ball(p, v3(r * 1.4, r, r), 8) }
+            }
+            k.sakura_merge(from)
+        }
+        SAKURA_M_WHEEL => {
+            let r = m.s
+            let h = m.more * 0.5
+            let b = k.put(turn_z(-t * TAU / 8.0))
+            for z in [-h, h] {
+                k.use(SAKURA_LACQUER, SAKURA_VERMILION)
+                k.prism_ring(r * 0.78, r * 0.90, z - 0.05, z + 0.05, 40)
+                k.use(SAKURA_GILT, 0)
+                k.prism_ring(r * 0.46, r * 0.52, z - 0.04, z + 0.04, 24)
+                k.use(TIMBER, SAKURA_HONEY)
+                for i in 0..8 { let a = f(i) / 8.0 * TAU; k.beam(v3(0.0, 0.0, z), v3(cos(a) * r * 0.85, sin(a) * r * 0.85, z), 0.08, 0.10) }
+            }
+            k.use(SAKURA_GILT, 0)
+            k.prism(ring2(0.0, 0.0, r * 0.16, 16), -h - 0.1, h + 0.1)
+            for i in 0..16 {
+                let p = k.put(turn_z(f(i) / 16.0 * TAU))
+                k.use(TIMBER, SAKURA_HONEY)
+                k.box(r * 0.76, -0.035, -h, r * 1.03, 0.035, h)
+                k.use(TIMBER, SAKURA_BAMBOO)
+                k.rod(v3(r * 0.98, 0.1, -h), v3(r * 0.98, 0.1, h), 0.07, 6)
+                k.at = p
+            }
+            k.at = b
+            for i in 0..22 {
+                let u = fract(t * 2.0 + f(i) * 0.37)
+                let a = 2.2 + 1.6 * unit(hash(i.to_u32()))
+                let p = v3(cos(a) * r * 1.02 - 0.3 * u, sin(a) * r - u * 0.9, sway(hash(i.to_u32() + 9)) * h)
+                if p.y < -SAKURA_WHEEL_Y - SAKURA_DROP { continue }
+                k.faint_mark([p, p.add(v3(-0.08, -0.28, 0.0))], 3.6, if i % 3 == 0 { hard(P_SKY) } else { 1 }, 0.95)
+            }
+            k.use(FOAM, 0)
+            let from = k.tris.len()
+            for i in 0..10 {
+                let u = fract(t + f(i) / 10.0)
+                let s = 0.16 * sin(u * PI)
+                if s < 0.03 { continue }
+                k.ball(v3(-0.6 - 1.4 * u, -SAKURA_WHEEL_Y - SAKURA_DROP + 0.05 + 0.3 * sin(u * PI) * unit(hash(i.to_u32())), sway(hash(i.to_u32() + 3)) * 0.5), v3(s * 1.4, s, s), 8)
+            }
+            k.sakura_merge(from)
+        }
+        SAKURA_M_KNOCK => {
+            let tip = step(0.55, 0.68, t) * step(0.86, 0.76, t)
+            let bounce = 0.06 * max(sin((t - 0.86) * 40.0), 0.0) * step(0.86, 0.88, t)
+            let a = mix(0.35, -0.55, tip) - bounce
+            let b = k.put(turn_z(a))
+            k.use(TIMBER, SAKURA_BAMBOO)
+            k.rod(v3(-0.55, 0.0, 0.0), v3(0.5, 0.0, 0.0), 0.075, 10)
+            k.use(TIMBER, SAKURA_G3)
+            for x in [-0.3f32, 0.1] { k.rod(v3(x, 0.0, 0.0), v3(x + 0.03, 0.0, 0.0), 0.085, 10) }
+            k.use(INLAY, SAKURA_INK)
+            k.flat([v3(0.505, cos(f(i) * 0.785) * 0.06, sin(f(i) * 0.785) * 0.06) for i in 0..8])
+            k.at = b
+            if tip > 0.6 {
+                let e = v3(cos(a) * 0.5, sin(a) * 0.5, 0.0)
+                for i in 0..5 { let z = (f(i) - 2.0) * 0.03; k.faint_mark([e.add(v3(0.0, 0.0, z)), e.add(v3(0.08, -0.12, z)), v3(e.x + 0.1, -0.28, z * 2.0)], 3.0, if i % 2 == 0 { 1 } else { hard(P_SKY) }, 0.95) }
+            }
+            if t > 0.86 {
+                for i in 0..3 { let g = 1.0 + f(i) * 0.6; let c = v3(-0.5, -0.35, 0.1); k.faint_mark([c.add(v3(cos(g) * 0.15, sin(g) * 0.15, 0.0)), c.add(v3(cos(g) * 0.3, sin(g) * 0.3, 0.0))], 2.5, 0, 0.8) }
+            }
+        }
+        SAKURA_M_CARP => k.sakura_carp(m.s, fract(t + m.more), m.one, m.two)
+        SAKURA_M_FUKI => {
+            k.use(SAKURA_GILT, 0)
+            k.tube([v3(cos(f(i) / 16.0 * TAU) * 0.4, sin(f(i) / 16.0 * TAU) * 0.4, 0.3) for i in 0..17], [0.04], 5)
+            for i in 0..5 {
+                let a = f(i) / 5.0 * TAU
+                let c = nth([SAKURA_INDIGO, SAKURA_VERMILION, SAKURA_GOLD, SAKURA_G2, SAKURA_TEAL], i)
+                k.use(SAKURA_SILK, c)
+                k.sheet(16, 1, { u, v =>
+                    let len = m.s
+                    let y = cos(a) * 0.4 * (1.0 - u * 0.5) + (v - 0.5) * 0.2 - len * 0.08 * u * u + 0.12 * u * sin(u * 7.0 - t * TAU + f(i))
+                    v3(sin(a) * 0.4 * (1.0 - 0.6 * u) + len * 0.1 * u * sin(u * 6.0 - t * TAU + f(i) * 0.7), y, 0.3 + u * len)
+                })
+            }
+        }
+        SAKURA_M_SPINNER => {
+            let _ = k.put(turn_z(t * TAU / 4.0))
+            k.use(SAKURA_GILT, 0)
+            k.orb(V3 {}, 0.08)
+            for i in 0..8 {
+                let b = k.put(turn_z(f(i) / 8.0 * TAU))
+                k.rod(V3 {}, v3(0.0, m.s, 0.0), 0.02, 4)
+                k.use(SAKURA_SILK, if i % 2 == 0 { SAKURA_VERMILION } else { SAKURA_GOLD })
+                k.flat([v3(0.0, m.s * 0.6, 0.0), v3(0.14, m.s * 0.75, 0.05), v3(0.14, m.s, 0.05), v3(0.0, m.s * 0.9, 0.0)])
+                k.use(SAKURA_GILT, 0)
+                k.at = b
+            }
+        }
+        SAKURA_M_SUN => {
+            let r = m.s
+            k.use(SAKURA_LACQUER, SAKURA_KOI)
+            k.ball(V3 {}, v3(r * 0.5, r * 0.5, r * 0.3), 16)
+            k.use(SAKURA_GILT, 0)
+            k.hoop_up(V3 {}, r * 0.62, 0.05)
+            let _ = k.put(turn_z(t * TAU / 6.0))
+            for i in 0..12 {
+                let b = k.put(turn_z(f(i) / 12.0 * TAU))
+                let l = if i % 2 == 0 { r * 1.25 } else { r * 0.98 }
+                k.use(if i % 2 == 0 { SAKURA_GILT } else { SAKURA_LACQUER }, if i % 2 == 0 { 0 } else { SAKURA_VERMILION })
+                k.prism([v2(-0.11 * r, 0.66 * r), v2(0.11 * r, 0.66 * r), v2(0.0, l)], -0.03, 0.03)
+                k.at = b
+            }
+        }
+        SAKURA_M_SWIRL => {
+            for i in 0..44 {
+                let h = hash2(m.seed, i.to_u32())
+                let u = fract(t + f(i) / 44.0)
+                let a = u * TAU * 1.5 + f(i % 3) * 2.09 + sway(h) * 0.5
+                let r = m.s * (0.5 + 0.6 * u) * (0.8 + 0.3 * unit(hash(h)))
+                let p = v3(cos(a) * r, m.more * u + sway(hash(h + 1)) * 0.3, sin(a) * r)
+                let g = min(min(u, 1.0 - u) * 6.0, 1.0)
+                if g < 0.15 { continue }
+                k.sakura_flying(p, a * 2.0 + f(i), 0.24 * g, nth([SAKURA_P3, SAKURA_P1, SAKURA_P4, SAKURA_P2, SAKURA_P0], i))
+            }
+        }
+        SAKURA_M_BELL => {
+            let _ = k.put(turn_y(0.785).then(turn_z(0.18 * w)))
+            k.wire([V3 {}, v3(0.0, -m.more, 0.0)], 1.4, 11, 1.0)
+            k.use(ENAMEL, m.one)
+            k.turned(0.0, -m.more - 0.2, 0.0, [v2(0.16, 0.0), v2(0.15, 0.1), v2(0.08, 0.19), v2(0.0, 0.21)], 12)
+            let _ = k.put(shift(0.0, -m.more - 0.15, 0.0).then(turn_z(0.3 * sin(t * TAU - 1.0))))
+            k.wire([V3 {}, v3(0.0, -0.25, 0.0)], 1.2, 11, 1.0)
+            k.use(SAKURA_SILK, m.two)
+            k.sheet(1, 4, { u, v => v3((u - 0.5) * 0.16, -0.25 - 0.5 * v, 0.06 * sin(v * 3.0 - t * TAU * 2.0) * v) })
+        }
+        SAKURA_M_LEAP => {
+            let u = t / 0.5
+            let s = m.s
+            if u < 1.0 {
+                let x = (u - 0.5) * 1.8 * s
+                let y = 1.1 * s * 4.0 * u * (1.0 - u) - 0.15
+                let a = std.f32.atan2(1.1 * s * 4.0 * (1.0 - 2.0 * u), 1.8 * s)
+                let b = k.put(shift(x, y, 0.0).then(turn_z(a)).then(sized(s)))
+                k.sakura_koi_body(m.one, sin(u * 9.0) * 0.5)
+                k.at = b
+            }
+            for q in 0..2 {
+                let v = (t - (if q == 0 { 0.02 } else { 0.46 })) / 0.4
+                if v < 0.0 || v > 1.0 { continue }
+                let x = (if q == 0 { -0.85 } else { 0.85 }) * s
+                for i in 0..10 {
+                    let g = f(i) * 2.4
+                    let r = (0.1 + 0.4 * v) * s
+                    let up = (0.5 + 0.1 * f(i % 3)) * 4.0 * v * (1.0 - v) * s
+                    let p = v3(x + cos(g) * r, up + 0.03, sin(g) * r)
+                    k.faint_mark([p, p.add(v3(0.0, 0.1, 0.0))], 3.2, 1, 1.0 - 0.5 * v)
+                }
+                for j in 0..2 { let r = (0.2 + 0.7 * v + 0.2 * f(j)) * s; k.faint_mark([v3(x + cos(f(e) / 14.0 * TAU) * r, 0.03, sin(f(e) / 14.0 * TAU) * r) for e in 0..15], 2.6, 1, 1.0 - 0.8 * v) }
+            }
+        }
+        SAKURA_M_TRESS => {
+            let d = dice(m.seed)
+            for i in 0..6 {
+                let o = v3(d.sway(m.s), d.sway(0.2), d.sway(m.s * 0.5))
+                let long = m.more * d.span(0.6, 1.1)
+                let ph = d.roll() * 2.0
+                let n = (long / 0.16).to_u64()
+                let line: Vec<V3> = []
+                for j in 0..n {
+                    let u = f(j) / f(n)
+                    let sw = 0.35 * u * u * sin(t * TAU + ph - u * 2.0)
+                    let p = o.add(v3(0.0, -long * u, 0.0)).go(RIGHT, sw).go(TOWARD, 0.3 * sqrt(min(u * 3.0, 1.0)))
+                    line.push(p)
+                    for s in 0..2 {
+                        let q = d.ball()
+                        k.use(SAKURA_BLOOM, nth([SAKURA_P1, SAKURA_P2, SAKURA_P3, SAKURA_P4], umin((u * 3.0).to_u64() + d.among(2), 3)))
+                        k.sakura_floret(p.go(q, 0.14), q.mul(0.6).go(EYE, -0.8).add(v3(0.0, 0.3, 0.0)).norm(), 0.17 * (1.0 - 0.4 * u), 0)
+                    }
+                }
+                k.faint_mark(line, 1.3, 10, 0.6)
+            }
+        }
+        SAKURA_M_NOBORI => {
+            k.cloth(4, 14, 1.0, 0, { u, v =>
+                let c = if v < 0.08 || v > 0.93 { m.two } else if abs(u - 0.5) < 0.3 && ((v > 0.2 && v < 0.36) || (v > 0.5 && v < 0.57) || (v > 0.64 && v < 0.71)) { m.two } else { m.one }
+                (SAKURA_SILK, c)
+            }, { u, v => v3(u * m.s, -v * m.more, 0.16 * u * sin(v * 7.0 - t * TAU + u * 2.0) + 0.05 * u) })
+        }
+        SAKURA_M_EDDY => {
+            for i in 0..30 {
+                let ring = f(i % 3)
+                let j = i / 3
+                let r = m.s * (0.4 + 0.3 * ring) + 0.08 * sin(f(j) * PI)
+                let a = f(j) / 10.0 * TAU + t * TAU / 5.0 + ring
+                k.use(SAKURA_FLY, nth([SAKURA_P2, SAKURA_P3], j))
+                let _ = k.fresh()
+                k.sakura_dab(v3(cos(a) * r, 0.03, sin(a) * r), heading(a + 1.2), UPWARD, 0.26, 0.18)
+            }
+        }
+        SAKURA_M_VALANCE => {
+            for i in 0..8 {
+                let x0 = mix(-m.s, m.s, f(i) / 8.0)
+                let x1 = mix(-m.s, m.s, f(i + 1) / 8.0)
+                k.use(SAKURA_SILK, if i % 2 == 0 { m.one } else { m.two })
+                k.sheet(4, 2, { u, v => v3(mix(x0, x1, u), -m.more * v * (0.6 + 0.4 * sin(u * PI)), 0.07 * v * sin(t * TAU + f(i) * 0.8)) })
+            }
+        }
+        SAKURA_M_FLAGS => {
+            let n = umax((m.s / 0.42).to_u64(), 3)
+            let a = V3 {}
+            let b = v3(m.s, 0.0, 0.0)
+            k.wire([slung(a, b, m.more, f(j) / 10.0) for j in 0..11], 1.8, 11, 1.0)
+            for i in 0..n {
+                let u = (f(i) + 0.5) / f(n)
+                let p = slung(a, b, m.more, u - 0.42 / f(n))
+                let q = slung(a, b, m.more, u + 0.42 / f(n))
+                let sw = sin(t * TAU - f(i) * 0.9)
+                k.use(SAKURA_SILK, nth([SAKURA_VERMILION, SAKURA_GOLD, SAKURA_INDIGO, SAKURA_P3, SAKURA_G2], i + m.one.to_u64()))
+                let _ = k.fresh()
+                k.flat([p, q, p.lerp(q, 0.5).add(v3(0.08 * sw, -0.42, 0.16 * sw))])
+            }
+        }
+        SAKURA_M_PINWHEELS => {
+            let n = m.more.to_u64()
+            for i in 0..n {
+                let h = hash2(m.seed, i.to_u32())
+                let p = sakura_pin_at(m.s, n, i)
+                let c = nth([SAKURA_VERMILION, SAKURA_GOLD, SAKURA_TEAL, SAKURA_INDIGO, SAKURA_P4, SAKURA_G1], i)
+                let r = 0.2 + 0.06 * unit(h)
+                let b = k.put(shift(p.x, p.y, p.z + 0.04).then(turn_z(-t * TAU * 0.5 + unit(h) * 3.0)))
+                for j in 0..4 {
+                    let a = f(j) * PI * 0.5
+                    let o = v3(cos(a), sin(a), 0.0)
+                    let e = v3(cos(a + 1.2), sin(a + 1.2), 0.0)
+                    k.use(SAKURA_SILK, if j % 2 == 0 { c } else { WHITE })
+                    let _ = k.fresh()
+                    k.flat([V3 {}, o.mul(r), e.mul(r * 0.65).add(v3(0.0, 0.0, r * 0.25))])
+                }
+                k.at = b
+            }
+        }
+        _ => {}
+    }
+}
+
+fn sakura_pin_at(wide: f32, n: u64, i: u64) -> V3 {
+    let u = (f(i) + 0.5) / f(n)
+    v3((u - 0.5) * wide, 0.75 + 0.45 * unit(hash(i.to_u32() * 7 + 1)) + 0.3 * f(i % 2), -0.5 * f(i % 2) + 0.2 * sway(hash(i.to_u32() + 40)))
+}

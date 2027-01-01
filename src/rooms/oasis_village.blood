@@ -1,0 +1,76 @@
+namespace city
+
+fn OasisRock.on(q: OasisRock, x: f32, y: f32) -> V3 {
+    let c = cos(q.turn)
+    let s = sin(q.turn)
+    vat(q.r + x * c - y * s, q.top + 0.08, q.t + x * s + y * c)
+}
+
+fn oasis_at(p: V3, turn: f32) -> Xf { spot(p.x, p.y, p.z, 0.785398 + turn) }
+
+const OASIS_FACE: f32 = -0.62
+
+fn oasis_heart() -> V3 { vat(OASIS_TOWER_R, OASIS_SUMMIT + OASIS_TOWER_H + OASIS_CROWN, OASIS_TOWER_T) }
+
+fn Kit.oasis_village(mut k: Kit) {
+    let rocks = oasis_rocks()
+    let up = rocks[1]
+    let low = rocks[2]
+    let face = OASIS_FACE
+
+    k.oasis_windcatcher(oasis_at(up.on(-0.6, -1.5), face), 1.7, 7.6, OASIS_GLAZE)
+    k.oasis_house(oasis_at(up.on(1.5, -0.3), face), 3.2, 2.8, 3.3, 1, OASIS_JADE3, 2)
+    k.oasis_house(oasis_at(up.on(-1.7, 0.2), face + 0.15), 2.6, 2.3, 2.9, 2, OASIS_JADE3, 4)
+    k.oasis_pot(up.on(0.0, 1.5), 0.8, OASIS_GLAZE, OASIS_CORAL)
+    k.oasis_pot(up.on(2.9, 1.0), 0.8, TERRACOTTA, OASIS_CREAM)
+
+    k.oasis_windcatcher(oasis_at(low.on(0.2, -2.0), face), 1.6, 6.4, OASIS_GLAZE)
+    k.oasis_house(oasis_at(low.on(-1.9, -0.5), face + 0.1), 3.2, 2.6, 3.0, 2, OASIS_GLAZE, 3)
+    k.oasis_house(oasis_at(low.on(2.1, -0.3), face - 0.05), 3.3, 2.7, 3.0, 0, OASIS_JADE3, 6)
+    k.oasis_jar(low.on(0.1, 1.0), 1.0, TERRACOTTA)
+    k.oasis_jar(low.on(0.55, 1.3), 0.75, OASIS_GLAZE)
+    k.oasis_jar(low.on(-0.2, 1.5), 0.6, OASIS_JADE3)
+    k.oasis_pot(low.on(3.5, 1.2), 0.9, OASIS_GLAZE, OASIS_CORAL)
+    k.oasis_pot(low.on(-3.3, 1.2), 0.9, TERRACOTTA, OASIS_CORAL)
+    k.oasis_pot(low.on(-0.8, 2.2), 0.7, OASIS_DEEPJADE, OASIS_CREAM)
+    k.oasis_pot(low.on(1.4, 2.2), 0.7, TERRACOTTA, OASIS_CORAL)
+
+    k.oasis_bougainvillea(up, 2.3, 1.8, 2.2)
+    k.oasis_bougainvillea(up, 1.25, 1.3, 1.6)
+    k.oasis_bougainvillea(low, 2.35, 1.8, 1.8)
+    k.oasis_bougainvillea(low, 0.45, 1.6, 1.6)
+
+    let (s0, s1) = oasis_stair()
+    k.oasis_steps(s0, s1, 1.2)
+
+    let towers: [(V3, f32); 2] = [(up.on(-0.6, -1.5), 7.6), (low.on(0.2, -2.0), 6.4)]
+    for i in 0..2 {
+        let (p, h) = towers[i]
+        k.use(METAL, CHARCOAL)
+        k.post(p.x, p.y + h - 0.3, p.z, 0.04, 0.9)
+        k.moving(M_HELIX, shift(p.x, p.y + h + 0.5, p.z), 0.5, 1.5, OASIS_GLAZE, OASIS_CREAM, 8, 1, 80.0)
+        k.stands_on(p.y)
+    }
+    let rim = up.at(1.0, up.top, 0.45)
+    let out = oasis_fwd(-0.2)
+    let hang_at = spot(rim.x, up.top + 0.1, rim.z, std.f32.atan2(out.x, out.z))
+    let hb = k.put(hang_at)
+    k.use(TIMBER, WALNUT)
+    k.rod(v3(-0.8, 0.0, 0.0), v3(0.8, 0.0, 0.0), 0.05, 6)
+    for x in [-0.7f32, 0.7] { k.rod(v3(x, 0.0, -0.9), v3(x, 0.0, 0.0), 0.04, 5) }
+    k.moving(OASIS_M_AIRING, Xf {}, 1.3, 1.6, 0, 0, 12, 2, 80.0)
+    k.stands_on(up.top - 1.6)
+    k.at = hb
+
+    let heart = oasis_heart()
+    for a in [-0.5f32, 0.05, 0.6, 1.15, 1.7] {
+        k.oasis_heliostat(vat(OASIS_TOWER_R + cos(a) * 3.0, OASIS_SUMMIT + 0.1, OASIS_TOWER_T + sin(a) * 2.35), heart, 0.7, 0.85)
+    }
+}
+
+fn oasis_stair() -> (V3, V3) {
+    let low = oasis_rocks()[2]
+    let head = low.on(0.2, low.b - 0.75)
+    let foot = low.on(3.6, low.b + 1.0)
+    (v3(foot.x, 0.0, foot.z), head)
+}

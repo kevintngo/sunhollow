@@ -1,0 +1,243 @@
+namespace city
+
+fn hillside_skin(n: u32) -> u32 { nth([BRONZE, HONEY, PEACH, BRONZE, EBONY, HONEY, BRONZE], (hash(n * 3 + 1) % 7).to_u64()) }
+
+fn hillside_base(n: u32, woman: bool) -> Wear {
+    let sk = hillside_skin(n)
+    Wear { skin: sk, hair: if hash(n) % 4 == 0 { CHESTNUT } else { RAVEN }, shoes: HILLSIDE_WOOD, ..base_wear(n, woman) }
+}
+
+fn hillside_man(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    (grown_body(n, false), Wear { under: top, main: top, legs, arms: if n % 2 == 0 { 1 } else { 4 }, beard: if n % 3 == 0 { .Lip } else { .No }, style: if n % 2 == 0 { .Short } else { .Curls }, ..hillside_base(n, false) })
+}
+
+fn hillside_woman(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    (grown_body(n, true), Wear { under: top, main: top, legs, arms: 4, ..hillside_base(n, true) })
+}
+
+fn hillside_dress(n: u32, c: u32, band: u32) -> (Body, Wear) {
+    let sk = hillside_skin(n)
+    (grown_body(n, true), Wear { garb: .Gown, main: c, under: c, band, long: 3.8, flare: 0.22, arms: if n % 2 == 0 { 3 } else { 4 }, hose: sk, shoes: band, ..hillside_base(n, true) })
+}
+
+fn hillside_dancer(n: u32, c: u32, band: u32) -> (Body, Wear) {
+    let (b, w) = hillside_dress(n, c, band)
+    (b, Wear { under: HILLSIDE_WHITE, vest: c, long: 3.6, flare: 0.15, arms: 3, style: if n % 2 == 0 { .Bun } else { .Long }, ..w })
+}
+
+fn hillside_kid(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let (b, w) = kid(n, top, legs)
+    (b, Wear { garb: .Shirt, skin: hillside_skin(n), hair: RAVEN, under: top, main: top, legs, arms: 4, shorts: true, bib: false, shoes: HILLSIDE_WHITE, ..w })
+}
+
+fn hillside_old(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let woman = n % 2 == 0
+    (Body { woman, tall: 1.64, girth: 1.15 }, Wear { under: top, main: top, legs, arms: 1, hair: SILVER, style: if woman { .Bun } else { .Short }, beard: if woman { .No } else { .Lip }, vest: if woman { 0 } else { HILLSIDE_WOOD }, collar: if woman { 2 } else { 0 }, band: HILLSIDE_SIENNA, ..hillside_base(n, woman) })
+}
+
+const HILLSIDE_P_RIDE: u32 = 0
+const HILLSIDE_P_CUMBIA: u32 = 6
+const HILLSIDE_P_BAND: u32 = 7
+const HILLSIDE_P_KIDS: u32 = 10
+const HILLSIDE_P_CART: u32 = 14
+const HILLSIDE_P_MURAL: u32 = 15
+const HILLSIDE_F_CUMBIA: u32 = 2
+const HILLSIDE_F_TRUMPET: u32 = 3
+const HILLSIDE_F_ACCORDION: u32 = 4
+const HILLSIDE_F_CONGAS: u32 = 5
+const HILLSIDE_F_BALL: u32 = 6
+const HILLSIDE_F_KEEPER: u32 = 7
+const HILLSIDE_F_MURAL: u32 = 8
+const HILLSIDE_C_CART: u32 = 2
+
+fn hillside_part_at(i: u32) -> Xf {
+    let d = hillside_dance().add(v3(0.0, 0.04, 0.0))
+    let kc = hillside_bandstand()
+    let ks = shift(kc.x, HILLSIDE_STAGE, kc.z)
+    match i {
+        0 => spot(d.x - 1.0, d.y, d.z - 0.9, 0.2)
+        1 => spot(d.x + 1.1, d.y, d.z - 0.1, -0.3)
+        HILLSIDE_F_CUMBIA => spot(d.x - 0.7, d.y, d.z + 1.2, 0.1)
+        HILLSIDE_F_TRUMPET => ks.then(spot(-1.05, 0.0, 0.5, -0.5))
+        HILLSIDE_F_ACCORDION => ks.then(spot(0.0, 0.0, 1.15, -0.1))
+        HILLSIDE_F_CONGAS => ks.then(spot(1.05, 0.0, 0.2, -0.3))
+        HILLSIDE_F_BALL => hillside_court()
+        HILLSIDE_F_KEEPER => hillside_court().then(spot(HILLSIDE_PITCH_X - 0.35, 0.03, 0.0, -PI * 0.5))
+        _ => hillside_ladder_at().then(spot(0.0, 0.95, 0.72, PI - 0.35))
+    }
+}
+
+fn hillside_move(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    let _ = k.put(hillside_frame().then(hillside_part_at(id)))
+    let folk = stage.folk
+    match id {
+        0 => k.hillside_salsa(folk[2], folk[3], t, HILLSIDE_DEEP, HILLSIDE_CREAM)
+        1 => k.hillside_salsa(folk[4], folk[5], fract(t + 0.4), HILLSIDE_MARIGOLD, HILLSIDE_SIENNA)
+        HILLSIDE_F_CUMBIA => k.hillside_cumbia(folk[HILLSIDE_P_CUMBIA.to_u64()], t, HILLSIDE_VERMILION, HILLSIDE_CREAM)
+        HILLSIDE_F_TRUMPET => k.hillside_trumpet(folk[HILLSIDE_P_BAND.to_u64()], t)
+        HILLSIDE_F_ACCORDION => k.hillside_accordion(folk[HILLSIDE_P_BAND.to_u64() + 1], t)
+        HILLSIDE_F_CONGAS => k.hillside_congas(folk[HILLSIDE_P_BAND.to_u64() + 2], t)
+        HILLSIDE_F_BALL => k.hillside_football(stage, HILLSIDE_P_KIDS, t)
+        HILLSIDE_F_KEEPER => k.hillside_keeper(folk[HILLSIDE_P_KIDS.to_u64() + 3], t)
+        _ => k.hillside_muralist(folk[HILLSIDE_P_MURAL.to_u64()], t)
+    }
+}
+
+fn Kit.hillside_muralist(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let a = t * TAU
+    let hand = v3(-0.15 + 0.25 * sin(a), 1.55 + 0.2 * sin(a * 2.0), 0.45)
+    let p = Pose { chest: v3(0.15 * sin(a), 0.0, 0.0), head: v3(0.0, -0.2, 0.0), foot_l: v3(0.12, 0.085, 0.0), foot_r: v3(-0.12, 0.3, 0.08), ..stand(t, 1.0).arms(arm_to(0.25, 1.1, 0.25, 1), arm_to(hand.x, hand.y, hand.z, 1)) }
+    let q = k.person(who, p, Xf {})
+    let b = k.put(sized(big))
+    let r = grip_at(q, 1)
+    let l = grip_at(q, 0)
+    k.use(TIMBER, HONEYWOOD)
+    k.rod(r, r.add(v3(0.0, 0.1, 0.25)), 0.02, 5)
+    k.use(HILLSIDE_PAINT, HILLSIDE_MARIGOLD)
+    k.ball(r.add(v3(0.0, 0.12, 0.3)), v3(0.07, 0.05, 0.07), 8)
+    k.use(HILLSIDE_PAINT, HILLSIDE_CREAM)
+    k.drum(l.x, l.y - 0.2, l.z + 0.05, 0.11, 0.2)
+    k.at = b
+}
+
+fn hillside_carried(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    if id < 2 {
+        k.hillside_car(if id == 0 { HILLSIDE_VERMILION } else { HILLSIDE_TEAL }, HILLSIDE_CREAM)
+        let c = hillside_seat(0)
+        k.somebody(stage, HILLSIDE_P_RIDE + id, sitting(.Cheer, 0.5), 0.25, spot(0.0, c.y + 0.1, c.z + 0.2, PI + 0.3))
+        let e = hillside_seat(1)
+        k.produce(0.0, e.y + 0.45, e.z, 0.2, [HILLSIDE_MARIGOLD, HILLSIDE_SUN])
+        k.hamper(0.1, e.y + 0.7, e.z - 0.2, 0.25, [HILLSIDE_LEAF1, HILLSIDE_GOLD])
+        return
+    }
+    k.hillside_cart(stage.folk[HILLSIDE_P_CART.to_u64()], t)
+}
+
+fn Stage.hillside_pace(mut s: Stage, i: u32, a: V3, b: V3, long: f32, beats: u64, wait: u64, loops: u64, cels: u64, ppm: f32) {
+    let shots: Vec<Shot> = []
+    let track: Vec<Beat> = []
+    let half = beats + wait
+    let d = b.sub(a).norm()
+    for n in 0..half * 2 {
+        let back_ = n >= half
+        let j = n % half
+        let u = min(f(j) / f(beats), 1.0)
+        let at = if back_ { b.lerp(a.go(d, long), u) } else { a.lerp(b.go(d, -long), u) }
+        let turn = if back_ { toward(b, a) } else { toward(a, b) }
+        let ph = if j < beats { std.f32.floor(fract(u * f(loops)) * f(cels) + 0.001) / f(cels) } else { 0.0 }
+        track.push(Beat { cel: plan(mut shots, Shot { who: i, part: 3, t: ph, turn }), at })
+    }
+    s.actors.push(Actor { shots, track, fixed: false, ppm })
+}
+
+fn Stage.hillside_here(mut s: Stage, p: (Body, Wear), at: V3, turn: f32, d: Doing) needs { std.tasks.Tasks } { s.here(p, hillside_w(at), turn + HILLSIDE_TURN, d) }
+
+fn Stage.hillside_in(mut s: Stage, p: (Body, Wear), m: Xf, x: f32, y: f32, z: f32, turn: f32, d: Doing) needs { std.tasks.Tasks } {
+    s.here(p, hillside_w(m.point(v3(x, y, z))), m.turn() + turn + HILLSIDE_TURN, d)
+}
+
+fn hillside_go(p: V3) -> Leg { let w = hillside_w(p); go_to(w.x, w.z) }
+fn hillside_stop(p: V3, turn: f32, d: Doing) -> Leg { let w = hillside_w(p); stop_for(w.x, w.z, turn + HILLSIDE_TURN, d, 12, 2, 1) }
+
+fn hillside_walk_y(x: f32, z: f32) -> f32 {
+    let l = hillside_l(v3(x, 0.0, z))
+    let q = hillside_find(l.x, l.z)
+    if q.x <= 0.0 { 0.0 } else if q.x >= 1.0 { hillside_level(3) } else { hillside_ramp(q.x) + 0.14 }
+}
+
+fn hillside_folk() -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(909)
+    let _ = s.dress(straw_hat(hillside_man(1, HILLSIDE_WHITE, HILLSIDE_COCOA), HILLSIDE_DEEP))
+    let _ = s.dress(hillside_dress(2, HILLSIDE_SUN, HILLSIDE_VERMILION))
+    let _ = s.dress(hillside_man(3, HILLSIDE_WHITE, HILLSIDE_COCOA))
+    let _ = s.dress(hillside_dancer(4, HILLSIDE_DEEP, HILLSIDE_CREAM))
+    let _ = s.dress(hatted(hillside_man(5, HILLSIDE_DEEP, HILLSIDE_CREAM), .Wide, HILLSIDE_CREAM, HILLSIDE_IRON))
+    let _ = s.dress(hillside_dancer(7, HILLSIDE_MARIGOLD, HILLSIDE_SIENNA))
+    let _ = s.dress(hillside_dancer(8, HILLSIDE_VERMILION, HILLSIDE_CREAM))
+    let _ = s.dress(straw_hat(hillside_man(9, HILLSIDE_WHITE, HILLSIDE_WHITE), HILLSIDE_VERMILION))
+    let _ = s.dress(hatted(hillside_man(10, HILLSIDE_DEEP, HILLSIDE_CREAM), .Wide, HILLSIDE_SAND, HILLSIDE_IRON))
+    let _ = s.dress(hillside_woman(11, HILLSIDE_MARIGOLD, HILLSIDE_COCOA))
+    let _ = s.dress(hillside_kid(12, HILLSIDE_SUN, HILLSIDE_DEEP))
+    let _ = s.dress(hillside_kid(13, HILLSIDE_VERMILION, HILLSIDE_WHITE))
+    let _ = s.dress(hillside_kid(14, HILLSIDE_SUN, HILLSIDE_DEEP))
+    let _ = s.dress(hillside_kid(15, HILLSIDE_WHITE, HILLSIDE_IRON))
+    let _ = s.dress(straw_hat(aproned(hillside_man(16, HILLSIDE_TEAL, HILLSIDE_WOOD), HILLSIDE_WHITE), HILLSIDE_VERMILION))
+    let (mb, mw) = hillside_woman(17, HILLSIDE_SUN, HILLSIDE_COCOA)
+    let _ = s.dress((mb, Wear { bib: true, hat: .Scarf, hat_dye: HILLSIDE_VERMILION, ..mw }))
+
+    let turn = hillside_rail_frame().turn() + HILLSIDE_TURN
+    s.drift(0, 200, 1, 1, turn, true, 90.0, { u => hillside_w(hillside_car_at(0, u)) })
+    s.nearer(1.3)
+    s.late(30)
+    s.drift(1, 200, 1, 1, turn, true, 90.0, { u => hillside_w(hillside_car_at(1, u)) })
+    s.nearer(1.3)
+    s.late(30)
+
+    let parts: [(u32, u64, u64, f32); 9] = [(0, 32, 2, 110.0), (1, 32, 2, 110.0), (2, 16, 2, 110.0), (3, 12, 2, 110.0), (4, 12, 2, 110.0), (5, 16, 1, 110.0), (6, 36, 2, 90.0), (7, 12, 2, 100.0), (8, 12, 2, 110.0)]
+    for p in parts {
+        let at = hillside_w(hillside_part_at(p.0).o)
+        s.part(p.0, if p.0 == HILLSIDE_F_MURAL { v3(at.x, 0.0, at.z) } else { at }, p.1, p.2, p.3)
+    }
+
+    s.hillside_pace(HILLSIDE_C_CART, hillside_w(v3(-12.0, 0.0, 3.2)), hillside_w(v3(-7.4, 0.0, 6.4)), 2.1, 60, 12, 5, 8, 100.0)
+
+    hillside_on_plaza(mut s)
+    hillside_uphill(mut s)
+    s
+}
+
+fn hillside_on_plaza(mut s: Stage) needs { std.tasks.Tasks } {
+    let d = hillside_dance()
+    let w1 = d.add(v3(-1.6, 0.0, -2.9))
+    s.hillside_here(hillside_old(21, HILLSIDE_OCHRE, HILLSIDE_COCOA), w1, toward(w1, d), doing(.Clap))
+    let w2 = d.add(v3(-2.9, 0.0, 0.6))
+    s.hillside_here(hillside_kid(22, HILLSIDE_TEAL, HILLSIDE_COCOA), w2, toward(w2, d) - 0.6, doing(.Leap))
+
+    s.hillside_in(aproned(hillside_woman(23, HILLSIDE_VERMILION, HILLSIDE_COCOA), HILLSIDE_WHITE), hillside_stall(0), 0.2, 0.0, -0.4, 0.0, holding(.Sell, .Fruit, HILLSIDE_MARIGOLD))
+    s.hillside_in(hillside_dress(25, HILLSIDE_DEEP, HILLSIDE_CREAM), hillside_stall(0), 0.7, 0.0, 1.75, PI - 0.9, holding(.Chat, .Basket, HILLSIDE_LEAF1))
+
+    s.hillside_in(hillside_old(26, HILLSIDE_TEAL, HILLSIDE_DEEP), hillside_bench(0), 0.0, 0.0, 0.05, 0.0, sitting(.Talk, 0.45))
+    s.hillside_in(straw_hat(hillside_old(27, HILLSIDE_WHITE, KHAKI), HILLSIDE_IRON), hillside_bench(1), 0.0, 0.0, 0.05, 0.0, Doing { act: .Lute, high: 0.45, far: 1.0 })
+
+    s.tour(s.dress(hillside_woman(28, HILLSIDE_VERMILION, HILLSIDE_DEEP)), 0.0, holding(.Stroll, .Flowers, HILLSIDE_GOLD),
+        [hillside_go(v3(0.6, 0.0, 8.4)), hillside_go(v3(1.6, 0.0, 6.4)), hillside_go(v3(2.4, 0.0, 4.4)), hillside_go(v3(1.8, 0.0, 4.2)), hillside_go(v3(1.0, 0.0, 6.2)), hillside_go(v3(0.1, 0.0, 8.0))])
+    s.beside(0, 0.6, Doing { act: .Dog, dye: HONEYWOOD }, Doing { act: .Dog, dye: HONEYWOOD, gait: 0.0 })
+}
+
+fn hillside_uphill(mut s: Stage) needs { std.tasks.Tasks } {
+    let walks: [(f32, f32, f32); 3] = [(0.02, 0.33, -0.45), (0.34, 0.68, 0.4), (0.69, 0.99, -0.3)]
+    for i in 0..3 {
+        let w = walks[i]
+        let who = match i {
+            0 => s.dress(hillside_dress(30, HILLSIDE_VERMILION, HILLSIDE_CREAM))
+            1 => s.dress(straw_hat(hillside_man(31, HILLSIDE_WHITE, HILLSIDE_COCOA), HILLSIDE_VERMILION))
+            _ => s.dress(with_pack(hillside_woman(32, HILLSIDE_MARIGOLD, HILLSIDE_COCOA), HILLSIDE_SIENNA))
+        }
+        let go = match i { 0 => holding(.Stroll, .Basket, HILLSIDE_MARIGOLD), 1 => holding(.Stroll, .Crate, HILLSIDE_VERMILION), _ => doing(.Stroll) }
+        let mid = (w.0 + w.1) * 0.5
+        let rest = Doing { act: if i == 1 { .Stand } else { .Wave }, ..go }
+        s.tour(who, 0.0, go, [hillside_go(hillside_stair_at(mid, w.2)), hillside_stop(hillside_stair_at(w.1, w.2), 0.2, rest), hillside_go(hillside_stair_at(mid, w.2 + 0.15)), hillside_stop(hillside_stair_at(w.0, w.2 + 0.15), 0.3, Doing { act: .Stand, ..go })])
+        s.follow_ground({ x, z => hillside_walk_y(x, z) })
+        s.nearer(0.4)
+        s.late(i * 70)
+    }
+    let h1 = hillside_house_no(1)
+    s.hillside_in(hillside_dress(33, HILLSIDE_WHITE, HILLSIDE_TEAL), h1.at(), 0.0, h1.storey() + 0.04, 0.3, 0.0, doing(.Wave))
+    s.hillside_in(hillside_dress(35, HILLSIDE_AQUA, HILLSIDE_CREAM), hillside_hall(), 0.5, 3.3, 0.8, 0.2, doing(.Wave))
+    let h13 = hillside_house_no(13)
+    s.hillside_in(straw_hat(hillside_woman(36, HILLSIDE_WHITE, HILLSIDE_DEEP), HILLSIDE_VERMILION), h13.at(), 0.0, h13.h, -1.35, 0.3, Doing { act: .Water, dye: HILLSIDE_TEAL })
+    s.hillside_here(hillside_kid(37, HILLSIDE_TEAL, HILLSIDE_CREAM), hillside_kiter(), 0.9, Doing { act: .Point })
+
+    let flocks: [(f32, f32, f32, u32); 3] = [(-9.0, 15.5, 3.2, HILLSIDE_GOLD), (10.5, 16.0, 3.0, HILLSIDE_TEAL), (-6.0, 19.0, 2.6, HILLSIDE_VERMILION)]
+    for i in 0..3 {
+        let q = flocks[i]
+        let o = EYE.mul(-12.0).go(RIGHT, q.0).go(UP, q.1)
+        let way: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
+        let path = [o.go(RIGHT, cos(way * f(j) * 1.2566) * q.2).go(UP, sin(f(j) * 1.2566) * q.2 * 0.35).go(EYE, sin(f(j) * 1.2566) * 1.5) for j in 0..5]
+        s.glide(Doing { act: .Flyer, dye: q.3, high: 2.2, far: 0.25, side: if i == 1 { -1.0 } else { 1.0 } }, path, 120, 12, 6)
+        s.finely(110.0)
+    }
+}

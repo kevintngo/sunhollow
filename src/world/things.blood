@@ -1,0 +1,168 @@
+namespace city
+
+pub fn Kit.long_table(mut k: Kit, long: f32, wide: f32, cloth_: u32) {
+    let look = k.look
+    let dye = k.dye
+    let a = long * 0.5
+    let b = wide * 0.5
+    k.use(DECK, 0)
+    k.box(-a, 0.70, -b, a, 0.76, b)
+    k.use(TIMBER, CEDAR)
+    for x in [-a + 0.35, a - 0.35] {
+        k.beam(v3(x, 0.0, -b + 0.1), v3(x, 0.70, -b * 0.4), 0.08, 0.08)
+        k.beam(v3(x, 0.0, b - 0.1), v3(x, 0.70, b * 0.4), 0.08, 0.08)
+        k.beam(v3(x, 0.25, -b * 0.75), v3(x, 0.25, b * 0.75), 0.06, 0.06)
+    }
+    k.beam(v3(-a + 0.35, 0.25, 0.0), v3(a - 0.35, 0.25, 0.0), 0.06, 0.08)
+    if cloth_ > 0 {
+        let n = umax((long * 5.0).to_u64(), 2)
+        k.cloth(n, 8, 1.0, 0, { u, v => (CANVAS, if ((u * f(n)).to_u64() + (v * 8.0).to_u64()) % 2 == 0 { cloth_ } else { LINEN }) }, { u, v =>
+            let s = (v - 0.5) * (wide + 0.5)
+            let over = max(abs(s) - b, 0.0)
+            v3(mix(-a * 0.8, a * 0.8, u), 0.775 - over, clamp(s, -b - 0.01, b + 0.01))
+        })
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.seat(mut k: Kit, long: f32, back_: bool, color: u32) {
+    let look = k.look
+    let dye = k.dye
+    let a = long * 0.5
+    k.use(TIMBER, color)
+    for i in 0..3 { let z = -0.2 + 0.14 * f(i); k.box(-a, 0.40, z, a, 0.45, z + 0.12) }
+    if back_ { for i in 0..2 { let y = 0.62 + 0.16 * f(i); k.box(-a, y, -0.27, a, y + 0.11, -0.23) } }
+    k.use(TIMBER, WALNUT)
+    for x in [-a + 0.15, a - 0.15] {
+        k.beam(v3(x, 0.0, 0.16), v3(x, 0.41, 0.14), 0.06, 0.06)
+        k.beam(v3(x, 0.0, -0.18), v3(x, if back_ { 0.92 } else { 0.41 }, if back_ { -0.28 } else { -0.16 }), 0.06, 0.06)
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.spread_food(mut k: Kit, long: f32, y: f32) {
+    let look = k.look
+    let dye = k.dye
+    let n = (long / 0.62).to_u64()
+    for i in 0..n {
+        let x = (f(i) - f(n - 1) * 0.5) * 0.62
+        for z in [-0.30f32, 0.30] {
+            k.use(ENAMEL, CHALK)
+            k.turned(x, y, z, [v2(0.0, 0.0), v2(0.10, 0.0), v2(0.13, 0.025), v2(0.0, 0.015)], 14)
+            k.use(ENAMEL, nth([TURQUOISE, CORAL, MARIGOLD, CERULEAN], i + (if z > 0.0 { 1 } else { 0 })))
+            k.drum(x + 0.19, y, z * 0.8, 0.04, 0.10)
+        }
+        match i % 5 {
+            0 => k.loaf(x, y, 0.0, 0.3, 0.8, 1)
+            1 => { k.pot(x, y, 0.0, 0.9, 2, CERULEAN, CHALK); k.heap(x - 0.09, -0.09, x + 0.09, 0.09, y + 0.10, 0.05, 0.05, [POPPY, MARIGOLD, LIME], i.to_u32()) }
+            2 => k.pot(x, y, 0.0, 0.8, 0, TERRACOTTA, CHALK)
+            3 => { k.use(FRUIT, FERN); k.ball(v3(x, y + 0.1, 0.0), v3(0.15, 0.11, 0.11), 12); k.use(FRUIT, POPPY); k.turned(x + 0.22, y, 0.05, [v2(0.0, 0.0), v2(0.09, 0.0), v2(0.0, 0.03)], 10) }
+            _ => { k.pot(x, y, 0.0, 0.6, 1, CHALK, TURQUOISE); for j in 0..4 { k.bloom(v3(x + k.dice.sway(0.08), y + 0.36 + k.dice.roll() * 0.08, k.dice.sway(0.08)), v3(0.2, 1.0, 0.3).norm(), 0.14, nth([SUNFLOWER, CORAL, WHITE, MAGENTA], j), MARIGOLD, 5) } }
+        }
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.barrel(mut k: Kit, x: f32, y: f32, z: f32, r: f32, h: f32, color: u32) {
+    let look = k.look
+    let dye = k.dye
+    k.use(if color == 0 { CASK } else { ENAMEL }, color)
+    k.turned(x, y, z, [v2(r * 0.86, 0.0), v2(r, h * 0.5), v2(r * 0.88, h), v2(r * 0.80, h), v2(r * 0.80, h - 0.08)], 20)
+    k.use(WATER, 0)
+    k.turned(x, y, z, [v2(r * 0.8, h - 0.08), v2(0.0, h - 0.08)], 20)
+    k.use(METAL, CHARCOAL)
+    for t in [0.2f32, 0.8] { k.hoop_level(v3(x, y + h * t, z), r * 0.95, 0.02) }
+    k.use(METAL, BRASS)
+    k.rod(v3(x, y + 0.2, z).go(TOWARD, r * 0.9), v3(x, y + 0.2, z).go(TOWARD, r + 0.12), 0.03, 6)
+    k.use(look, dye)
+}
+
+pub fn Kit.produce(mut k: Kit, x: f32, y: f32, z: f32, turn: f32, colors: [u32]) {
+    let look = k.look
+    let dye = k.dye
+    let back = k.put(spot(x, y, z, turn))
+    k.use(TIMBER, HONEYWOOD)
+    k.box(-0.32, 0.0, -0.22, 0.32, 0.04, 0.22)
+    for h in [0.06f32, 0.18] {
+        for s in [-0.22f32, 0.20] { k.box(-0.32, h, s, 0.32, h + 0.09, s + 0.02) }
+        for s in [-0.32f32, 0.30] { k.box(s, h, -0.22, s + 0.02, h + 0.09, 0.22) }
+    }
+    for sx in [-0.30f32, 0.30] { for sz in [-0.20f32, 0.20] { k.block(sx, 0.0, sz, 0.05, 0.30, 0.05) } }
+    k.heap(-0.27, -0.17, 0.27, 0.17, 0.22, 0.065, 0.08, colors, k.dice.seed())
+    k.at = back
+    k.use(look, dye)
+}
+
+pub fn Kit.hamper(mut k: Kit, x: f32, y: f32, z: f32, r: f32, colors: [u32]) {
+    let look = k.look
+    let dye = k.dye
+    k.use(WICKER, 0)
+    k.turned(x, y, z, [v2(r * 0.7, 0.0), v2(r, r * 0.8), v2(r * 1.04, r * 0.86), v2(r * 0.94, r * 0.86)], 18)
+    k.look = FRUIT
+    for i in 0..9 {
+        let a = f(i) * 2.4
+        let q = sqrt(f(i) / 9.0) * r * 0.68
+        k.dye = k.dice.any(colors)
+        k.orb(v3(x + cos(a) * q, y + r * (1.05 - 0.3 * q / r), z + sin(a) * q), r * 0.30)
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.planter(mut k: Kit, x: f32, y: f32, z: f32, r: f32, pot_: u32, flower: u32) {
+    let look = k.look
+    let dye = k.dye
+    k.use(ENAMEL, pot_)
+    k.turned(x, y, z, [v2(r * 0.62, 0.0), v2(r * 0.92, r * 1.0), v2(r, r * 1.0), v2(r, r * 1.22), v2(r * 0.88, r * 1.22), v2(0.0, r * 1.1)], 18)
+    if flower > 0 { k.posy(x, y + r * 1.05, z, r * 1.15, flower, if flower == SUNFLOWER { WALNUT } else { MARIGOLD }) }
+    else { for i in 0..9 { k.broad_leaf(v3(x, y + r * 1.1, z), heading(f(i) * 2.4), r * 1.7, r * 0.42, 1.5 - 0.08 * f(i), 1.2, nth([GRASS, SPRING, FERN], i)) } }
+    k.use(look, dye)
+}
+
+pub fn Kit.ladder(mut k: Kit, foot: V3, top: V3, wide: f32) {
+    let look = k.look
+    let dye = k.dye
+    k.use(TIMBER, HONEYWOOD)
+    let d = top.sub(foot)
+    let s = square(d.cross(UPWARD).add(v3(0.0001, 0.0, 0.0)), d.norm()).mul(wide * 0.5)
+    k.rod(foot.add(s), top.add(s), 0.03, 6)
+    k.rod(foot.sub(s), top.sub(s), 0.03, 6)
+    let n = (d.len() / 0.32).to_u64()
+    for i in 1..n { let p = foot.go(d, f(i) / f(n)); k.rod(p.sub(s), p.add(s), 0.022, 5) }
+    k.use(look, dye)
+}
+
+pub fn Kit.barrow(mut k: Kit, x: f32, y: f32, z: f32, turn: f32, color: u32, load: u32) {
+    let look = k.look
+    let dye = k.dye
+    let back = k.put(spot(x, y, z, turn))
+    k.use(ENAMEL, color)
+    k.taper(0.0, 0.32, 0.0, 0.55, 0.40, 0.32, 0.95, 0.66)
+    k.use(if load == 0 { BEDSOIL } else { CANOPY }, load)
+    k.lump(v3(0.0, 0.62, 0.0), v3(0.42, 0.16, 0.28), 0.2, 3, 12)
+    k.use(ENAMEL, CHARCOAL)
+    let w = k.put(shift(0.55, 0.2, 0.0))
+    k.prism(ring2(0.0, 0.0, 0.2, 16), -0.05, 0.05)
+    k.at = w
+    k.use(TIMBER, HONEYWOOD)
+    for s in [-0.26f32, 0.26] {
+        k.rod(v3(0.55, 0.2, s * 0.4), v3(-0.95, 0.62, s), 0.025, 5)
+        k.rod(v3(-0.25, 0.0, s * 0.8), v3(-0.25, 0.42, s * 0.85), 0.022, 5)
+    }
+    k.at = back
+    k.use(look, dye)
+}
+
+pub fn Kit.signpost(mut k: Kit, x: f32, y: f32, z: f32, colors: [u32]) {
+    let look = k.look
+    let dye = k.dye
+    k.use(TIMBER, CEDAR)
+    k.block(x, y, z, 0.12, 2.3, 0.12)
+    for i in 0..colors.len() {
+        let back = k.put(spot(x, y + 2.0 - 0.32 * f(i), z, 0.785 + (if i % 2 == 0 { 0.25 } else { PI - 0.25 }) + 0.2 * f(i)))
+        k.use(ENAMEL, colors[i])
+        k.prism([v2(0.0, -0.11), v2(0.7, -0.11), v2(0.85, 0.0), v2(0.7, 0.11), v2(0.0, 0.11)], -0.025, 0.025)
+        for s in [0.035f32, -0.035] { k.mark([v3(0.15, 0.0, s), v3(0.35, 0.02, s), v3(0.6, -0.01, s)], 2.5, 11) }
+        k.at = back
+    }
+    k.use(look, dye)
+}

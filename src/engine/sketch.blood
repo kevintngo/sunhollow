@@ -1,0 +1,231 @@
+namespace city
+
+pub struct PencilBox { pub colors: Vec<V3> }
+
+fn to_eye(c: V3) -> V3 { v3(sqrt(c.x), sqrt(c.y), sqrt(c.z)) }
+pub fn pencil_box() -> PencilBox { PencilBox { colors: [to_eye(pencil_color(i.to_u32())) for i in 0..PENCILS] } }
+
+pub fn PencilBox.nearest(b: PencilBox, c: V3) -> u32 {
+    let e = to_eye(c)
+    let best: f32 = 1.0e9
+    let pick: u64 = 0
+    let ge = (e.x + e.y + e.z) / 3.0
+    for i in 0..PENCILS {
+        let p = b.colors[i]
+        let gp = (p.x + p.y + p.z) / 3.0
+        let hue = v3((p.x - gp) - (e.x - ge), (p.y - gp) - (e.y - ge), (p.z - gp) - (e.z - ge))
+        let far = hue.dot(hue) * 4.0 + (gp - ge) * (gp - ge)
+        if far < best { best = far; pick = i }
+    }
+    16 + pick.to_u32()
+}
+
+fn seen_color(wash: Wash, x: f32, y: f32) -> V3 {
+    let d = wash.at(x, y)
+    v3(PAPER.x * std.f32.exp(-d.x), PAPER.y * std.f32.exp(-d.y), PAPER.z * std.f32.exp(-d.z))
+}
+
+fn push_color(c: V3, by: f32) -> V3 {
+    let g = (c.x + c.y + c.z) / 3.0
+    let full = v3(max(g + (c.x - g) * 1.25, 0.0), max(g + (c.y - g) * 1.25, 0.0), max(g + (c.z - g) * 1.25, 0.0))
+    if by < 0.0 { return full.mul(1.0 + by) }
+    full.mul(1.0 + by).lerp(v3(1.0, 0.93, 0.70), by * 0.5)
+}
+
+fn same_stuff(a: Spot, b: Spot, lk: Look) -> bool {
+    if b.deep < 0.0 || a.look != b.look { return false }
+    if lk.dabbed { return abs(a.deep - b.deep) < 1.2 }
+    a.part == b.part || (a.flat.dot(b.flat) > 0.97 && abs(a.deep - b.deep) < 0.15)
+}
+
+fn lay_of(s: Spot, lk: Look) -> f32 {
+    if lk.lay == Lay.Water { return 0.0 }
+    if lk.lay == Lay.Meadow { return -1.25 }
+    if lk.lay == Lay.Soil { return 0.3 }
+    if s.round { return if lk.along { -1.45 } else { -0.25 } }
+    let n = s.flat
+    if abs(n.y) > 0.9 { return 0.50 }
+    let tu = v3(n.z, 0.0, -n.x).norm()
+    if lk.lay == Lay.Boards { return -1.5708 }
+    let e = v2(tu.dot(RIGHT), -tu.dot(UP))
+    std.f32.atan2(e.y, e.x)
+}
+
+fn flick(mut out: Drawing, a: V2, way: V2, long: f32, wide: f32, bow: f32, ink: u32, strong: f32) {
+    let side = v2(-way.y, way.x)
+    let dabs: [Dab; 4] = [Dab { x: 0.0, y: 0.0, w: 0.0 }; 4]
+    for i in 0..4 {
+        let t = f(i) / 3.0
+        let p = a.add(way.mul(long * t)).add(side.mul(bow * long * 4.0 * t * (1.0 - t)))
+        let w = wide * if i == 0 { 0.55 } else if i == 1 { 1.0 } else if i == 2 { 0.85 } else { 0.35 }
+        dabs[i] = Dab { x: p.x, y: p.y, w }
+    }
+    out.stroke(dabs, ink, strong, 0.5)
+}
+
+fn room_for(spots: [Spot], fr: Frame, s: Spot, lk: Look, a: V2, way: V2, long: f32) -> f32 {
+    let gone: f32 = 0.0
+    while gone < long {
+        let p = a.add(way.mul(gone + 4.0))
+        if p.x < 1.0 || p.y < 1.0 || p.x >= f(fr.w) - 1.0 || p.y >= f(fr.h) - 1.0 { break }
+        if !same_stuff(s, spots[spot_at(spots, fr, p.x, p.y)], lk) { break }
+        gone += 4.0
+    }
+    gone
+}
+
+pub fn pencil_over(spots: [Spot], glows: [Glow], looks: [Look], wash: Wash, fr: Frame, hand: Hand) -> Drawing needs { std.tasks.Tasks } {
+    let out = Drawing.new()
+    if hand.pencil <= 0.0 { return out }
+    let box_ = pencil_box()
+    let cell_: u64 = 15
+    let rows = fr.h / cell_
+    let cols = fr.w / cell_
+    let bands = [i for i in 0..rows]
+    let parts = std.tasks.par_map(bands, { j =>
+        let d = dice(5100 + j.to_u32())
+        let got = Drawing.new()
+        for i in 0..cols {
+            let a = v2((f(i) + d.roll()) * f(cell_), (f(j) + d.roll()) * f(cell_))
+            let at = spot_at(spots, fr, a.x, a.y)
+            let s = spots[at]
+            if s.deep < 0.0 { continue }
+            let lk = looks[s.look.to_u64()]
+            if lk.glow > 0.0 || lk.pencil <= 0.0 { continue }
+            let keen = 0.55 + 0.9 * noise2(a.x * 0.006, a.y * 0.006, 515)
+            if d.roll() > lk.pencil * hand.pencil * keen * (if lk.dabbed { 1.25 } else { 0.62 }) { continue }
+            let c = seen_color(wash, a.x, a.y)
+            let lit = brightness(glows[at].plain) * lk.pale
+            let lighter = d.roll() < (if !lk.dabbed && lk.lay == Lay.Soil { 0.1 } else if lit > 0.9 { 0.5 } else { 0.2 })
+            let by = if lighter { d.span(0.18, 0.42) } else { -d.span(0.22, 0.45) }
+            let ink = box_.nearest(push_color(c, by))
+            let k = fr.ppm / 90.0
+            if lk.dabbed {
+                let n = 2 + (d.roll() * 3.0).to_u64()
+                let base = if lk.lay == Lay.Meadow || lk.lay == Lay.Soil { -1.35 + d.sway(0.35) } else { std.f32.atan2(-s.flat.dot(UP), s.flat.dot(RIGHT)) + 1.3 + d.sway(0.9) }
+                for q in 0..n {
+                    let o = a.add(v2(d.sway(9.0), d.sway(7.0)))
+                    let s2 = spots[spot_at(spots, fr, o.x, o.y)]
+                    if !same_stuff(s, s2, lk) { continue }
+                    let ang = base + d.sway(0.35)
+                    let way = v2(cos(ang), sin(ang))
+                    let long = room_for(spots, fr, s2, lk, o, way, d.span(7.0, 17.0) * max(k, 0.7))
+                    if long < 4.0 { continue }
+                    flick(mut got, o, way, long, d.span(2.6, 4.6), d.sway(0.18), if d.roll() < 0.35 { hard(ink) } else { ink }, d.span(0.40, 0.72))
+                }
+                continue
+            }
+            let ang = lay_of(s, lk) + d.sway(if lk.lay == Lay.Water { 0.05 } else { 0.16 }) + (if d.roll() < 0.5 { PI } else { 0.0 })
+            let way = v2(cos(ang), sin(ang))
+            let side = v2(-way.y, way.x)
+            let n = 2 + (d.roll() * 4.0).to_u64()
+            let long0 = d.span(18.0, 52.0) * (if lk.lay == Lay.Water { 1.5 } else { 1.0 }) * mix(0.5, 1.0, (s.fine - 0.56) * 2.27)
+            let gap = d.span(3.5, 6.0)
+            for q in 0..n {
+                let o = a.add(side.mul((f(q) - f(n) * 0.5) * gap)).add(way.mul(-long0 * 0.5 + d.sway(5.0)))
+                if !same_stuff(s, spots[spot_at(spots, fr, o.x, o.y)], lk) { continue }
+                let long = room_for(spots, fr, s, lk, o, way, long0 * d.span(0.6, 1.1))
+                if long < 8.0 { continue }
+                flick(mut got, o, way, long, d.span(3.0, 5.5), d.sway(0.05), ink, d.span(0.30, 0.58))
+            }
+        }
+        got
+    })
+    for q in parts { out.append(q) }
+    out
+}
+
+pub fn underdraw(list: Vec<Edge>, spots: [Spot], looks: [Look], fr: Frame) -> Drawing {
+    let out = Drawing.new()
+    let d = dice(2718)
+    for e in list {
+        let n = e.pts.len()
+        if n < 40 { continue }
+        let a = e.pts[0]
+        let z = e.pts[n - 1]
+        let run = z.sub(a)
+        let l = run.len()
+        if l < f(n) * 0.8 { continue }
+        let outer: u64 = 0
+        for q in e.kind { if q >= 2 { outer += 1 } }
+        if outer * 2 < n { continue }
+        let m = e.pts[n / 2]
+        let way = run.mul(1.0 / l)
+        let side = v2(-way.y, way.x)
+        let s1 = spots[spot_at(spots, fr, m.x + side.x * 3.0, m.y + side.y * 3.0)]
+        let s2 = spots[spot_at(spots, fr, m.x - side.x * 3.0, m.y - side.y * 3.0)]
+        let s = if s1.deep >= 0.0 && (s2.deep < 0.0 || s1.deep < s2.deep) { s1 } else { s2 }
+        let lk = looks[s.look.to_u64()]
+        if lk.dabbed || !lk.lined || lk.lay == Lay.Water || s.round { continue }
+        if d.roll() > 0.55 { continue }
+        let bare = s1.deep < 0.0 || s2.deep < 0.0
+        let far = min(l * 0.22, if bare { 46.0 } else { 22.0 })
+        let p = a.sub(way.mul(far * d.span(0.3, 1.0))).add(side.mul(d.sway(2.0)))
+        let q = z.add(way.mul(far * d.span(0.3, 1.0))).add(side.mul(d.sway(2.0)))
+        let dabs: Vec<Dab> = []
+        let w = d.span(1.3, 2.0)
+        for i in 0..7 {
+            let t = f(i) / 6.0
+            let r = p.lerp(q, t).add(side.mul(sin(t * PI) * 1.2))
+            dabs.push(Dab { x: min(max(r.x, -40.0), f(fr.w) + 40.0), y: min(max(r.y, -40.0), f(fr.h) + 40.0), w: w * (0.4 + 0.6 * sin(t * PI)) })
+        }
+        out.stroke(dabs, 4, d.span(0.28, 0.5), 0.0)
+    }
+    out
+}
+
+pub fn glaze_over(sc: Scene, spots: [Spot], fr: Frame, mut wash: Wash) -> Drawing needs { std.tasks.Tasks } {
+    let out = Drawing.new()
+    if !sc.glazed { return out }
+    let w = wash.w
+    let h = wash.h
+    let seen = Vec.filled<u32>(w * h, 0)
+    std.tasks.par_for_chunks_mut(mut seen, w * 8, { b, mut run =>
+        for i in 0..run.len() {
+            let x = (i % w) * 2
+            let y = (b * 8 + i / w) * 2
+            let s = spots[y * fr.w + x]
+            let o = fr.world(f(x) + 0.5, f(y) + 0.5)
+            let hit = sc.sheer.meet(o, EYE, 0.0, if s.deep < 0.0 { 400.0 } else { s.deep })
+            if hit.t >= 0.0 { run[i] = hit.tri + 1 }
+        }
+    })
+    std.tasks.par_for_chunks_mut(mut wash.d, w * 8, { b, mut run =>
+        for i in 0..run.len() {
+            let at = b * 8 * w + i
+            if seen[at] == 0 { continue }
+            let t = sc.sheers[(seen[at] - 1).to_u64()]
+            let c = soak(color_of(sc.looks[t.look.to_u64()], sc.paints, t.dye, t.part))
+            let x = f(at % w)
+            let y = f(at / w)
+            let band = noise2((x + y * 0.8) * 0.018, (y - x) * 0.002, 733)
+            let k = (0.55 + 0.5 * unit(hash(t.part))) * (1.0 - 0.75 * step(0.15, 0.35, band))
+            let bare = spots[(at / w) * 2 * fr.w + (at % w) * 2].deep < 0.0
+            run[i] = run[i].add(c.mul(k * if bare { 1.3 } else { 1.0 }))
+        }
+    })
+    let d = dice(909)
+    let tries = w * h / 900
+    for i in 0..tries {
+        let x = (d.roll() * f(w - 1)).to_u64()
+        let y = (d.roll() * f(h - 1)).to_u64()
+        if seen[y * w + x] == 0 { continue }
+        let part = sc.sheers[(seen[y * w + x] - 1).to_u64()].part
+        let way = v2(0.62, -0.78)
+        let a = v2(f(x) * 2.0, f(y) * 2.0)
+        for q in 0..2 {
+            let o = a.add(v2(f(q) * 9.0, f(q) * 6.0))
+            let long: f32 = 0.0
+            let most = d.span(20.0, 60.0) * if q == 0 { 1.0 } else { 0.55 }
+            while long < most {
+                let p = o.add(way.mul(long + 4.0))
+                if p.y < 0.0 || p.x >= f(w * 2) { break }
+                let g = seen[(p.y * 0.5).to_u64() * w + (p.x * 0.5).to_u64()]
+                if g == 0 || sc.sheers[(g - 1).to_u64()].part != part { break }
+                long += 4.0
+            }
+            if long > 10.0 { flick(mut out, o, way, long, if q == 0 { 3.6 } else { 2.2 }, 0.0, 1, d.span(0.45, 0.75)) }
+        }
+    }
+    out
+}

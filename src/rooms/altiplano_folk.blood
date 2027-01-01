@@ -1,0 +1,193 @@
+namespace city
+
+const ALTIPLANO_P_STAMP: u32 = 3
+const ALTIPLANO_P_PIPE: u32 = 4
+const ALTIPLANO_P_PIPE2: u32 = 5
+const ALTIPLANO_P_DRUM: u32 = 6
+const ALTIPLANO_P_DIG: u32 = 7
+const ALTIPLANO_P_DIG2: u32 = 8
+const ALTIPLANO_P_WINNOW: u32 = 9
+const ALTIPLANO_P_HERD: u32 = 10
+const ALTIPLANO_P_RIDE: u32 = 11
+const ALTIPLANO_P_CARRY: u32 = 13
+const ALTIPLANO_C_CABIN: u32 = 0
+const ALTIPLANO_C_DANCE: u32 = 10
+const ALTIPLANO_C_HERDER: u32 = 20
+const ALTIPLANO_C_LLAMA: u32 = 21
+const ALTIPLANO_C_CONDOR: u32 = 30
+const ALTIPLANO_C_CARRY: u32 = 40
+
+fn altiplano_dance_at() -> V3 { vat(ALTIPLANO_DANCE.x, 0.06, ALTIPLANO_DANCE.y) }
+fn altiplano_skirt_of(i: u64) -> u32 { nth([ALTIPLANO_CRIMSON, ALTIPLANO_MARIGOLD, ALTIPLANO_WINE], i) }
+fn altiplano_band_of(i: u64) -> u32 { nth([ALTIPLANO_CREAM, ALTIPLANO_CRIMSON, ALTIPLANO_CREAM], i) }
+
+fn altiplano_part_at(i: u64) -> Xf {
+    let c = altiplano_dance_at()
+    match i {
+        0 | 1 | 2 => {
+            let a = [-2.35f32, -1.85, -2.85][i]
+            let p = c.go(RIGHT, cos(a) * 3.3).go(TOWARD, sin(a) * 3.3)
+            spot(p.x, 0.02, p.z, toward(p, c) * 0.5 + altiplano_face(0.0) * 0.5)
+        }
+        3 => spot(c.x, c.y, c.z, altiplano_face(0.2))
+        4 => altiplano_plot_at(0)
+        5 => altiplano_plot_at(1)
+        _ => altiplano_plot_at(4)
+    }
+}
+
+fn altiplano_move(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let _ = k.put(altiplano_part_at(i))
+    match i {
+        0 => k.altiplano_piper(stage.folk[ALTIPLANO_P_PIPE.to_u64()], t, 0)
+        1 => k.altiplano_piper(stage.folk[ALTIPLANO_P_PIPE2.to_u64()], t, 2)
+        2 => k.altiplano_drummer(stage.folk[ALTIPLANO_P_DRUM.to_u64()], t, 4)
+        3 => k.altiplano_stamper(stage.folk[ALTIPLANO_P_STAMP.to_u64()], t, 1)
+        4 => k.altiplano_digger(stage.folk[ALTIPLANO_P_DIG.to_u64()], t, 3)
+        5 => k.altiplano_digger(stage.folk[ALTIPLANO_P_DIG2.to_u64()], t, 5)
+        _ => k.altiplano_winnower(stage.folk[ALTIPLANO_P_WINNOW.to_u64()], t, ALTIPLANO_CRIMSON)
+    }
+}
+
+fn altiplano_carried(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    if id < 10 {
+        k.altiplano_cabin(ALTIPLANO_MARIGOLD, ALTIPLANO_CRIMSON)
+        k.somebody(stage, ALTIPLANO_P_RIDE + (id % 2), sitting(.Sit, 0.45), 0.0, spot(0.0, 0.1, -0.45, 0.0))
+        k.somebody(stage, ALTIPLANO_P_RIDE + ((id + 1) % 2), sitting(.Cheer, 0.45), 0.3, spot(0.1, 0.1, 0.45, PI - 0.8))
+    } else if id < 20 {
+        let j = (id - ALTIPLANO_C_DANCE).to_u64()
+        k.altiplano_dancer(stage.folk[j], t, altiplano_skirt_of(j), altiplano_band_of(j), nth([ALTIPLANO_CREAM, ALTIPLANO_CREAM, ALTIPLANO_GOLD], j))
+    } else if id == ALTIPLANO_C_HERDER {
+        k.altiplano_walker(stage.folk[ALTIPLANO_P_HERD.to_u64()], t, 0, true)
+    } else if id < 30 {
+        match id - ALTIPLANO_C_LLAMA {
+            0 => k.altiplano_llama(t, ALTIPLANO_CREAM, CEDAR, false, 1)
+            1 => k.altiplano_llama(t, CEDAR, 0, false, 2)
+            2 => k.altiplano_llama(t, ALTIPLANO_ADOBE, 0, true, 0)
+            _ => k.altiplano_llama(t, ALTIPLANO_CREAM, 0, true, 0)
+        }
+    } else if id == ALTIPLANO_C_CONDOR {
+        k.altiplano_condor(t)
+    } else {
+        k.altiplano_walker(stage.folk[ALTIPLANO_P_CARRY.to_u64()], t, 4, false)
+    }
+}
+
+fn Stage.altiplano_pace(mut s: Stage, i: u32, line: [V3], u0: f32, u1: f32, beats: u64, wait: u64, loops: u64, cels: u64, ppm: f32) {
+    let shots: Vec<Shot> = []
+    let track: Vec<Beat> = []
+    let half = beats + wait
+    for n in 0..half * 2 {
+        let back_ = n >= half
+        let j = n % half
+        let g = min(f(j) / f(beats), 1.0)
+        let u = if back_ { mix(u1, u0, g) } else { mix(u0, u1, g) }
+        let at = along_line(line, u)
+        let d = along_line(line, min(u + 0.04, 1.0)).sub(along_line(line, max(u - 0.04, 0.0)))
+        let turn = std.f32.floor(std.f32.atan2(d.x, d.z) / TAU * 16.0 + 0.5) * TAU / 16.0
+        if back_ { turn += PI }
+        let ph = if j < beats { std.f32.floor(fract(g * f(loops)) * f(cels) + 0.001) / f(cels) } else { 0.25 }
+        track.push(Beat { cel: plan(mut shots, Shot { who: i, part: 3, t: ph, turn }), at })
+    }
+    s.actors.push(Actor { shots, track, fixed: false, ppm, airy: false })
+}
+
+fn altiplano_traffic(mut s: Stage) {
+    let turn = altiplano_line().turn()
+    for i in 0..ALTIPLANO_CABINS {
+        s.drift(ALTIPLANO_C_CABIN + (i % 3).to_u32(), 300, 1, 1, turn, true, 90.0, { u => altiplano_cabin_at(u) })
+        s.late(i * 300 / ALTIPLANO_CABINS)
+    }
+    let c = altiplano_dance_at()
+    for i in 0..4 {
+        let off = f(i) / 4.0
+        s.drift(ALTIPLANO_C_DANCE + (i % 3).to_u32(), 192, 8, 24, 0.0, true, 110.0, { u =>
+            let a = (u + off) * TAU
+            c.go(RIGHT, cos(a) * 1.75).go(TOWARD, sin(a) * 1.75)
+        })
+        s.late(i * 5)
+    }
+    let trail = altiplano_trail()
+    let len: f32 = 0.0
+    for i in 1..trail.len() { len += trail[i].sub(trail[i - 1]).len() }
+    let gap = 1.9 / len
+    let go = 1.0 - gap * 4.0
+    let loops = (go * len / 1.2 + 0.5).to_u64()
+    for i in 0..5 {
+        let u0 = gap * f(4 - i)
+        s.altiplano_pace(ALTIPLANO_C_HERDER + i.to_u32(), trail, u0, u0 + go, loops * 12, 12, loops, 6, 100.0)
+        s.late(loops * 24 + 24 - 12)
+    }
+    let o = vat(-6.5, 19.5, -6.0)
+    let path = [o.go(RIGHT, cos(f(i) / 8.0 * TAU) * 5.5).go(TOWARD, sin(f(i) / 8.0 * TAU) * 3.5).add(v3(0.0, 1.0 * sin(f(i) / 8.0 * TAU + 1.0), 0.0)) for i in 0..8]
+    s.carry_part(ALTIPLANO_C_CONDOR, path, 200, 5, 4, 16, true, 80.0)
+}
+
+fn altiplano_folk() -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(550)
+    for i in 0..3 {
+        let id = s.altiplano_woman(20 + i.to_u32() * 2 + 1, altiplano_skirt_of(i), altiplano_band_of(i))
+        let w = s.folk[id.to_u64()].wear
+        s.folk[id.to_u64()].wear = Wear { long: 1.6, flare: 0.1, under: ALTIPLANO_CREAM, arms: 3, hair: RAVEN, ..w }
+    }
+    let _ = s.altiplano_man(31, ALTIPLANO_CHARCOAL, ALTIPLANO_GOLD)
+    let _ = s.altiplano_man(32, ALTIPLANO_CRIMSON, ALTIPLANO_GOLD)
+    let _ = s.altiplano_man(33, ALTIPLANO_COCHINEAL, ALTIPLANO_CREAM)
+    let _ = s.altiplano_man(34, ALTIPLANO_WINE, ALTIPLANO_MARIGOLD)
+    let _ = s.altiplano_man(35, ALTIPLANO_CREAM, ALTIPLANO_CRIMSON)
+    let _ = s.altiplano_man(36, ALTIPLANO_CREAM, ALTIPLANO_COCHINEAL)
+    let _ = s.altiplano_woman(37, ALTIPLANO_CREAM, ALTIPLANO_CRIMSON)
+    let _ = s.altiplano_man(38, ALTIPLANO_CRIMSON, ALTIPLANO_CREAM)
+    let _ = s.altiplano_woman(40, ALTIPLANO_CRIMSON, ALTIPLANO_CREAM)
+    let _ = s.altiplano_man(41, ALTIPLANO_COCHINEAL, ALTIPLANO_CREAM)
+    let _ = s.altiplano_woman(42, ALTIPLANO_RASPBERRY, ALTIPLANO_WINE)
+
+    altiplano_traffic(mut s)
+    for i in 0..7 {
+        s.part(i.to_u32(), altiplano_part_at(i).o, 12, 2, 120.0)
+        s.late(i * 7)
+    }
+
+    let c = altiplano_dance_at()
+    let lute = c.go(RIGHT, cos(-1.35) * 3.4).go(TOWARD, sin(-1.35) * 3.4)
+    s.altiplano_here(s.altiplano_man(50, ALTIPLANO_WINE, ALTIPLANO_GOLD), v3(lute.x, 0.02, lute.z), toward(lute, c), doing(.Lute))
+    let w2 = c.go(RIGHT, -1.6).go(TOWARD, 3.1)
+    s.altiplano_here(s.altiplano_child(54, ALTIPLANO_MARIGOLD, ALTIPLANO_CRIMSON), v3(w2.x, 0.02, w2.z), toward(w2, c), doing(.Clap))
+
+    for i in 0..3 {
+        let m = altiplano_stall_at(i)
+        let seller = match i {
+            0 => s.altiplano_woman(60, ALTIPLANO_WINE, ALTIPLANO_CREAM)
+            1 => s.altiplano_man(61, ALTIPLANO_COCHINEAL, ALTIPLANO_GOLD)
+            _ => s.altiplano_woman(62, ALTIPLANO_RASPBERRY, ALTIPLANO_CREAM)
+        }
+        s.altiplano_in(seller, m, 0.2, -0.6, 0.0, holding(.Sell, .Fruit, nth([ALTIPLANO_COCHINEAL, ALTIPLANO_GOLD, ALTIPLANO_CRIMSON], i)))
+    }
+    s.altiplano_in(s.altiplano_woman(64, ALTIPLANO_CHARCOAL, ALTIPLANO_RASPBERRY), altiplano_stall_at(0), 0.8, 1.25, PI - 0.5, holding(.Chat, .Basket, ALTIPLANO_MARIGOLD))
+    s.altiplano_in(s.altiplano_man(65, ALTIPLANO_COCHINEAL, ALTIPLANO_CREAM), altiplano_stall_at(2), 0.6, 1.25, PI - 0.5, holding(.Chat, .Basket, ALTIPLANO_CRIMSON))
+    s.altiplano_in(s.altiplano_woman(70, ALTIPLANO_RASPBERRY, ALTIPLANO_CREAM), altiplano_spread_at(), 0.0, -1.05, 0.0, sitting(.Talk, 0.3))
+
+    let f2 = altiplano_plot_at(2)
+    s.altiplano_here(s.altiplano_woman(80, ALTIPLANO_CRIMSON, ALTIPLANO_CREAM), f2.o, f2.turn(), doing(.Plant))
+    let f3 = altiplano_plot_at(3)
+    s.altiplano_here(s.altiplano_man(81, ALTIPLANO_WINE, ALTIPLANO_CREAM), f3.o, f3.turn(), Doing { act: .Pick, dye: altiplano_crop_color(3, -0.14), far: 1.2 })
+    let f5 = altiplano_plot_at(5)
+    s.altiplano_here(s.altiplano_man(83, ALTIPLANO_CRIMSON, ALTIPLANO_CREAM), f5.o, f5.turn(), Doing { act: .Water, dye: ALTIPLANO_GREY })
+
+    let gate = altiplano_gate_at()
+    s.altiplano_in(s.altiplano_man(85, ALTIPLANO_COCHINEAL, ALTIPLANO_GOLD), gate, -0.5, 0.3, 0.2, holding(.Wave, .Sack, KHAKI))
+    let line = altiplano_line()
+    let wait = line.point(v3(-3.0, 0.02, 0.3))
+    s.altiplano_here(s.altiplano_child(87, ALTIPLANO_CRIMSON, ALTIPLANO_GOLD), wait, altiplano_face(-0.6), doing(.Wave))
+
+    let walk = curve([vat(-2.9, 0.02, 2.9), vat(-1.4, 0.02, 3.4), vat(0.4, 0.02, 3.8)], 6)
+    s.altiplano_pace(ALTIPLANO_C_CARRY, walk, 0.0, 1.0, 36, 16, 3, 6, 110.0)
+    let kid1 = s.altiplano_child(90, ALTIPLANO_RASPBERRY, ALTIPLANO_GOLD)
+    s.tour(kid1, 0.02, doing(.Dash), [vgo(-5.0, 6.7), vgo(-6.2, 7.5), vgo(-5.0, 9.0), vgo(-4.6, 7.9)])
+    s.chase(s.altiplano_child(91, ALTIPLANO_CHARCOAL, ALTIPLANO_CREAM), 14, doing(.Dash))
+    let basket = holding(.Chat, .Basket, ALTIPLANO_CRIMSON)
+    s.tour(s.altiplano_woman(92, ALTIPLANO_CRIMSON, ALTIPLANO_GOLD), 0.02, holding(.Stroll, .Basket, ALTIPLANO_CRIMSON), [vstop(2.9, 7.0, altiplano_face(2.8), basket, 1), vgo(2.75, 8.6), vstop(3.4, 10.2, altiplano_face(2.3), basket, 1), vstop(0.9, 11.5, altiplano_face(1.0), basket, 1), vgo(2.4, 10.4), vgo(2.75, 8.6)])
+    s.animal(.Dog, CEDAR, vat(-6.4, 0.02, 2.0), altiplano_face(0.6))
+    s
+}

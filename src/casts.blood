@@ -1,0 +1,48 @@
+namespace city
+
+pub fn stage_of(name: str) -> Stage needs { std.tasks.Tasks } {
+    match name {
+        "commons" => commons_folk()
+        "courts" => courts_folk()
+        "tulip" => tulip_folk()
+        "lido" => lido_folk()
+        "hillside" => hillside_folk()
+        "dyeworks" => dyeworks_folk()
+        "savanna" => savanna_folk()
+        "caldera" => caldera_folk()
+        "carnival" => carnival_folk()
+        "grove" => grove_folk()
+        "altiplano" => altiplano_folk()
+        "makers" => makers_folk()
+        "oasis" => oasis_folk()
+        "geyser" => geyser_folk()
+        "vineyard" => vineyard_folk()
+        "farm" => farm_folk()
+        "gorge" => gorge_folk()
+        "sakura" => sakura_folk()
+        _ => Stage.new(1)
+    }
+}
+
+fn Kit.room_spun(mut k: Kit, m: Mover, t: f32) {
+    match m.what / 100 {
+        1 => k.commons_spun(m, t)
+        2 => k.oasis_spun(m, t)
+        3 => k.grove_spun(m, t)
+        4 => k.gorge_spun(m, t)
+        5 => k.altiplano_spun(m, t)
+        6 => k.sakura_spun(m, t)
+        7 => k.dyeworks_spun(m, t)
+        8 => k.tulip_spun(m, t)
+        9 => k.hillside_spun(m, t)
+        10 => k.courts_spun(m, t)
+        11 => k.caldera_spun(m, t)
+        12 => k.makers_spun(m, t)
+        13 => k.vineyard_spun(m, t)
+        14 => k.lido_spun(m, t)
+        15 => k.geyser_spun(m, t)
+        16 => k.savanna_spun(m, t)
+        17 => k.carnival_spun(m, t)
+        _ => {}
+    }
+}

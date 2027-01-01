@@ -1,0 +1,162 @@
+namespace city
+
+const ALTIPLANO_MARIGOLD: u32 = 160
+const ALTIPLANO_GOLD: u32 = 161
+const ALTIPLANO_AMBER: u32 = 162
+const ALTIPLANO_FAWN: u32 = 163
+const ALTIPLANO_ICHU: u32 = 164
+const ALTIPLANO_ADOBE: u32 = 165
+const ALTIPLANO_WOOD: u32 = 166
+const ALTIPLANO_CREAM: u32 = 167
+const ALTIPLANO_CRIMSON: u32 = 168
+const ALTIPLANO_COCHINEAL: u32 = 169
+const ALTIPLANO_RASPBERRY: u32 = 170
+const ALTIPLANO_CERISE: u32 = 171
+const ALTIPLANO_ROSE: u32 = 172
+const ALTIPLANO_CARMINE: u32 = 173
+const ALTIPLANO_WINE: u32 = 174
+const ALTIPLANO_CLAY: u32 = 175
+const ALTIPLANO_ROCK2: u32 = 184
+const ALTIPLANO_ROCK3: u32 = 185
+const ALTIPLANO_SNOW: u32 = 186
+const ALTIPLANO_CHARCOAL: u32 = 187
+const ALTIPLANO_BLACK: u32 = 190
+const ALTIPLANO_GREY: u32 = 191
+const ALTIPLANO_LEAF1: u32 = 200
+const ALTIPLANO_LEAF2: u32 = 201
+const ALTIPLANO_LEAF3: u32 = 202
+const ALTIPLANO_LEAF4: u32 = 203
+const ALTIPLANO_OLIVE: u32 = 204
+const ALTIPLANO_OLIVE_DEEP: u32 = 205
+const ALTIPLANO_OLIVE_PALE: u32 = 206
+const ALTIPLANO_LEAF5: u32 = 207
+const ALTIPLANO_BLOOM: u32 = 140
+const ALTIPLANO_GOLDBLOOM: u32 = 141
+const ALTIPLANO_BED: u32 = 142
+const ALTIPLANO_GREENBED: u32 = 143
+const ALTIPLANO_WALL: u32 = 144
+const ALTIPLANO_ASHLAR: u32 = 145
+const ALTIPLANO_CRAG: u32 = 146
+const ALTIPLANO_SNOWY: u32 = 147
+const ALTIPLANO_EARTH: u32 = 148
+const ALTIPLANO_PAVE: u32 = 149
+const ALTIPLANO_PLASTER: u32 = 150
+const ALTIPLANO_TILE: u32 = 151
+const ALTIPLANO_CLOTH: u32 = 152
+const ALTIPLANO_PAINT: u32 = 153
+const ALTIPLANO_FLEECE: u32 = 154
+const ALTIPLANO_TIMBER: u32 = 155
+const ALTIPLANO_GLASS: u32 = 156
+const ALTIPLANO_GILT: u32 = 157
+const ALTIPLANO_SOIL: u32 = 158
+const ALTIPLANO_STONE: u32 = 159
+const ALTIPLANO_POOL: u32 = 160
+const ALTIPLANO_DARK: u32 = 161
+const ALTIPLANO_CELLS: u32 = 162
+const ALTIPLANO_BLOCK: u32 = 163
+
+fn altiplano_paints() -> Vec<V3> {
+    let p = sun_paints()
+    mix_row(mut p, OWN_WARM, [v3(1.0, 0.64, 0.06), v3(1.0, 0.78, 0.14), v3(0.90, 0.48, 0.06), v3(0.70, 0.50, 0.34), v3(0.90, 0.74, 0.40), v3(0.90, 0.64, 0.44), v3(0.56, 0.32, 0.20), v3(1.0, 0.94, 0.82)])
+    mix_row(mut p, OWN_RED, [v3(0.86, 0.06, 0.16), v3(0.62, 0.04, 0.13), v3(0.91, 0.10, 0.33), v3(0.70, 0.05, 0.24), v3(0.97, 0.27, 0.43), v3(0.96, 0.15, 0.22), v3(0.38, 0.03, 0.11), v3(0.66, 0.28, 0.18)])
+    mix_row(mut p, OWN_BLUE, [v3(0.23, 0.23, 0.26), v3(0.40, 0.39, 0.41), v3(0.99, 0.99, 0.98), v3(0.26, 0.24, 0.26), v3(0.40, 0.40, 0.42), v3(0.40, 0.40, 0.42), v3(0.18, 0.17, 0.19), v3(0.66, 0.65, 0.66)])
+    mix_row(mut p, OWN_GREEN, [v3(0.54, 0.63, 0.28), v3(0.38, 0.52, 0.26), v3(0.26, 0.41, 0.23), v3(0.18, 0.31, 0.20), v3(0.43, 0.49, 0.27), v3(0.31, 0.36, 0.21), v3(0.55, 0.59, 0.36), v3(0.14, 0.25, 0.18)])
+    remix(mut p, MEADOW_A, v3(0.70, 0.58, 0.28))
+    remix(mut p, MEADOW_B, v3(0.92, 0.78, 0.44))
+    remix(mut p, MEADOW_C, v3(0.64, 0.64, 0.34))
+    remix(mut p, LOAM, v3(0.62, 0.36, 0.30))
+    remix(mut p, SUBSOIL, v3(0.84, 0.56, 0.40))
+    remix(mut p, MARL, v3(0.92, 0.74, 0.56))
+    remix(mut p, TOPSOIL, v3(0.46, 0.28, 0.26))
+    remix(mut p, PANEL, v3(0.24, 0.26, 0.31))
+    for c in [CRIMSON, RUBY, SCARLET, POPPY, COBALT, ULTRAMARINE, LAPIS, CERULEAN, TILE_BLUE, TURQUOISE, TILE_TEAL] { remix(mut p, c, v3(0.86, 0.06, 0.16)) }
+    for c in [MAGENTA, ROSE, CORAL] { remix(mut p, c, v3(0.91, 0.10, 0.33)) }
+    for c in [VIOLET, WISTERIA, LILAC, LAVENDER, PERIWINKLE, TEAL, JADE, DENIM] { remix(mut p, c, v3(0.62, 0.04, 0.13)) }
+    for c in [WINE, PLUM, AUBERGINE] { remix(mut p, c, v3(0.38, 0.03, 0.11)) }
+    for c in [NAVY, INDIGO] { remix(mut p, c, v3(0.26, 0.24, 0.26)) }
+    for c in [ORANGE, TANGERINE, MARIGOLD, AMBER, TILE_GOLD] { remix(mut p, c, v3(1.0, 0.64, 0.06)) }
+    for c in [YELLOW, SUNFLOWER, LEMON] { remix(mut p, c, v3(1.0, 0.78, 0.14)) }
+    remix(mut p, SAGE, v3(0.54, 0.66, 0.26))
+    remix(mut p, GREEN, v3(0.36, 0.54, 0.24))
+    remix(mut p, DEEP_GREEN, v3(0.24, 0.42, 0.22))
+    remix(mut p, ZINC, v3(0.70, 0.70, 0.70))
+    p
+}
+
+fn altiplano_looks() -> Vec<Look> {
+    let l = sun_looks()
+    let warm = v3(0.10, 0.34, 0.26)
+    let cool = v3(0.28, 0.31, 0.16)
+    set_look(mut l, ALTIPLANO_BLOOM, Look { pale: 1.25, rough: 0.0, thin: 0.4, wash: v3(0.86, 0.06, 0.16), lined: false, ink: 10, edge: 10, line: 0.4, most: 0.3, pencil: 0.5, dabbed: true, cool: v3(0.14, 0.36, 0.22), ember: warm })
+    set_look(mut l, ALTIPLANO_GOLDBLOOM, Look { pale: 1.35, rough: 0.0, thin: 0.4, wash: v3(1.0, 0.7, 0.1), lined: false, ink: 7, edge: 7, line: 0.4, most: 0.25, pencil: 0.4, dabbed: true, cool: v3(0.02, 0.26, 0.34), ember: v3(0.02, 0.28, 0.36) })
+    set_look(mut l, ALTIPLANO_BED, Look { pale: 1.0, rough: 0.0, wash: v3(0.62, 0.04, 0.13), lined: false, ink: 10, edge: 10, line: 0.5, most: 0.4, pencil: 1.0, dabbed: true, cool: v3(0.14, 0.30, 0.22), ember: warm })
+    set_look(mut l, ALTIPLANO_GREENBED, Look { pale: 1.05, rough: 0.0, wash: v3(0.43, 0.49, 0.27), lined: false, ink: 6, edge: 6, line: 0.5, most: 0.45, pencil: 0.6, dabbed: true, cool: v3(0.28, 0.26, 0.23) })
+    set_look(mut l, ALTIPLANO_WALL, Look { lay: .Cobble, w: 0.75, h: 0.48, bevel: 0.08, pale: 1.1, rough: 0.08, motley: 0.9, wash: v3(0.82, 0.62, 0.46), pitch: 12.0, ink: 7, edge: 7, line: 0.8, most: 0.32, pencil: 0.8, cool: v3(0.26, 0.30, 0.18), crisp: true })
+    set_look(mut l, ALTIPLANO_ASHLAR, Look { lay: .Ashlar, w: 1.1, h: 0.62, bevel: 0.07, pale: 1.1, rough: 0.06, motley: 0.5, wash: v3(0.90, 0.76, 0.60), pitch: 10.0, ink: 7, edge: 7, line: 0.85, most: 0.5, pencil: 0.7, cool })
+    set_look(mut l, ALTIPLANO_BLOCK, Look { pale: 1.1, rough: 0.10, wash: v3(0.90, 0.76, 0.60), pitch: 10.0, ink: 7, edge: 7, line: 0.9, most: 0.5, pencil: 0.7, cool })
+    set_look(mut l, ALTIPLANO_CRAG, Look { pale: 0.95, rough: 0.2, wash: v3(0.30, 0.30, 0.33), ink: 11, edge: 11, pitch: 14.0, line: 0.8, most: 0.4, pencil: 0.7, cool: v3(0.33, 0.32, 0.24) })
+    set_look(mut l, ALTIPLANO_SNOWY, Look { pale: 1.4, rough: 0.05, wash: v3(0.98, 0.98, 1.0), pitch: 12.0, ink: 8, edge: 8, line: 0.9, most: 0.2, pencil: 0.3, cool: v3(0.32, 0.26, 0.12), sunny: 0.3 })
+    set_look(mut l, ALTIPLANO_EARTH, Look { h: 0.7, pale: 1.05, wash: v3(0.76, 0.48, 0.38), most: 0.5, cool, ..look_of(l, LOAMY) })
+    set_look(mut l, ALTIPLANO_PAVE, Look { lay: .Cobble, w: 0.6, h: 0.5, bevel: 0.05, pale: 1.2, rough: 0.04, motley: 0.4, wash: v3(0.96, 0.84, 0.70), ink: 7, most: 0.35, pencil: 0.5, cool })
+    set_look(mut l, ALTIPLANO_PLASTER, Look { pale: 1.15, rough: 0.06, wash: v3(1.0, 0.94, 0.84), pitch: 11.0, ink: 7, tinted: true, most: 0.5, pencil: 0.7, ember: warm })
+    set_look(mut l, ALTIPLANO_TILE, Look { lay: .Scale, w: 0.36, h: 0.46, bevel: 0.03, pale: 1.05, rough: 0.03, motley: 0.6, wash: v3(0.82, 0.38, 0.24), pitch: 9.0, ink: 7, edge: 7, most: 0.5, tinted: true, cool: v3(0.14, 0.32, 0.24), ember: warm })
+    set_look(mut l, ALTIPLANO_CLOTH, Look { pale: 1.1, thin: 0.35, rough: 0.0, wash: v3(0.86, 0.06, 0.16), pitch: 9.0, line: 0.8, ink: 10, tinted: true, most: 0.4, pencil: 0.3, ember: warm })
+    set_look(mut l, ALTIPLANO_PAINT, Look { pale: 1.2, rough: 0.0, wash: v3(0.86, 0.06, 0.16), pitch: 9.0, ink: 10, tinted: true, most: 0.4, line: 0.85, pencil: 0.35, ember: warm })
+    set_look(mut l, ALTIPLANO_FLEECE, Look { pale: 1.15, rough: 0.25, wash: v3(0.98, 0.94, 0.86), pitch: 6.0, ink: 7, edge: 7, line: 0.9, most: 0.45, tinted: true, pencil: 0.3 })
+    set_look(mut l, ALTIPLANO_TIMBER, Look { pale: 1.05, rough: 0.04, wash: v3(0.60, 0.34, 0.20), pitch: 8.0, ink: 7, tinted: true, most: 0.6, line: 0.9, pencil: 0.6, ember: warm })
+    set_look(mut l, ALTIPLANO_GLASS, Look { pale: 1.3, rough: 0.0, wash: v3(0.26, 0.27, 0.30), lined: false, ink: 8, edge: 8, line: 0.7, most: 0.2, pencil: 0.2, cool: v3(0.16, 0.14, 0.10) })
+    set_look(mut l, ALTIPLANO_GILT, Look { pale: 1.4, rough: 0.0, wash: v3(1.0, 0.74, 0.18), pitch: 7.0, ink: 7, edge: 7, line: 0.8, most: 0.3, pencil: 0.2, cool: v3(0.04, 0.24, 0.30) })
+    set_look(mut l, ALTIPLANO_SOIL, Look { wash: v3(0.66, 0.46, 0.36), pale: 1.0, pencil: 0.8, most: 0.4, ..look_of(l, BEDSOIL) })
+    set_look(mut l, ALTIPLANO_STONE, Look { pale: 1.15, rough: 0.05, wash: v3(0.92, 0.80, 0.66), ink: 7, edge: 7, line: 0.8, most: 0.45, pencil: 0.6, cool })
+    set_look(mut l, ALTIPLANO_POOL, Look { pale: 1.3, rough: 0.0, wash: v3(0.36, 0.52, 0.66), lined: false, ink: 8, edge: 8, line: 0.5, most: 0.2, pencil: 0.4, cool: v3(0.14, 0.10, 0.05), sunny: 0.0 })
+    set_look(mut l, ALTIPLANO_DARK, Look { pale: 0.7, rough: 0.0, wash: v3(0.26, 0.18, 0.17), ink: 11, edge: 11, line: 0.6, most: 0.4, pencil: 0.3, lined: false })
+    set_look(mut l, ALTIPLANO_CELLS, Look { lay: .Scale, w: 0.40, h: 0.44, pale: 1.1, most: 0.3, wash: v3(0.17, 0.19, 0.23), ink: 8, edge: 8, cool: v3(0.26, 0.26, 0.22), ..look_of(l, SOLAR) })
+
+    set_look(mut l, MEADOW, Look { wash: v3(0.84, 0.70, 0.38), ink: 7, edge: 7, cool: v3(0.24, 0.30, 0.18), most: 0.45, ..look_of(l, MEADOW) })
+    set_look(mut l, SOD, Look { wash: v3(0.80, 0.64, 0.34), ink: 7, edge: 7, cool: v3(0.24, 0.30, 0.18), ..look_of(l, SOD) })
+    set_look(mut l, WATER, Look { wash: v3(0.38, 0.54, 0.68), ink: 8, edge: 8, ..look_of(l, WATER) })
+    set_look(mut l, FALL, Look { wash: v3(0.62, 0.75, 0.88), ink: 8, edge: 8, pencil: 0.5, cool: v3(0.24, 0.18, 0.10), sunny: 0.0, ..look_of(l, FALL) })
+    set_look(mut l, FOAM, Look { wash: v3(0.95, 0.97, 0.99), ink: 8, edge: 8, ..look_of(l, FOAM) })
+    set_look(mut l, DIRT, Look { wash: v3(0.94, 0.76, 0.56), ..look_of(l, DIRT) })
+    set_look(mut l, ROCK, Look { wash: v3(0.74, 0.65, 0.58), pale: 1.0, most: 0.55, ..look_of(l, ROCK) })
+    set_look(mut l, PETAL, Look { pale: 1.2, ember: warm, ..look_of(l, PETAL) })
+    set_look(mut l, TIMBER, Look { pale: 1.05, ember: warm, ..look_of(l, TIMBER) })
+    set_look(mut l, ENAMEL, Look { ember: warm, pale: 1.15, ..look_of(l, ENAMEL) })
+    set_look(mut l, CANVAS, Look { ember: warm, pale: 1.2, ..look_of(l, CANVAS) })
+    set_look(mut l, INLAY, Look { pale: 1.2, ..look_of(l, INLAY) })
+    set_look(mut l, FRUIT, Look { pale: 1.3, ..look_of(l, FRUIT) })
+    set_look(mut l, FABRIC, Look { pale: 1.1, most: 0.6, ember: warm, ..look_of(l, FABRIC) })
+    set_look(mut l, SOLAR, Look { pale: 1.1, most: 0.3, wash: v3(0.17, 0.19, 0.23), ink: 8, edge: 8, cool: v3(0.26, 0.26, 0.22), ..look_of(l, SOLAR) })
+    l
+}
+
+fn altiplano_bloom_look(c: u32) -> u32 {
+    if c >= ALTIPLANO_MARIGOLD && c <= ALTIPLANO_CREAM { ALTIPLANO_GOLDBLOOM } else if c >= OWN_GREEN { ALTIPLANO_GREENBED } else { ALTIPLANO_BLOOM }
+}
+
+fn altiplano_under(c: u32) -> u32 {
+    match c {
+        ALTIPLANO_CRIMSON => ALTIPLANO_COCHINEAL
+        ALTIPLANO_CARMINE => ALTIPLANO_CRIMSON
+        ALTIPLANO_COCHINEAL => ALTIPLANO_WINE
+        ALTIPLANO_RASPBERRY => ALTIPLANO_CERISE
+        ALTIPLANO_ROSE => ALTIPLANO_RASPBERRY
+        ALTIPLANO_MARIGOLD => ALTIPLANO_AMBER
+        ALTIPLANO_GOLD => ALTIPLANO_AMBER
+        ALTIPLANO_OLIVE => ALTIPLANO_OLIVE_DEEP
+        ALTIPLANO_OLIVE_PALE => ALTIPLANO_OLIVE
+        _ => c
+    }
+}
+
+fn altiplano_light(c: u32) -> u32 {
+    match c {
+        ALTIPLANO_CRIMSON => ALTIPLANO_CARMINE
+        ALTIPLANO_COCHINEAL => ALTIPLANO_CRIMSON
+        ALTIPLANO_RASPBERRY => ALTIPLANO_ROSE
+        ALTIPLANO_MARIGOLD => ALTIPLANO_GOLD
+        ALTIPLANO_GOLD => BUTTER
+        ALTIPLANO_OLIVE => ALTIPLANO_OLIVE_PALE
+        _ => c
+    }
+}

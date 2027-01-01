@@ -1,0 +1,221 @@
+namespace city
+
+fn geyser_robe(n: u32, robe: u32, sash: u32) -> (Body, Wear) {
+    let (b, w) = casual(n, robe, robe)
+    (b, Wear { garb: .Robe, main: robe, under: sash, band: sash, legs: robe, long: 4.4, flare: 0.08, arms: 2, shorts: false, shoes: w.skin, ..w })
+}
+
+fn geyser_old(n: u32, robe: u32, sash: u32) -> (Body, Wear) {
+    let (b, w) = elder(n, robe, sash, robe)
+    (b, Wear { garb: .Robe, main: robe, under: sash, band: sash, long: 4.4, flare: 0.08, arms: 2, ..w })
+}
+
+fn geyser_kid(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let (b, w) = kid(n, top, legs)
+    (b, Wear { garb: .Shirt, under: top, main: top, legs, arms: 4, shorts: true, bib: false, shoes: w.skin, hose: 0, ..w })
+}
+
+fn geyser_hand(n: u32, top: u32, bib: u32) -> (Body, Wear) {
+    let (b, w) = grower(n, top, bib)
+    (b, Wear { hat: .Cap, hat_dye: GEYSER_COPPER, band: GEYSER_CREAM, boots: true, ..w })
+}
+
+fn Stage.geyser_bather(mut s: Stage, n: u32, suit: u32, towel: u32, child: bool) -> u32 needs { std.tasks.Tasks } {
+    let (b, w) = if child { geyser_kid(n, suit, suit) } else { casual(n, suit, suit) }
+    let wear = if b.woman { Wear { garb: .Gown, main: suit, under: suit, band: suit, arms: 5, long: 1.0, style: .Bun, shoes: w.skin, ..w } }
+        else { Wear { garb: .Shirt, main: w.skin, under: w.skin, band: 0, legs: suit, arms: 5, shorts: true, shoes: w.skin, ..w } }
+    let who = somebody(b, wear, s.seed + n)
+    if towel > 0 {
+        let back = who.head.put(sized(who.body.head_size()).then(shift(0.0, 0.46, -0.02)).then(turn_x(-0.12)))
+        who.head.use(FABRIC, towel)
+        who.head.box(-0.36, 0.0, -0.24, 0.36, 0.16, 0.24)
+        who.head.use(FABRIC, if towel == GEYSER_CHALK { GEYSER_TURQ } else { GEYSER_CHALK })
+        who.head.box(-0.37, 0.06, -0.25, 0.37, 0.10, 0.25)
+        who.head.at = back
+    }
+    s.folk.push(who)
+    s.folk.len().to_u32() - 1
+}
+
+fn Kit.geyser_pose(mut k: Kit, stage: Stage, who: u32, p: Pose, place: Xf) -> (Bones, Xf) {
+    let f_ = stage.folk[who.to_u64()]
+    let q = k.person(f_, p, place)
+    (q, place.then(sized(f_.body.tall / 1.75)))
+}
+
+fn Kit.geyser_spray(mut k: Kit, a: V3, b: V3, arc: f32, u: f32, n: u64, seed: u32) {
+    for i in 0..n {
+        let h = hash2(seed, i.to_u32())
+        let q = u * 1.3 - unit(h) * 0.3
+        if q < 0.0 || q > 1.0 { continue }
+        let off = v3(sway(hash(h)) * 0.3, 0.0, sway(hash(h + 1)) * 0.3)
+        let lift_ = arc * (0.7 + 0.6 * unit(hash(h + 2)))
+        let p0 = a.lerp(b.add(off), q).add(v3(0.0, lift_ * 4.0 * q * (1.0 - q), 0.0))
+        let q1 = max(q - 0.12, 0.0)
+        let p1 = a.lerp(b.add(off), q1).add(v3(0.0, lift_ * 4.0 * q1 * (1.0 - q1), 0.0))
+        k.faint_mark([p0, p0.lerp(p1, 0.5), p1], 5.0, if i % 3 == 0 { 14 } else { 1 }, 1.0)
+        if i % 4 == 0 { k.use(GEYSER_JET, GEYSER_SPRAY); k.ball(p0, v3(0.045, 0.045, 0.045), 6) }
+    }
+}
+
+fn Kit.geyser_bathe(mut k: Kit, stage: Stage, who: u32, kind: u64, t: f32) {
+    let w = sin(t * TAU)
+    let from = k.tris.len()
+    let dots = k.dots.len()
+    let big = stage.folk[who.to_u64()].body.tall / 1.75
+    let o: f32 = -0.45
+    let sink = shift(0.0, -0.80 * big + 0.015 * w, 0.0)
+    let base_ = Pose { hips: v3(0.0, o, 0.0), hip_turn: v3(0.0, -0.15, 0.0), chest: v3(0.1 * w, -0.05, 0.0), head: v3(0.35 * w, -0.15, 0.05 * w),
+        foot_l: v3(0.12, 0.05, -0.15), foot_r: v3(-0.12, 0.05, -0.15), beat: t * TAU,
+        left: arm_to(0.55, 1.30 + o, 0.15 + 0.05 * w, 0), right: arm_to(-0.55, 1.30 + o, 0.15 - 0.05 * w, 0) }
+    match kind {
+        0 => { let _ = k.geyser_pose(stage, who, base_, sink) }
+        1 => {
+            let c = cos(t * TAU)
+            let _ = k.geyser_pose(stage, who, Pose { chest: v3(0.25 * w, 0.1, 0.0), head: v3(-0.2 * w, -0.05, 0.0),
+                left: arm_to(0.35 + 0.2 * c, 1.28 + o + 0.08 * w, 0.3 + 0.25 * w, 2), right: arm_to(-0.35 - 0.2 * c, 1.28 + o - 0.08 * w, 0.3 - 0.25 * w, 2), ..base_ }, sink)
+        }
+        6 => {
+            let hit = max(step(0.3, 0.0, t), step(0.75, 1.0, t))
+            let hy = mix(1.62, 1.98, hit) + o
+            let hz = mix(0.3, 0.25, hit)
+            let hx = mix(0.34, 0.2, hit)
+            let _ = k.geyser_pose(stage, who, Pose { chest: v3(0.0, mix(0.05, -0.12, hit), 0.0), head: v3(0.0, -0.3, 0.0),
+                left: reach(v3(hx, hy, hz), v3(1.0, -0.3, 0.0), V3 {}, V3 {}, 2), right: reach(v3(-hx, hy, hz), v3(1.0, -0.3, 0.0), V3 {}, V3 {}, 2), ..base_ }, shift(0.0, -0.55 * big + 0.14 * hit, 0.0))
+        }
+        2 => {
+            let go = between_(t, 0.25, 0.8, 0.15)
+            let up = shift(0.0, -0.55 * big + 0.05 * go, 0.0)
+            let hy = mix(1.05, 1.55, go) + o
+            let hz = mix(0.25, 0.6, go)
+            let _ = k.geyser_pose(stage, who, Pose { chest: v3(0.0, mix(0.3, -0.1, go), 0.0), head: v3(0.0, -0.1, 0.0), left: arm_to(0.22, hy, hz, 2), right: arm_to(-0.22, hy, hz, 2), ..base_ }, up)
+            if t > 0.28 && t < 0.95 { k.geyser_spray(v3(0.0, 0.05, 0.4), v3(0.0, 0.1, 1.5), 0.6, (t - 0.28) / 0.6, 22, who) }
+        }
+        3 => {
+            let p = Pose { foot_l: v3(0.2, 0.1, 0.0), foot_r: v3(-0.2, 0.1, 0.05 * w), left: arm_to(0.7, 1.35 + 0.08 * w, 0.0, 0), right: arm_to(-0.7, 1.35 - 0.08 * w, 0.0, 0), head: v3(0.0, 0.25, 0.0), beat: t * TAU }
+            let _ = k.geyser_pose(stage, who, p, shift(0.0, -0.10 + 0.02 * w, 0.9 * big).then(turn_x(-PI * 0.5 + 0.06)))
+        }
+        4 => {
+            let s = sin(t * TAU * 2.0)
+            let _ = k.geyser_pose(stage, who, Pose { head: v3(0.0, -0.15, 0.0), right: arm_to(-0.32 - 0.08 * s, 1.85 + o, 0.12, 2), ..base_ }, sink.then(shift(0.0, 0.15 * big, 0.0)))
+        }
+        _ => {
+            let up = between_(t, 0.15, 0.85, 0.2)
+            let hand = v3(-0.3, 1.25 + o, 0.4).lerp(v3(-0.12, 1.62 + o, 0.25), up)
+            let (q, body) = k.geyser_pose(stage, who, Pose { head: v3(-0.3 * up, 0.1, 0.0), right: arm_to(hand.x, hand.y, hand.z, 1), ..base_ }, sink)
+            let c = body.point(grip_at(q, 1)).add(v3(0.0, 0.0, 0.0))
+            let cup = c.add(v3(0.15, 0.05, -0.05))
+            k.use(CASK, HONEYWOOD)
+            k.rod(c, cup, 0.015, 4)
+            k.drum(cup.x, cup.y - 0.05, cup.z, 0.07, 0.1)
+            if up > 0.9 { for i in 0..3 { let x = f(i) * 0.04 - 0.04; k.faint_mark([cup.add(v3(x, 0.0, 0.0)), cup.add(v3(x, -0.2, 0.02)), cup.add(v3(x * 2.0, -0.45, 0.03))], 3.5, 1, 0.9) } }
+        }
+    }
+    if kind != 3 { k.geyser_submerge(from, dots, k.at.o.y - 0.06) }
+    k.geyser_ripple(V3 {}, if kind == 3 { 0.8 } else { 0.38 }, t)
+}
+
+fn Kit.geyser_submerge(mut k: Kit, from: u64, dots: u64, y: f32) {
+    let n = from
+    for i in from..k.tris.len() {
+        let q = k.tris[i]
+        if q.a.y < y && q.b.y < y && q.c.y < y { continue }
+        k.tris[n] = Tri { a: v3(q.a.x, max(q.a.y, y), q.a.z), b: v3(q.b.x, max(q.b.y, y), q.b.z), c: v3(q.c.x, max(q.c.y, y), q.c.z), ..q }
+        n += 1
+    }
+    k.tris.truncate(n)
+    for i in dots..k.dots.len() { if k.dots[i].y < y { k.dots[i] = v3(k.dots[i].x, y, k.dots[i].z) } }
+}
+
+fn Kit.geyser_trolley(mut k: Kit, stage: Stage, t: f32) {
+    let w = sin(t * TAU)
+    for z in [-0.6f32, 0.6, -2.3, -1.6] { for m in [-1.0f32, 1.0] {
+        let b = k.put(shift(m * 0.4, 0.2, z).then(turn_y(PI * 0.5)).then(turn_z(t * TAU)))
+        k.use(GEYSER_METAL, GEYSER_RUST)
+        k.prism(ring2(0.0, 0.0, 0.2, 14), -0.04, 0.04)
+        k.use(GEYSER_METAL, GEYSER_GOLD)
+        k.box(-0.16, -0.03, 0.04, 0.16, 0.03, 0.06)
+        k.box(-0.16, -0.03, -0.06, 0.16, 0.03, -0.04)
+        k.at = b
+    } }
+    k.use(GEYSER_DECK, 0)
+    k.box(-0.6, 0.32, -0.95, 0.6, 0.44, 0.95)
+    k.use(ENAMEL, GEYSER_TEAL)
+    k.box(-0.62, 0.26, -0.97, 0.62, 0.34, 0.97)
+    k.use(GEYSER_METAL, 0)
+    k.taper(0.0, 0.44, 0.0, 0.3, 0.4, 0.9, 0.14, 0.14)
+    let piv = v3(0.0, 1.36, 0.0)
+    let e = v3(0.0, 0.22 * w, 0.42)
+    k.use(GEYSER_TIMBER, GEYSER_WOOD)
+    k.beam(piv.sub(e), piv.add(e), 0.08, 0.08)
+    for s in [-1.0f32, 1.0] { let g = piv.go(e, s); k.rod(g.add(v3(-0.3, 0.0, 0.0)), g.add(v3(0.3, 0.0, 0.0)), 0.03, 6) }
+    for i in 0..2 {
+        let s: f32 = if i == 0 { 1.0 } else { -1.0 }
+        let who = GEYSER_P_PUMP + i.to_u32()
+        let big = stage.folk[who.to_u64()].body.tall / 1.75
+        let g = piv.go(e, s)
+        let hy = (g.y - 0.44) / big
+        let hz = (0.78 - 0.42) / big
+        let down = 0.5 - 0.5 * w * s
+        let p = Pose { hips: v3(0.0, -0.05 - 0.12 * down, -0.05), chest: v3(0.0, 0.15 + 0.35 * down, 0.0), head: v3(0.0, -0.2 * down, 0.0),
+            foot_l: v3(0.14, 0.085, 0.12), foot_r: v3(-0.14, 0.085, -0.1), left: arm_to(0.18, hy, hz, 1), right: arm_to(-0.18, hy, hz, 1), beat: t * TAU }
+        let _ = k.geyser_pose(stage, who, p, spot(0.0, 0.44, s * 0.78, if i == 0 { PI } else { 0.0 }))
+    }
+    k.use(GEYSER_METAL, GEYSER_IRON)
+    k.rod(v3(0.0, 0.36, -0.95), v3(0.0, 0.36, -1.3), 0.04, 5)
+    k.use(GEYSER_BOARDS, GEYSER_WOOD)
+    k.taper(0.0, 0.3, -1.95, 0.9, 1.1, 0.6, 1.2, 1.4)
+    k.use(GEYSER_METAL, 0)
+    k.box(-0.62, 0.86, -2.67, 0.62, 0.94, -1.23)
+    k.dice = dice(99)
+    k.geyser_crystals(v3(-0.2, 0.9, -2.2), 0.7, GEYSER_SULFUR)
+    k.geyser_crystals(v3(0.25, 0.9, -1.7), 0.55, GEYSER_AMBER)
+    k.geyser_crystals(v3(0.2, 0.9, -2.35), 0.5, GEYSER_AQUA)
+    k.use(GEYSER_TIMBER, 0)
+    k.rod(v3(0.55, 0.9, -2.6), v3(0.55, 2.3, -2.6), 0.025, 5)
+    k.use(CANVAS, GEYSER_COPPER)
+    k.sheet(6, 2, { u, v => v3(0.55 + 0.1 * sin(u * 5.0 - t * TAU) * u, 2.3 - v * 0.35 * (1.0 - u), -2.6 - u * 0.7) })
+}
+
+fn geyser_player(i: u64) -> V3 {
+    let list: [(f32, f32); 3] = [(-3.5, -1.6), (-1.6, -2.6), (-0.2, -1.2)]
+    vat(list[i % 3].0, 3.06, list[i % 3].1)
+}
+
+fn geyser_game_mid() -> V3 { geyser_player(0).add(geyser_player(1)).add(geyser_player(2)).mul(1.0 / 3.0) }
+
+const GEYSER_RALLY: u64 = 48
+
+fn geyser_ball_at(u: f32) -> V3 {
+    let s = fract(u) * 3.0
+    let i = umin(s.to_u64(), 2)
+    let q = s - f(i)
+    let mid = geyser_game_mid()
+    let a = geyser_player(i)
+    let b = geyser_player(i + 1)
+    let pa = a.go(mid.sub(a).norm(), 0.3).add(v3(0.0, 1.4, 0.0))
+    let pb = b.go(mid.sub(b).norm(), 0.3).add(v3(0.0, 1.4, 0.0))
+    pa.lerp(pb, q).add(v3(0.0, 1.7 * 4.0 * q * (1.0 - q), 0.0))
+}
+
+fn Kit.geyser_ball(mut k: Kit, r: f32, t: f32) {
+    let b = k.put(shift(0.0, r, 0.0).then(turn_x(0.5)).then(turn_z(t * TAU / 3.0)))
+    k.cloth(12, 8, 1.0, 0, { u, _ => (GEYSER_SOFT, nth([GEYSER_COPPER, GEYSER_CHALK], (u * 12.0).to_u64())) }, { u, v =>
+        let a = u * TAU
+        let g = (v - 0.5) * PI * 0.98
+        v3(cos(a) * cos(g) * r, sin(a) * cos(g) * r, sin(g) * r)
+    })
+    k.at = b
+}
+
+fn Kit.geyser_ring(mut k: Kit, t: f32) {
+    let b = k.put(shift(0.0, 0.06 + 0.02 * sin(t * TAU), 0.0).then(turn_x(0.06 * sin(t * TAU))))
+    k.cloth(24, 8, 1.0, 0, { u, _ => (GEYSER_SOFT, if (u * 8.0).to_u64() % 2 == 0 { GEYSER_COPPER } else { GEYSER_CREAM }) }, { u, v =>
+        let a = u * TAU
+        let g = v * TAU
+        let rr = 0.36 + 0.13 * cos(g)
+        v3(cos(a) * rr, 0.11 * sin(g), sin(a) * rr)
+    })
+    k.at = b
+    k.geyser_ripple(V3 {}, 0.52, t)
+}

@@ -1,0 +1,77 @@
+namespace city
+
+fn Kit.gorge_bridge(mut k: Kit, a: V3, b: V3, wide: f32, rise: f32) {
+    let d = b.sub(a)
+    let len = d.len()
+    let back = k.put(spot(a.x, a.y, a.z, std.f32.atan2(d.x, d.z)))
+    let h = wide * 0.5
+    let n = (len / 0.3).to_u64()
+    for i in 0..n {
+        let t = (f(i) + 0.5) / f(n)
+        let slope = rise * PI * cos(t * PI) / len
+        let p = k.put(shift(0.0, arch_deck(t, rise) + 0.08, len * t).then(turn_x(-std.f32.atan2(slope, 1.0))))
+        k.use(TIMBER, if i % 3 == 0 { CEDAR } else { HONEYWOOD })
+        k.box(-h, -0.08, -len / f(n) * 0.47, h, 0.0, len / f(n) * 0.47)
+        k.at = p
+    }
+    for m in [1.0f32, -1.0] {
+        let line = [v3(m * h, arch_deck(f(i) / 20.0, rise) + 0.08, len * f(i) / 20.0) for i in 0..21]
+        k.use(GORGE_LACQUER, 0)
+        k.sweep([p.add(v3(0.0, -0.12, 0.0)) for p in line], [v2(-0.16, -0.07), v2(-0.16, 0.07), v2(0.16, 0.07), v2(0.16, -0.07), v2(-0.16, -0.07)], v3(1.0, 0.0, 0.0), false)
+        k.tube([p.add(v3(0.0, 0.95, 0.0)) for p in line], [0.06], 8)
+        k.tube([p.add(v3(0.0, 0.72, 0.0)) for p in line], [0.035], 6)
+        k.tube([p.add(v3(0.0, 0.3, 0.0)) for p in line], [0.03], 6)
+        for i in 0..11 {
+            let p = line[i * 2]
+            let big = i == 0 || i == 10 || i == 5
+            k.use(GORGE_LACQUER, 0)
+            k.rod(p.add(v3(0.0, -0.2, 0.0)), p.add(v3(0.0, if big { 1.2 } else { 0.95 }, 0.0)), if big { 0.09 } else { 0.04 }, 8)
+            if big {
+                k.use(METAL, BRASS)
+                k.turned(p.x, p.y + 1.2, p.z, [v2(0.11, 0.0), v2(0.13, 0.1), v2(0.06, 0.22), v2(0.0, 0.32)], 12)
+            }
+        }
+        k.use(GORGE_LACQUER, GORGE_CRIMSON)
+        for i in [6u64, 14] { let p = line[i]; k.rod(v3(p.x * 0.9, -1.2, p.z), p, 0.11, 8) }
+    }
+    k.use(GORGE_MASONRY, 0)
+    for z in [0.0f32, len] { k.box(-h - 0.3, -0.6, z - 0.4, h + 0.3, 0.06, z + 0.4) }
+    k.at = back
+}
+
+fn gorge_on_bridge(a: V3, b: V3, rise: f32, x: f32, z: f32) -> f32 {
+    let d = v2(b.x - a.x, b.z - a.z)
+    let q = v2(x - a.x, z - a.z)
+    let t = q.dot(d) / d.dot(d)
+    if t <= 0.0 || t >= 1.0 { return 0.0 }
+    if q.sub(d.mul(t)).len() > 1.2 { return 0.0 }
+    arch_deck(t, rise) + 0.08
+}
+
+fn Kit.gorge_spinner(mut k: Kit, p: V3, tall: f32) {
+    k.use(GORGE_MASONRY, 0)
+    k.drum(p.x, p.y - 0.3, p.z, 0.5, 0.7)
+    k.use(TIMBER, GORGE_CREAM)
+    k.tube([p, p.add(v3(0.0, tall, 0.0))], [0.13, 0.07], 10)
+    k.moving(M_HELIX, shift(p.x, p.y + tall - 0.2, p.z), 0.7, 3.0, GORGE_VERMILION, GORGE_CREAM, 12, 1, 80.0)
+    k.stands_on(p.y)
+}
+
+fn Kit.gorge_lookout(mut k: Kit) {
+    let r: f32 = 1.6
+    k.use(DECK, 0)
+    k.drum(0.0, -0.1, 0.0, r, 0.22)
+    k.use(GORGE_LACQUER, 0)
+    k.turned(0.0, -0.16, 0.0, [v2(r + 0.03, 0.0), v2(r + 0.03, 0.18)], 32)
+    k.use(TIMBER, GORGE_BARK)
+    for i in 0..5 {
+        let o = heading(0.3 + f(i) * 0.63)
+        k.bough([v3(0.0, -3.0, -1.6), v3(o.x * 0.5, -1.4, -0.6), o.mul(r * 0.9).add(v3(0.0, -0.15, 0.0))], 0.12, 0.08, 6)
+    }
+    let rail = [v3(cos(a) * (r - 0.1), 0.12, sin(a) * (r - 0.1)) for a in [-0.9 + f(i) * 0.35 for i in 0..15]]
+    k.railing(rail, 0.95, 0.45, GORGE_LACQUER, 0)
+    k.use(TIMBER, GORGE_BARK)
+    k.post(1.0, 0.0, -0.9, 0.07, 4.2)
+    k.use(METAL, BRASS)
+    k.orb(v3(1.0, 4.25, -0.9), 0.1)
+}

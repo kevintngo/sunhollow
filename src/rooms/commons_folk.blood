@@ -1,0 +1,147 @@
+namespace city
+
+fn cm_turn(m: Xf) -> f32 { std.f32.atan2(m.z.x, m.z.z) }
+
+fn Stage.cm_at(mut s: Stage, p: (Body, Wear), m: Xf, x: f32, z: f32, turn: f32, d: Doing) needs { std.tasks.Tasks } {
+    s.here(p, m.point(v3(x, 0.0, z)), cm_turn(m) + turn, d)
+}
+
+fn cm_sq(r: f32, t: f32) -> V3 { vat(CM_PLAZA.x + r, 0.06, CM_PLAZA.y + t) }
+
+fn cm_ground(x: f32, z: f32) -> f32 {
+    let (a, b) = cm_bridge()
+    let d = b.sub(a)
+    let u = v3(x, 0.0, z).sub(a).dot(d) / d.dot(d)
+    if u > 0.0 && u < 1.0 && a.go(d, u).sub(v3(x, 0.0, z)).len() < 1.0 { return arch_deck(u, CM_RISE) }
+    if in_view(x, z).sub(CM_PLAZA).len() < CM_PLAZA_R { 0.05 } else { 0.0 }
+}
+
+fn commons_folk() -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(200)
+    s.cm_cast()
+
+    let rail = cm_rail()
+    s.shuttle(0, [along_line(rail, mix(CM_HOME, CM_AWAY, f(i) / 30.0)).add(v3(0.0, -3.0, 0.0)) for i in 0..31], 130, 40, 1, 1, 48, true, 100.0)
+    s.late(80)
+    s.cm_play()
+
+    s.here(tunic(53, CM_PLUM, LINEN, CM_PLUM), cm_sq(-0.9, -1.9), TO_US + 0.3, doing(.Violin))
+    s.here(casual(54, CM_IVORY, WALNUT), cm_sq(0.2, -2.1), TO_US, doing(.Lute))
+    s.here(jacketed(55, CM_DEEP, LINEN, WALNUT), cm_sq(1.2, -1.75), TO_US - 0.4, doing(.Drum))
+    let man = s.dress(casual(56, CHALK, CM_PLUM))
+    let lady = s.dress(sundress(57, CM_CLAY, LINEN))
+    s.waltz(man, lady, [cm_sq(cos(f(i) * 1.2566) * 1.0 - 0.3, sin(f(i) * 1.2566) * 1.0 + 0.4) for i in 0..5], 6, 12)
+    s.pirouette(s.dress(kid(58, CM_CORAL, CM_PLUM)), cm_sq(1.7, 1.0), TO_US, 2)
+    s.here(kid(59, CM_PLUM, LINEN), cm_sq(-1.4, 1.5), TO_US + 1.2, doing(.Clap))
+    s.here(elder(60, WALNUT, LINEN, KHAKI), cm_sq(-1.8, -0.9), TO_US + 1.6, doing(.Listen))
+
+    s.cm_at(scarfed(elder(61, CM_PLUM, LINEN, KHAKI), CM_LILAC), cm_bench(0), -0.45, 0.05, 0.2, sitting(.Cheer, 0.45))
+    s.cm_at(kid(97, CM_LAVENDER, CM_PLUM), cm_bench(0), 0.45, 0.05, -0.3, Doing { act: .Talk, high: 0.45, side: -1.0 })
+    s.cm_at(cm_anyone(62), cm_bench(1), 0.4, 0.05, 0.0, Doing { act: .Talk, high: 0.45, side: -1.0 })
+    s.cm_at(cm_anyone(63), cm_bench(1), -0.4, 0.05, 0.0, sitting(.Talk, 0.45))
+
+    s.cm_at(aproned(grower(67, LINEN, MOSS), CHALK), cm_stall(0), 0.3, -0.45, 0.0, holding(.Sell, .Fruit, CM_CORAL))
+    s.cm_at(with_satchel(cm_anyone(68), CEDAR), cm_stall(0), -0.5, 1.75, PI, holding(.Stand, .Basket, CM_CLAY))
+    s.cm_at(hatted(aproned(casual(69, CHALK, CEDAR), WHEAT), .Cap, CHALK, 0), cm_stall(1), -0.2, -0.45, 0.0, holding(.Sell, .Bread, WHEAT))
+    s.cm_at(cm_anyone(70), cm_stall(1), 0.5, 1.3, PI + 0.2, holding(.Chat, .Loaf, WHEAT))
+    s.cm_at(kid(71, CM_LILAC, CM_SLATE), cm_stall(1), -0.4, 1.4, PI - 0.2, doing(.Point))
+    s.cm_at(hatted(sundress(72, CHALK, CM_VIOLET), .Wreath, 0, 0), cm_stall(2), 0.0, -0.45, 0.0, holding(.Sell, .Bloom, CM_VIOLET))
+    s.cm_at(cm_anyone(73), cm_stall(2), 0.6, 1.8, PI, holding(.Listen, .Bouquet, CM_LILAC))
+
+    let g = cm_gate()
+    s.cm_at(tunic(74, CM_PLUM, CM_STRAW, LINEN), g, -0.5, 1.6, 0.5, doing(.Chat))
+    s.cm_at(with_pack(cm_anyone(75), CM_CORAL), g, 0.5, 1.9, -0.9, holding(.Listen, .Basket, CM_DEEP))
+    let (ba, bb) = cm_bridge()
+    let walker = s.dress(straw_hat(grower(76, CM_IVORY, CM_PLUM), CM_VIOLET))
+    let end = ground_at(-1.2, 14.6)
+    let start = ground_at(-3.7, 5.5)
+    s.tour(walker, 0.0, holding(.Stroll, .Flowers, CM_VIOLET), [go_to(ba.x, ba.z), go_to(bb.x, bb.z), stop_for(end.x, end.z, TO_US + 0.4, holding(.Wave, .Flowers, CM_VIOLET), 12, 2, 2), go_to(bb.x, bb.z), go_to(ba.x, ba.z), stop_for(start.x, start.z, TO_US + 2.0, holding(.Stand, .Flowers, CM_VIOLET), 12, 3, 1)])
+    s.follow_ground({ x, z => cm_ground(x, z) })
+    s.beside(0, 0.4, Doing { act: .Dog, dye: WHEAT }, Doing { act: .Dog, dye: WHEAT, gait: 0.0 })
+    s.follow_ground({ x, z => cm_ground(x, z) })
+
+    let ap = cm_apple()
+    let picker = seen_from(ap, -0.4, 0.0, 1.75)
+    s.here(straw_hat(grower(77, CM_STRAW, CM_SLATE), CM_CLAY), picker, toward(picker, ap) + 0.5, Doing { act: .Pick, far: 1.9, dye: CM_CLAY })
+    let pr = cm_pear()
+    let kp = seen_from(pr, 1.5, 0.0, 0.9)
+    s.here(grower(98, CM_IVORY, CEDAR), kp, toward(kp, pr) - 0.4, Doing { act: .Pick, far: 1.85, dye: CM_GOLD })
+    s.animal(.Goat, CHALK, ground_at(-10.6, 2.2), 1.2)
+    s.animal(.Goat, FLEECE, ground_at(-11.4, 3.6), 2.6)
+    s.animal(.Goat, WALNUT, ground_at(-9.6, -0.1), 0.4)
+    s.tour(0, 0.0, Doing { act: .Goat, dye: CHALK, gait: 0.9 }, [vgo(-8.0, 4.6), vstop(-6.8, 4.2, 2.0, Doing { act: .Goat, dye: CHALK, gait: 0.0 }, 1), vgo(-9.0, 4.9), vstop(-10.6, 5.2, -0.5, Doing { act: .Goat, dye: CHALK, gait: 0.0 }, 1)])
+    s.here(kid(78, CM_CORAL, CM_SLATE), ground_at(-9.9, 3.3), TO_US - 1.6, doing(.Feed))
+    s.together = true
+    for i in 0..3 {
+        let p = vat(-10.4 + [0.0f32, 1.3, -0.2][i], 0.0, [0.2f32, 0.6, 1.5][i] - 0.4)
+        s.stay(s.dress(tunic(80 + i.to_u32(), nth([CHALK, CM_LAVENDER, CM_DEEP], i), LINEN, CHALK)), p, TO_US + 0.5, doing(.Stretch), 16, 4)
+    }
+    s.together = false
+    s.here(hatted(aproned(casual(84, CM_LILAC, KHAKI), LINEN), .Beret, CM_VIOLET, 0), ground_at(-6.6, 5.6), TO_US + 2.3, holding(.Paint, .Easel, CM_VIOLET))
+
+    let pc = cm_picnic()
+    s.cm_at(sundress(85, CM_DEEP, LINEN), pc, -0.8, -0.3, 1.2, sitting(.Talk, 0.08))
+    s.cm_at(casual(86, CM_STRAW, CM_SLATE), pc, 0.9, 0.4, -1.6, sitting(.Cheer, 0.08))
+    s.cm_at(kid(87, CM_CORAL, CHALK), pc, -0.5, 0.6, 2.2, sitting(.Sit, 0.08))
+    s.here(kid(88, CM_CORAL, CM_DEEP), ground_at(-0.2, 14.2), TO_US + 1.3, holding(.Stand, .Kite, CM_VIOLET))
+
+    s.cm_at(straw_hat(kid(89, CM_DEEP, KHAKI), CM_CORAL), cm_jetty().then(shift(0.0, 0.1, 0.0)), 0.0, 1.4, 0.6, doing(.Clap))
+    s.here(sundress(102, CM_DEEP, CHALK), ground_at(0.2, 10.4), TO_US + 2.2, doing(.Clap))
+    for i in 0..3 {
+        let o = f(i) * 0.5
+        s.glide(Doing { act: .Duck, dye: if i == 0 { WHITE } else { OCHRE }, side: if i == 0 { -1.0 } else { 1.0 } }, [vat(10.7 + o * 0.4, -CM_DROP, -2.0 + o * 0.6), vat(11.6 - o * 0.3, -CM_DROP, -0.6 + o * 0.6), vat(11.2, -CM_DROP, 0.6 + o * 0.5), vat(10.8 + o * 0.3, -CM_DROP, -0.6)], 260 + i * 24, 12, 6)
+    }
+    let pools: [V2; 3] = [v2(0.5, 7.9), v2(2.8, 9.3), v2(-0.9, 8.3)]
+    for i in 0..3 { s.glide(Doing { act: .Koi, dye: nth([CM_CORAL, CM_CLAY, CM_GOLD], i) }, wander(vat(pools[i].x, -CM_DROP + 0.01, pools[i].y), 0.4, 0.0, i.to_u32() + 4), 200 + i * 30, 14, 6) }
+
+    let y0 = cm_roof(0)
+    s.here(grower(90, CM_CORAL, CM_SLATE), vat(-4.6, y0, -9.4), TO_US - 0.3, Doing { act: .Water, dye: CM_LAVENDER })
+    s.here(cm_anyone(91), vat(8.6, y0, -5.6), TO_US - 1.2, holding(.Stand, .Crate, CM_CORAL))
+    s.cm_at(straw_hat(grower(103, CM_VIOLET, CM_SLATE), CM_LILAC), cm_roofbed(), 1.35, 0.2, -PI * 0.5 - 0.5, Doing { act: .Pick, far: 1.4, dye: CM_CLAY })
+    s.here(cm_anyone(92), vspot(-2.6, cm_roof(2), -10.6, -0.3).point(v3(0.0, 0.0, 0.05)), TO_US - 0.3, Doing { act: .Lute, high: 0.45, far: 1.0 })
+    s.here(casual(93, CM_STRAW, CM_PLUM), vat(2.6, cm_roof(2), -9.75), TO_US + 0.3, doing(.Wave))
+    s.cm_at(with_satchel(cm_anyone(94), WALNUT), cm_on_rail(CM_AWAY).then(shift(0.0, cm_deck(), 0.0)), -1.8, 0.8, 1.2, doing(.Wave))
+    s.cm_at(cm_anyone(95), cm_on_rail(CM_HOME).then(shift(0.0, cm_deck(), 0.0)), -1.9, -0.6, 1.4, holding(.Stand, .Crate, CM_CORAL))
+
+    s.butterfly(vat(-10.0, 1.3, 3.6), 1.5, WHITE)
+    s.butterfly(vat(-6.0, 1.5, -2.6), 1.2, CM_LILAC)
+    for i in 0..3 {
+        let o = aloft(-9.0 + 0.8 * f(i), 17.0 + 0.7 * f(i % 2), 2.0)
+        let path = [o.go(RIGHT, cos(f(q) * 1.2566) * 4.0).go(TOWARD, sin(f(q) * 1.2566) * 2.5).add(v3(0.0, 0.6 * sin(f(q) * 2.5), 0.0)) for q in 0..5]
+        s.glide(Doing { act: .Flyer, dye: CM_PLUM, high: 1.7, far: 0.3, side: 1.0 }, path, 200, 16, 8)
+    }
+    s.cm_life()
+    s
+}
+
+fn commons_move(mut k: Kit, i: u64, t: f32, stage: Stage) { if i == 0 { k.cm_ballgame(stage, t) } }
+
+fn commons_carried(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    match i {
+        0 => {
+            let _ = k.put(shift(0.0, 3.0, 0.0).then(sized(1.15)))
+            k.cm_tram()
+        }
+        1 => k.cm_skater(stage, t)
+        6 => k.cm_flower_cart(stage, t)
+        7 => k.cm_cabin(stage)
+        _ => k.cm_carried(i, t)
+    }
+}
+
+fn Kit.commons_spun(mut k: Kit, m: Mover, t: f32) {
+    match m.what {
+        CM_M_FOUNT => k.cm_jets(t)
+        CM_M_WHEEL => {
+            k.water_wheel(m.s, m.more, -t * TAU / 8.0)
+            for i in 0..10 {
+                let u = fract(t * 2.0 + f(i) * 0.37)
+                let a = -0.2 - 1.0 * unit(hash(i.to_u32()))
+                let p = v3(cos(a) * m.s, sin(a) * m.s * 0.6 - u * 0.6, (unit(hash(i.to_u32() + 9)) - 0.5) * m.more)
+                k.faint_mark([p, p.add(v3(0.03, -0.18, 0.0))], 3.5, if i % 2 == 0 { 1 } else { 14 }, 0.9)
+            }
+        }
+        CM_M_SPINNER => k.cm_spinner(m.s, m.one, m.two, t)
+        _ => {}
+    }
+}

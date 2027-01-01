@@ -1,0 +1,15 @@
+namespace city
+
+pub fn courts() -> Room {
+    let k = Kit.new(1010)
+    k.courts_ground()
+    k.courts_hall()
+    k.courts_tower()
+    k.courts_bowl()
+    k.courts_table(0)
+    k.courts_gym()
+    k.courts_park()
+    let day = Daylight { sun: v3(-0.30, 0.70, 0.65).norm(), sunlight: v3(2.9, 2.75, 2.5), skylight: v3(0.56, 0.62, 0.80), lamps: [] }
+    let tint = Tint { shade: v3(0.28, 0.30, 0.14), deep: v3(0.36, 0.40, 0.20), sun: v3(0.0, 0.02, 0.08), rich: 1.08 }
+    Room { kit: k, looks: courts_looks(), paints: courts_paints(), day, hand: Hand {}, tint, left: 19.0, right: 19.0, top: 26.0, bottom: 14.0 }
+}

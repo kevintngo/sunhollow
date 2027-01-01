@@ -1,0 +1,191 @@
+namespace city
+
+const SAKURA_BARE: u32 = 0
+const SAKURA_KASA: u32 = 1
+const SAKURA_FLOWER: u32 = 2
+const SAKURA_HEADBAND: u32 = 3
+const SAKURA_KERCHIEF: u32 = 4
+
+fn sakura_skin(n: u32) -> u32 { nth([PEACH, HONEY, FAIR, PEACH, BRONZE, HONEY, EBONY, FAIR], (hash(n * 3 + 7) % 8).to_u64()) }
+fn sakura_hair(n: u32) -> u32 { nth([RAVEN, RAVEN, CHESTNUT, RAVEN, WALNUT, RAVEN, AUBURN], (hash(n * 5 + 1) % 7).to_u64()) }
+
+fn sakura_kimono(n: u32, main: u32, sash: u32) -> (Body, Wear) {
+    let b = Body { girth: 0.98, ..grown_body(n, true) }
+    let styles: [Hair; 4] = [.Bun, .Bun, .Long, .Bob]
+    (b, Wear { garb: .Robe, skin: sakura_skin(n), hair: sakura_hair(n), style: styles[(n % 4).to_u64()], main, under: SAKURA_IVORY, band: sash, vest: sash, legs: main,
+        long: 4.9, flare: 0.07, arms: 2, shoes: SAKURA_CEDAR, hat_dye: SAKURA_FLOWER })
+}
+
+fn sakura_hakama(n: u32, top: u32, legs: u32, sash: u32) -> (Body, Wear) {
+    let w = n % 4 == 1
+    let b = grown_body(n, w)
+    let styles: [Hair; 4] = [.Short, .Tail, .Bun, .Swept]
+    (b, Wear { garb: .Robe, skin: sakura_skin(n), hair: sakura_hair(n), style: styles[(n % 4).to_u64()], main: top, under: SAKURA_IVORY, band: 0, vest: sash, legs,
+        long: 1.5, flare: 0.06, arms: if n % 2 == 0 { 2 } else { 0 }, shoes: SAKURA_INK, hat_dye: SAKURA_BARE, beard: if !w && n % 5 == 0 { .Chin } else { .No } })
+}
+
+fn sakura_worker(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let (b, w) = sakura_hakama(n, top, legs, SAKURA_VERMILION)
+    (b, Wear { arms: 1, hose: SAKURA_IVORY, long: 1.7, hat_dye: SAKURA_KASA, ..w })
+}
+
+fn sakura_old(n: u32, main: u32, sash: u32) -> (Body, Wear) {
+    let w = n % 2 == 0
+    let b = grown_body(n, w)
+    (Body { tall: b.tall - 0.08, ..b }, Wear { garb: .Robe, skin: sakura_skin(n), hair: SILVER, style: if w { .Bun } else if n % 3 == 0 { .Bald } else { .Short }, beard: if w { .No } else { .Long_ },
+        main, under: SAKURA_IVORY, band: sash, vest: sash, legs: main, long: 4.8, flare: 0.1, arms: 2, shoes: SAKURA_INK, hat_dye: SAKURA_BARE })
+}
+
+fn sakura_child(n: u32, top: u32, sash: u32) -> (Body, Wear) {
+    let (b, w) = kid(n, top, sash)
+    (b, Wear { garb: .Robe, skin: sakura_skin(n), hair: sakura_hair(n), style: if b.woman { if n % 2 == 0 { .Bob } else { .Tail } } else { .Short }, main: top, under: SAKURA_IVORY, band: sash, vest: sash,
+        legs: SAKURA_INDIGO, long: if b.woman { 4.2 } else { 2.6 }, flare: 0.1, arms: 2, bib: false, shorts: false, hose: 0, shoes: SAKURA_VERMILION, hat_dye: if b.woman { SAKURA_FLOWER } else { SAKURA_BARE }, ..w })
+}
+
+fn sakura_crowned(p: (Body, Wear), what: u32) -> (Body, Wear) { (p.0, Wear { hat_dye: what, ..p.1 }) }
+
+fn Kit.sakura_person(mut k: Kit, who: Who, p: Pose, place: Xf) -> Bones {
+    let q = k.person(who, p, place)
+    let b = who.body
+    let w = who.wear
+    let back = k.put(place.then(sized(b.tall / 1.75)))
+    let robe = match w.garb { .Robe => true, _ => false }
+    if robe && w.vest > 0 {
+        let t = trunk(b, q, 0.034)
+        k.use(FABRIC, w.under)
+        k.skin_over(t, 5.5, 5.95, -PI, PI, 20, 2, false, { _, _ => -0.006 })
+        for s in [1.0f32, -1.0] {
+            let line = [on_hoop(hoop_at(t, mix(5.6, 2.6, f(i) / 6.0)), mix(0.75 * s, -0.35 * s, f(i) / 6.0), 0.004 + 0.004 * s) for i in 0..7]
+            k.tube(line, [0.016], 5)
+        }
+        let wide = b.woman && w.long > 3.0
+        k.use(FABRIC, w.vest)
+        let t2 = trunk(b, q, 0.042)
+        k.skin_over(t2, if wide { 1.55 } else { 1.7 }, if wide { 2.75 } else { 2.25 }, -PI, PI, 28, 4, false, { _, _ => 0.004 })
+        if wide {
+            k.use(FABRIC, if w.vest == SAKURA_GOLD { SAKURA_VERMILION } else { SAKURA_GOLD })
+            k.skin_over(t2, 2.08, 2.22, -PI, PI, 28, 1, false, { _, _ => 0.009 })
+            k.use(FABRIC, w.vest)
+            let o = on_hoop(hoop_at(t2, 2.2), PI, 0.03)
+            let h = k.put(Xf { o, ..q.hips })
+            for s in [1.0f32, -1.0] { k.ball(v3(0.09 * s, 0.03, -0.02), v3(0.11, 0.08, 0.05), 10) }
+            k.ball(v3(0.0, 0.02, -0.05), v3(0.05, 0.06, 0.04), 8)
+            k.at = h
+        }
+    }
+    let bare = match w.hat { .No => true, _ => false }
+    if bare && w.hat_dye > 0 && w.hat_dye < 10 {
+        let hs = b.head_size()
+        let h = k.put(q.head.then(sized(hs)))
+        match w.hat_dye {
+            SAKURA_KASA => {
+                let _ = k.put(shift(0.0, 0.22, -0.04).then(turn_x(-0.12)))
+                k.cloth(24, 4, 1.0, 0, { u, v => (WICKER, if v > 0.75 { SAKURA_HONEY } else if (u * 12.0).to_u64() % 2 == 0 { SAKURA_STRAW } else { SAKURA_IVORY }) }, { u, v =>
+                    let a = u * TAU
+                    let r = 0.02 + 1.25 * v
+                    v3(sin(a) * r, 0.62 * (1.0 - v) - 0.05, cos(a) * r)
+                })
+                k.use(FABRIC, SAKURA_VERMILION)
+                for s in [1.0f32, -1.0] { k.tube([v3(0.4 * s, 0.3, 0.0), v3(0.36 * s, -0.4, 0.15), v3(0.0, -0.72, 0.25)], [0.025], 4) }
+            }
+            SAKURA_FLOWER => {
+                let c = v3(0.36, 0.36, -0.12)
+                k.use(SAKURA_FLY, SAKURA_P3)
+                k.sakura_floret(c, v3(0.8, 0.5, 0.3).norm(), 0.26, SAKURA_GOLD)
+                k.use(SAKURA_FLY, WHITE)
+                k.sakura_floret(c.add(v3(-0.05, 0.12, -0.2)), v3(0.6, 0.8, -0.2).norm(), 0.18, SAKURA_GOLD)
+                k.use(FABRIC, SAKURA_VERMILION)
+                k.rod(c, c.add(v3(0.08, -0.45, 0.0)), 0.03, 4)
+            }
+            SAKURA_HEADBAND => {
+                k.use(FABRIC, if w.main == WHITE || w.main == SAKURA_IVORY { SAKURA_VERMILION } else { WHITE })
+                k.turned(0.0, 0.22, -0.07, [v2(0.40, 0.0), v2(0.41, 0.08), v2(0.39, 0.16)], 20)
+                for s in [1.0f32, -1.0] { k.tube([v3(0.0, 0.3, -0.48), v3(0.15 * s, 0.2, -0.75), v3(0.25 * s, -0.1, -0.9)], [0.05, 0.05, 0.03], 4) }
+            }
+            _ => {
+                k.use(FABRIC, SAKURA_IVORY)
+                k.ball(v3(0.0, 0.24, -0.1), v3(0.42, 0.34, 0.47), 14)
+                k.ball(v3(0.0, 0.05, -0.55), v3(0.12, 0.1, 0.1), 8)
+            }
+        }
+        k.at = h
+    }
+    k.at = back
+    q
+}
+
+fn Kit.sakura_standard(mut k: Kit, grip: V3, t: f32, one: u32) {
+    let top = v3(grip.x - 0.05, 3.4, grip.z + 0.15)
+    let e = top.sub(grip).norm()
+    k.use(TIMBER, SAKURA_BAMBOO)
+    k.rod(grip.go(e, -0.6), top, 0.022, 6)
+    let o = top.go(e, -0.08)
+    k.rod(o, o.add(v3(0.0, 0.0, -0.7)), 0.016, 5)
+    k.use(SAKURA_GILT, 0)
+    k.orb(top.go(e, 0.05), 0.06)
+    k.cloth(6, 16, 1.0, 0, { u, v =>
+        let q = v2((u - 0.5) * 0.7, (v - 0.3) * 1.7)
+        let a = std.f32.atan2(q.y, q.x)
+        let mark_ = q.len() < 0.17 + 0.08 * cos(a * 5.0) || (abs(u - 0.5) < 0.3 && ((v > 0.55 && v < 0.62) || (v > 0.7 && v < 0.77)))
+        (SAKURA_SILK, if v > 0.92 { SAKURA_GOLD } else if mark_ { SAKURA_IVORY } else { one })
+    }, { u, v => o.add(v3(0.12 * u * sin(v * 6.0 - t * TAU + u * 2.0) + 0.05 * v * u, -1.7 * v, -0.7 * u - 0.15 * v * v)) })
+}
+
+fn Kit.sakura_fan(mut k: Kit, grip: V3, up: V3, n: V3, r: f32, one: u32, two: u32) {
+    let e = up.norm()
+    let side = square(n.cross(e), e)
+    let nn = e.cross(side)
+    k.cloth(16, 4, 1.0, 0, { u, v =>
+        let q = v2((u - 0.5) * 2.4, v - 0.55)
+        (SAKURA_SILK, if q.len() < 0.3 { SAKURA_VERMILION } else if v > 0.75 { two } else if v < 0.25 { SAKURA_IVORY } else { one })
+    }, { u, v =>
+        let a = (u - 0.5) * 2.7
+        let rr = mix(0.25, 1.0, v) * r
+        grip.go(e, cos(a) * rr).go(side, sin(a) * rr).go(nn, 0.03 * r * v * sin(u * 50.0))
+    })
+    k.use(SAKURA_WOOD, 0)
+    for i in 0..7 { let a = (f(i) / 6.0 - 0.5) * 2.7; k.rod(grip, grip.go(e, cos(a) * r * 0.3).go(side, sin(a) * r * 0.3), 0.008, 3) }
+}
+
+fn Kit.sakura_somebody(mut k: Kit, who: Who, d: Doing, t: f32, place: Xf) {
+    k.sakura_posed(who, pose_of(d, t, who.body), d, t, place)
+}
+
+fn Kit.sakura_posed(mut k: Kit, who: Who, p: Pose, d: Doing, t: f32, place: Xf) {
+    let q = k.sakura_person(who, p, place)
+    let back = k.put(place.then(sized(who.body.tall / 1.75)))
+    if d.hold == Prop.Pole {
+        k.sakura_standard(grip_at(q, 1), t, d.dye)
+        k.prop(Doing { hold: .Nothing, ..d }, t, q, who)
+    } else { k.prop(d, t, q, who) }
+    k.at = back
+}
+
+const SAKURA_REDRAWN: u32 = 100000000
+
+fn Stage.sakura_redraw(mut s: Stage) { s.sakura_redraw_at(s.actors.len() - 1) }
+
+fn Stage.sakura_redraw_at(mut s: Stage, a: u64) {
+    let n = s.actors[a].shots.len()
+    s.actors[a].shots = [Shot { who: SAKURA_REDRAWN + s.actors[a].shots[i].who * 1000000 + a.to_u32() * 1000 + i.to_u32(), part: 3, ..s.actors[a].shots[i] } for i in 0..n]
+    s.actors[a].ppm = if s.actors[a].fixed { 140.0 } else { 110.0 }
+}
+
+fn Kit.sakura_redrawn(mut k: Kit, id: u32, stage: Stage) {
+    let code = id - SAKURA_REDRAWN
+    let who = stage.folk[(code / 1000000).to_u64()]
+    let s = stage.actors[((code / 1000) % 1000).to_u64()].shots[(code % 1000).to_u64()]
+    let fine = k.fine
+    k.fine = fine * 0.5
+    if s.doing.act == Act.Twirl && s.k == 0.0 { let _ = k.put(turn_y(s.t * TAU)) }
+    if s.k == 0.0 { k.sakura_somebody(who, s.doing, s.t, Xf {}) } else {
+        let p = between(who.body, pose_of(s.doing, s.t, who.body), pose_of(s.next, s.t2, who.body), s.k)
+        k.sakura_posed(who, p, if s.k > 0.5 { s.next } else { s.doing }, if s.k > 0.5 { s.t2 } else { s.t }, Xf {})
+    }
+    k.fine = fine
+}
+
+fn Stage.sakura_here(mut s: Stage, p: (Body, Wear), at: V3, turn: f32, d: Doing) needs { std.tasks.Tasks } {
+    s.here(p, at, turn, d)
+    s.sakura_redraw()
+}

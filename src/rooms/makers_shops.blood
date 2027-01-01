@@ -1,0 +1,133 @@
+namespace city
+
+const MAKERS_LATHE: V2 = V2 { x: 2.0, y: 2.0 }
+const MAKERS_JOINERY: V2 = V2 { x: 4.7, y: 1.8 }
+
+fn Kit.makers_carpentry(mut k: Kit) {
+    k.use(MAKERS_INWOOD, MAKERS_WALNUT)
+    for x in [0.5f32, 2.0, 3.5] { k.box(x - 0.05, 1.2, 0.0, x + 0.05, 2.8, 0.4) }
+    for r in 0..4 { for i in 0..2 {
+        k.use(MAKERS_INWOOD, nth([MAKERS_HONEY, MAKERS_PLY, MAKERS_OAK, MAKERS_HONEY], r + i))
+        let o = 0.15 * f((r + i) % 3)
+        k.box(0.3 + o, 1.35 + 0.36 * f(r) + 0.1 * f(i), 0.05, 3.6 + o, 1.43 + 0.36 * f(r) + 0.1 * f(i), 0.38)
+    } }
+    k.makers_pegboard(4.3, 6.1, 1.3, 2.4)
+    let s = k.put(makers_side(2.7))
+    k.use(MAKERS_INWOOD, MAKERS_OAK)
+    k.box(0.2, 2.3, 0.0, 2.5, 2.4, 0.1)
+    for i in 0..7 {
+        let x = 0.4 + 0.32 * f(i)
+        let l = 0.6 + 0.2 * f(i % 3)
+        k.use(MAKERS_INSIDE, MAKERS_STEEL); k.box(x - 0.015, 2.3 - l, 0.1, x + 0.015, 2.45, 0.13)
+        k.use(MAKERS_INSIDE, MAKERS_BRICKRED)
+        k.box(x - 0.03, 2.38, 0.08, x + 0.16, 2.46, 0.15)
+        k.box(x - 0.03, 2.3 - l, 0.08, x + 0.16, 2.38 - l, 0.15)
+    }
+    k.makers_shelf(0.3, 2.4, 1.2, 0.3)
+    for i in 0..6 { k.makers_crock(0.5 + 0.34 * f(i), 1.2, 0.15, 0.8, 2 + i % 2, nth([MAKERS_HONEY, MAKERS_OAK, MAKERS_WALNUT], i)) }
+    k.at = s
+
+    let p = MAKERS_LATHE
+    k.makers_move_in(MAKERS_M_LATHE, shift(p.x, 0.0, p.y), 1.0, 0.0, 0, 0, 12, 1)
+    let g = MAKERS_JOINERY
+    let t = k.put(shift(g.x, 0.0, g.y))
+    k.makers_table(2.0, 0.85, 0.9, MAKERS_HONEY, MAKERS_OAK)
+    k.use(MAKERS_INWOOD, MAKERS_PLY)
+    k.box(-0.9, 0.9, -0.2, 0.1, 0.97, 0.15)
+    k.use(MAKERS_INSIDE, MAKERS_IRON)
+    k.block(0.75, 0.75, 0.48, 0.35, 0.2, 0.12)
+    k.use(MAKERS_INSIDE, MAKERS_BRICKRED)
+    k.block(0.5, 0.9, -0.15, 0.3, 0.1, 0.1)
+    k.makers_crate(-0.4, 0.26, 0.0, 0.9, MAKERS_OAK, MAKERS_PLY)
+    k.at = t
+    k.makers_move_in(MAKERS_M_BANDSAW, spot(5.3, 0.0, 3.5, 0.2), 1.0, 0.0, 0, 0, 12, 2)
+    k.makers_chair(0.8, 3.5, 0.9, MAKERS_BRICKRED)
+    k.makers_chair(1.5, 4.0, 0.5, MAKERS_OCHRE)
+    k.makers_stool(3.9, 3.9, 0.5, MAKERS_MUSTARD)
+    let tr = k.put(spot(2.9, 0.0, 3.5, 0.2))
+    k.use(MAKERS_INWOOD, MAKERS_OAK)
+    for x in [-0.6f32, 0.6] { for z in [-0.3f32, 0.3] { k.beam(v3(x, 0.0, z), v3(x, 0.6, 0.0), 0.07, 0.07) } }
+    for i in 0..3 { k.use(MAKERS_INWOOD, nth([MAKERS_PLY, MAKERS_HONEY, MAKERS_PLY], i)); k.box(-1.0 + 0.1 * f(i), 0.6 + 0.08 * f(i), -0.25, 1.0, 0.67 + 0.08 * f(i), 0.25 - 0.1 * f(i)) }
+    k.at = tr
+    k.makers_crate(0.6, 0.0, 0.6, 1.2, MAKERS_OAK, MAKERS_HONEY)
+    k.use(MAKERS_INSIDE, MAKERS_BRICKRED)
+    k.block(5.6, 0.0, 0.45, 0.9, 0.9, 0.5)
+    k.use(MAKERS_INSIDE, MAKERS_STEEL)
+    for i in 0..4 { k.box(5.3, 0.15 + 0.2 * f(i), 0.7, 5.9, 0.19 + 0.2 * f(i), 0.73) }
+    k.makers_move_in(MAKERS_M_FAN, shift(3.4, makers_cell_h(0), 1.7), 0.95, 1.3, MAKERS_OAK, 0, 8, 1)
+}
+
+const MAKERS_PRESS: V2 = V2 { x: 2.5, y: 1.7 }
+const MAKERS_INKING: V2 = V2 { x: 5.0, y: 1.7 }
+
+fn Kit.makers_printshop(mut k: Kit) {
+    k.use(MAKERS_INWOOD, MAKERS_OAK)
+    k.box(0.4, 0.0, 0.0, 6.0, 0.95, 0.6)
+    k.use(MAKERS_INWOOD, MAKERS_PLY)
+    k.box(0.35, 0.95, 0.0, 6.05, 1.02, 0.65)
+    for i in 0..4 { for j in 0..5 {
+        let x = 0.45 + 1.4 * f(i)
+        let y = 0.06 + 0.175 * f(j)
+        k.use(MAKERS_INWOOD, MAKERS_HONEY); k.makers_rect(x, y, x + 1.32, y + 0.15, 0.61)
+        k.use(MAKERS_INFLAT, MAKERS_MUSTARD); k.makers_rect(x + 0.5, y + 0.05, x + 0.82, y + 0.1, 0.62)
+    } }
+    for i in 0..7 { k.makers_jar(0.8 + 0.3 * f(i) + (if i > 3 { 2.6 } else { 0.0 }), 1.02, 0.3, 0.11, 0.22, nth([MAKERS_BRICKRED, MAKERS_MUSTARD, MAKERS_PETROL], i), MAKERS_IRON) }
+    let posters: [(f32, f32, f32, f32); 6] = [(0.95, 1.75, 0.38, 0.5), (1.75, 2.75, 0.3, 0.4), (5.45, 1.75, 0.38, 0.5), (4.65, 2.75, 0.3, 0.4), (2.6, 1.5, 0.4, 0.3), (3.8, 1.5, 0.4, 0.3)]
+    for i in 0..posters.len() {
+        let q = posters[i]
+        k.use(MAKERS_INFLAT, MAKERS_PAPER)
+        k.makers_rect(q.0 - q.2 - 0.06, q.1 - q.3 - 0.06, q.0 + q.2 + 0.06, q.1 + q.3 + 0.06, 0.02)
+        k.makers_motif(q.0, q.1, q.2, q.3, 0.03, i)
+    }
+    let p = MAKERS_PRESS
+    k.makers_move_in(MAKERS_M_PRESS, spot(p.x, 0.0, p.y, 0.15), 1.0, 0.0, 0, 0, 16, 2)
+    let c = MAKERS_INKING
+    let t = k.put(shift(c.x, 0.0, c.y))
+    k.makers_table(1.5, 0.8, 0.88, MAKERS_PLY, MAKERS_BRICKRED)
+    k.use(MAKERS_INFLAT, MAKERS_PAPER); k.makers_mat(-0.6, -0.3, 0.1, 0.3, 0.89)
+    k.use(MAKERS_INFLAT, MAKERS_TEAL); k.makers_mat(-0.5, -0.2, 0.0, 0.2, 0.9)
+    k.use(MAKERS_INFLAT, MAKERS_MUSTARD); k.makers_mat(0.25, -0.25, 0.65, 0.25, 0.9)
+    k.use(MAKERS_INSIDE, MAKERS_IRON); k.makers_roll(v3(0.3, 0.95, 0.1), v3(0.6, 0.95, 0.1), 0.05)
+    k.at = t
+    for i in 0..6 { k.use(MAKERS_INSIDE, nth([MAKERS_PAPER, MAKERS_MUSTARD, MAKERS_PAPER, MAKERS_STRAW, MAKERS_MUSTARD, MAKERS_PAPER], i)); k.block(0.7 + 0.03 * f(i % 2), 0.1 * f(i), 1.6, 0.6, 0.1, 0.45) }
+    k.makers_move_in(MAKERS_M_PRINTS, shift(0.25, 3.2, 1.07), 5.9, 0.0, 0, 0, 12, 3)
+}
+
+const MAKERS_GANTRY: V2 = V2 { x: 4.3, y: 1.6 }
+const MAKERS_DESK: V2 = V2 { x: 1.45, y: 1.9 }
+
+fn Kit.makers_solarshop(mut k: Kit) {
+    k.makers_picture(1.2, 1.5, 1.5, 1.0, 1, 0, 0)
+    k.makers_pegboard(2.6, 4.2, 1.5, 2.5)
+    for i in 0..3 {
+        let x = 4.7 + 0.5 * f(i)
+        k.use(MAKERS_INSIDE, nth([MAKERS_BRICKRED, MAKERS_COPPER, MAKERS_MUSTARD], i))
+        k.makers_disc(x, 2.1, 0.12, 0.2, 0.16)
+        k.use(MAKERS_INSIDE, MAKERS_IRON)
+        k.makers_disc(x, 2.1, 0.21, 0.07, 0.03)
+    }
+    let s = k.put(makers_side(2.45))
+    k.makers_shelf(0.3, 2.1, 1.5, 0.3)
+    for i in 0..5 { k.use(MAKERS_INSIDE, nth([MAKERS_MUSTARD, MAKERS_OCHRE], i)); k.block(0.5 + 0.35 * f(i), 1.5, 0.15, 0.28, 0.3, 0.22) }
+    k.makers_picture(1.2, 2.05, 1.1, 0.7, 3, MAKERS_MUSTARD, MAKERS_PETROL)
+    k.at = s
+    let c = MAKERS_DESK
+    let t = k.put(shift(c.x, 0.0, c.y))
+    k.makers_table(1.8, 0.85, 0.8, MAKERS_PLY, MAKERS_PETROL)
+    let q = k.put(shift(-0.1, 0.8, 0.0))
+    k.makers_cells(1.1, 0.66, 0.6)
+    k.at = q
+    k.use(MAKERS_INSIDE, MAKERS_MUSTARD)
+    k.block(0.7, 0.8, 0.0, 0.2, 0.12, 0.3)
+    k.at = t
+    k.makers_chair(c.x - 0.1, c.y - 0.75, 0.0, MAKERS_BRICKRED)
+    let g = MAKERS_GANTRY
+    k.makers_move_in(MAKERS_M_GANTRY, shift(g.x, 0.0, g.y), 1.0, 0.0, 0, 0, 20, 2)
+    let m = k.put(shift(5.2, 1.0, 0.05).then(turn_x(PI * 0.5)))
+    k.makers_cells(1.3, 1.0, 1.0)
+    k.at = m
+    k.use(MAKERS_INSIDE, MAKERS_MUSTARD)
+    k.block(2.75, 0.0, 0.4, 0.5, 1.0, 0.5)
+    k.use(MAKERS_INSIDE, MAKERS_PETROL)
+    k.block(2.75, 1.0, 0.4, 0.54, 0.08, 0.54)
+}

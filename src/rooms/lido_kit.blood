@@ -1,0 +1,99 @@
+namespace city
+
+fn Kit.lido_merge(mut k: Kit, from: u64) {
+    let part = k.fresh()
+    for i in from..k.tris.len() { k.tris[i] = Tri { part, ..k.tris[i] } }
+}
+
+fn Kit.lido_rect(mut k: Kit, x0: f32, z0: f32, x1: f32, z1: f32, y: f32) { k.flat([v3(x0, y, z1), v3(x1, y, z1), v3(x1, y, z0), v3(x0, y, z0)]) }
+fn Kit.lido_face(mut k: Kit, x0: f32, y0: f32, x1: f32, y1: f32, z: f32) { k.flat([v3(x0, y0, z), v3(x1, y0, z), v3(x1, y1, z), v3(x0, y1, z)]) }
+
+fn lido_offset(line: [V2], by: f32) -> Vec<V2> {
+    let n = line.len()
+    let out: Vec<V2> = []
+    for i in 0..n {
+        let d = line[umin(i + 1, n - 1)].sub(line[if i > 0 { i - 1 } else { 0 }]).norm()
+        out.push(line[i].add(v2(-d.y, d.x).mul(by)))
+    }
+    out
+}
+
+fn Kit.lido_between(mut k: Kit, a: [V2], b: [V2], y: f32) {
+    let _ = k.fresh()
+    for i in 0..a.len() - 1 {
+        k.flat3(v3(a[i].x, y, a[i].y), v3(b[i].x, y, b[i].y), v3(b[i + 1].x, y, b[i + 1].y))
+        k.flat3(v3(a[i].x, y, a[i].y), v3(b[i + 1].x, y, b[i + 1].y), v3(a[i + 1].x, y, a[i + 1].y))
+    }
+}
+
+fn Kit.lido_kerb(mut k: Kit, line: [V2], wide: f32, y0: f32, y1: f32) {
+    let o = lido_offset(line, wide)
+    k.lido_between(line, o, y1)
+    k.skirt(line, y0, y1, false)
+    k.skirt(o, y0, y1, false)
+}
+
+fn Kit.lido_rail(mut k: Kit, line: [V3], tall: f32, color: u32) {
+    k.use(LIDO_STEEL, color)
+    k.tube([p.add(v3(0.0, tall, 0.0)) for p in line], [0.04], 6)
+    k.tube([p.add(v3(0.0, tall * 0.55, 0.0)) for p in line], [0.025], 5)
+    let run: f32 = 99.0
+    for i in 0..line.len() {
+        if i > 0 { run += line[i].sub(line[i - 1]).len() }
+        if run > 1.3 || i + 1 == line.len() {
+            k.rod(line[i], line[i].add(v3(0.0, tall, 0.0)), 0.03, 5)
+            run = 0.0
+        }
+    }
+}
+
+fn Kit.lido_flight(mut k: Kit, a: V3, b: V3, wide: f32, n: u64, color: u32, rail: u32) {
+    let d = v3(b.x - a.x, 0.0, b.z - a.z)
+    let run = d.len()
+    let e = d.norm()
+    let s = v3(e.z, 0.0, -e.x)
+    let back = k.put(Xf { o: v3(a.x, 0.0, a.z), x: s, y: UPWARD, z: e })
+    k.use(LIDO_WALL, color)
+    for i in 0..n {
+        let y = mix(a.y, b.y, f(i + 1) / f(n))
+        let z0 = run * f(i) / f(n)
+        k.box(-wide * 0.5, y - 0.12, z0, wide * 0.5, y, z0 + run / f(n) + 0.02)
+    }
+    k.at = back
+    for m in [-1.0f32, 1.0] {
+        let o = s.mul(m * wide * 0.5)
+        k.use(LIDO_WALL, color)
+        k.beam(a.add(o).add(v3(0.0, -0.1, 0.0)), b.add(o).add(v3(0.0, -0.1, 0.0)), 0.12, 0.36)
+        if rail > 0 { k.lido_rail([a.add(o).add(v3(0.0, 0.1, 0.0)), b.add(o).add(v3(0.0, 0.1, 0.0))], 0.95, rail) }
+    }
+}
+
+fn Kit.lido_ring(mut k: Kit, c: V3, r: f32, thick: f32, one: u32, two: u32) {
+    for j in 0..8 {
+        k.use(LIDO_GLOSS, if j % 2 == 0 { one } else { two })
+        k.tube([c.add(v3(cos((f(j) + f(e) / 4.0) / 8.0 * TAU) * r, 0.0, sin((f(j) + f(e) / 4.0) / 8.0 * TAU) * r)) for e in 0..5], [thick], 10)
+    }
+}
+
+fn Kit.lido_ball(mut k: Kit, c: V3, r: f32, spin: f32) {
+    let back = k.put(shift(c.x, c.y, c.z).then(turn_x(spin)).then(turn_z(0.6)))
+    k.cloth(12, 6, 1.0, 0, { u, v => (LIDO_GLOSS, if v < 0.17 || v > 0.83 { LIDO_WHITE } else { nth([LIDO_RED, LIDO_WHITE], (u * 6.0).to_u64()) }) }, { u, v =>
+        let a = u * TAU
+        let p = v * PI
+        v3(sin(p) * cos(a) * r, cos(p) * r, -sin(p) * sin(a) * r)
+    })
+    k.at = back
+}
+
+fn Kit.lido_towel(mut k: Kit, w: f32, l: f32, one: u32, two: u32) {
+    k.cloth(2, 10, 1.0, 0, { _, v => (LIDO_CLOTH, if (v * 10.0).to_u64() % 2 == 0 { one } else { two }) }, { u, v => v3((u - 0.5) * w, 0.03 + 0.01 * sin(v * 9.0 + u * 3.0), (v - 0.5) * l) })
+}
+
+fn Kit.lido_mast(mut k: Kit, p: V3, tall: f32, one: u32, two: u32) {
+    k.use(LIDO_STEEL, LIDO_WHITE)
+    k.tube([p, p.add(v3(0.0, tall, 0.0))], [0.07, 0.04], 8)
+    k.use(LIDO_GLOSS, LIDO_WHITE)
+    k.orb(p.add(v3(0.0, tall + 0.08, 0.0)), 0.1)
+    k.moving(LIDO_M_FLAG, shift(p.x, p.y + tall - 0.05, p.z), 1.5, 0.95, one, two, 10, 2, 90.0)
+    k.stands_on(k.at.point(p).y)
+}

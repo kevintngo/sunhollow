@@ -1,0 +1,242 @@
+namespace city
+
+fn Kit.hillside_quad(mut k: Kit, a: V3, b: V3, c: V3, d: V3, n: V3) {
+    let w = b.sub(a).len()
+    let h = d.sub(a).len()
+    k.tri(a, b, c, n, n, n, v2(0.0, 0.0), v2(w, 0.0), v2(w, h))
+    k.tri(a, c, d, n, n, n, v2(0.0, 0.0), v2(w, h), v2(0.0, h))
+}
+
+fn Kit.hillside_flat(mut k: Kit, a: V3, b: V3, c: V3, d: V3) {
+    k.tri(a, b, c, UPWARD, UPWARD, UPWARD, v2(a.x, a.z), v2(b.x, b.z), v2(c.x, c.z))
+    k.tri(a, c, d, UPWARD, UPWARD, UPWARD, v2(a.x, a.z), v2(c.x, c.z), v2(d.x, d.z))
+}
+
+fn hillside_v(p: V2, y: f32) -> V3 { v3(p.x, y, p.y) }
+
+fn Kit.hillside_land(mut k: Kit) {
+    k.slice(Slice { deep: 3.4, seed: 21, flowers: [HILLSIDE_GOLD, HILLSIDE_GOLD, HILLSIDE_BLOOM2], body: HILLSIDE_EARTH, soil: HILLSIDE_EARTH2, greens: [HILLSIDE_LEAF1, HILLSIDE_LEAF2, HILLSIDE_LEAF3] })
+    k.use(HILLSIDE_PAVE, 0)
+    k.ground(-12.0, -12.0, 12.0, 12.0, 0.0)
+    for i in 1..4 {
+        let plan = hillside_terrace(i)
+        let y = hillside_level(i)
+        k.hillside_wall(plan, -0.05, y)
+        k.use(HILLSIDE_PAVE, 0)
+        k.floor(plan, y)
+    }
+    let b = k.put(hillside_frame())
+    for i in 1..4 {
+        let y = hillside_level(i)
+        let l = hillside_left(i)
+        let r = hillside_on(hillside_join(i), 1.0)
+        k.use(HILLSIDE_STEP, 0)
+        for side in 0..2 {
+            let line = if side == 0 { hillside_edge_line(i, l.x - 20.0, l.x - 0.01, y, 0.0) } else { hillside_edge_line(i, r.x + 0.01, r.x + 20.0, y, 0.0) }
+            if line.len() > 1 { k.sweep(line, [v2(-0.14, -0.22), v2(-0.14, 0.06), v2(0.3, 0.06), v2(0.3, -0.22)], UPWARD, false) }
+        }
+    }
+    k.hillside_stair()
+    k.at = b
+}
+
+fn hillside_on_rim(a: V2, b: V2) -> bool {
+    (abs(a.x - b.x) < 0.01 && abs(abs(a.x) - 12.0) < 0.01) || (abs(a.y - b.y) < 0.01 && abs(abs(a.y) - 12.0) < 0.01)
+}
+
+fn Kit.hillside_wall(mut k: Kit, plan: [V2], y0: f32, y1: f32) {
+    let flip: f32 = if area2(plan) > 0.0 { 1.0 } else { -1.0 }
+    let run: f32 = 0.0
+    let _ = k.fresh()
+    let was = false
+    for i in 0..plan.len() {
+        let a = plan[i]
+        let b = plan[(i + 1) % plan.len()]
+        let l = b.sub(a).len()
+        if l < 0.0001 { continue }
+        let rim = hillside_on_rim(a, b)
+        if rim != was { let _ = k.fresh(); was = rim }
+        k.use(if rim { HILLSIDE_EARTH } else { HILLSIDE_STONE }, 0)
+        let d = b.sub(a).mul(1.0 / l)
+        let n = v3(d.y * flip, 0.0, -d.x * flip)
+        let o = v2(n.x, n.z).mul(if rim { 0.03 } else { 0.0 })
+        let p = a.add(o)
+        let q = b.add(o)
+        k.tri(hillside_v(p, y0), hillside_v(q, y0), hillside_v(q, y1), n, n, n, v2(run, y0), v2(run + l, y0), v2(run + l, y1))
+        k.tri(hillside_v(p, y0), hillside_v(q, y1), hillside_v(p, y1), n, n, n, v2(run, y0), v2(run + l, y1), v2(run, y1))
+        if rim {
+            k.use(HILLSIDE_STEP, 0)
+            let e = v2(n.x, n.z).mul(0.06)
+            let _ = k.fresh()
+            k.hillside_quad(hillside_v(a.add(e), y1 - 0.25), hillside_v(b.add(e), y1 - 0.25), hillside_v(b.add(e), y1 + 0.04), hillside_v(a.add(e), y1 + 0.04), n)
+            let _ = k.fresh()
+        }
+        run += l
+    }
+}
+
+fn hillside_mosaic(u: f32, v: f32) -> u32 {
+    let a = abs(u)
+    let fl = umin(v.to_u64(), 2)
+    let w = v - f(fl)
+    if a > 0.88 { return HILLSIDE_DEEP }
+    if fl == 1 {
+        let dx = u * 1.9
+        let dy = (w - 0.5) * 3.4
+        let d = sqrt(dx * dx + dy * dy)
+        if d < 0.60 { return HILLSIDE_SUN }
+        if d < 0.82 { return HILLSIDE_MARIGOLD }
+        let ang = std.f32.atan2(dy, dx)
+        let ray = abs(fract(ang / TAU * 10.0) - 0.5) * 2.0
+        if d < 1.52 - 0.72 * ray { return HILLSIDE_MARIGOLD }
+        return if d < 1.80 { HILLSIDE_DEEP } else { HILLSIDE_TEAL }
+    }
+    let c = 0.22 * sin(v * 4.4)
+    let d = abs(u - c)
+    if d < 0.13 { HILLSIDE_CREAM } else if d < 0.40 { HILLSIDE_TEAL } else if d < 0.50 { HILLSIDE_DEEP } else { HILLSIDE_CREAM }
+}
+
+const HILLSIDE_STEPS: u64 = 12
+
+fn Kit.hillside_stair(mut k: Kit) {
+    let rise = HILLSIDE_RISE / f(HILLSIDE_STEPS)
+    let cols: u64 = 40
+    for fl in 0..3 {
+        let span = hillside_flight(fl)
+        let base = hillside_level(fl)
+        for j in 0..HILLSIDE_STEPS {
+            let s0 = mix(span.x, span.y, f(j) / f(HILLSIDE_STEPS))
+            let s1 = mix(span.x, span.y, f(j + 1) / f(HILLSIDE_STEPS))
+            let y0 = base + rise * f(j)
+            let y1 = y0 + rise
+            let ac = hillside_across(s0)
+            let n = v3(-ac.y, 0.0, ac.x)
+            let lip = v2(n.x, n.z).mul(0.03)
+            let _ = k.fresh()
+            for c in 0..cols {
+                let m0 = -1.0 + 2.0 * f(c) / f(cols)
+                let m1 = -1.0 + 2.0 * f(c + 1) / f(cols)
+                let p = hillside_on(s0, m0)
+                let q = hillside_on(s0, m1)
+                for h in 0..3 {
+                    k.use(HILLSIDE_MOSAIC, hillside_mosaic((m0 + m1) * 0.5, f(fl) + (f(j) + 0.15 + 0.25 * f(h)) / f(HILLSIDE_STEPS)))
+                    let ya = y0 + (rise - 0.05) / 3.0 * f(h)
+                    let yb = ya + (rise - 0.05) / 3.0
+                    k.hillside_quad(hillside_v(p, ya), hillside_v(q, ya), hillside_v(q, yb), hillside_v(p, yb), n)
+                }
+            }
+            let a = hillside_on(s0, -1.0)
+            let b = hillside_on(s0, 1.0)
+            k.use(HILLSIDE_STEP, 0)
+            let _ = k.fresh()
+            k.hillside_quad(hillside_v(a.add(lip), y1 - 0.05), hillside_v(b.add(lip), y1 - 0.05), hillside_v(b.add(lip), y1), hillside_v(a.add(lip), y1), n)
+            let _ = k.fresh()
+            let sm = mix(s0, s1, 0.22)
+            k.use(HILLSIDE_STEP, 0)
+            k.hillside_flat(hillside_v(a.add(lip), y1), hillside_v(b.add(lip), y1), hillside_v(hillside_on(sm, 1.0), y1), hillside_v(hillside_on(sm, -1.0), y1))
+            let _ = k.fresh()
+            for c in 0..cols { for h in 0..2 {
+                let m0 = -1.0 + 2.0 * f(c) / f(cols)
+                let m1 = -1.0 + 2.0 * f(c + 1) / f(cols)
+                let t0 = mix(sm, s1, f(h) * 0.5)
+                let t1 = mix(sm, s1, f(h) * 0.5 + 0.5)
+                k.use(HILLSIDE_MOSAIC, hillside_mosaic((m0 + m1) * 0.5, f(fl) + (f(j) + 0.75 + 0.2 * f(h)) / f(HILLSIDE_STEPS)))
+                k.hillside_flat(hillside_v(hillside_on(t0, m0), y1), hillside_v(hillside_on(t0, m1), y1), hillside_v(hillside_on(t1, m1), y1), hillside_v(hillside_on(t1, m0), y1))
+            } }
+        }
+        if fl < 2 {
+            let next = hillside_flight(fl + 1).x
+            let y = hillside_level(fl + 1)
+            k.use(HILLSIDE_CHECK, 0)
+            let _ = k.fresh()
+            for j in 0..4 {
+                let s0 = mix(span.y, next, f(j) / 4.0)
+                let s1 = mix(span.y, next, f(j + 1) / 4.0)
+                k.hillside_flat(hillside_v(hillside_on(s0, -1.0), y + 0.01), hillside_v(hillside_on(s0, 1.0), y + 0.01), hillside_v(hillside_on(s1, 1.0), y + 0.01), hillside_v(hillside_on(s1, -1.0), y + 0.01))
+            }
+        }
+    }
+    for m in [-1.0f32, 1.0] {
+        let n: u64 = 80
+        let _ = k.fresh()
+        for j in 0..n {
+            let s0 = f(j) / f(n)
+            let s1 = f(j + 1) / f(n)
+            let a = hillside_on(s0, m)
+            let b = hillside_on(s1, m)
+            let ac = hillside_across(s0).mul(m)
+            let out = v3(ac.x, 0.0, ac.y)
+            k.use(HILLSIDE_STONE, 0)
+            let h0 = hillside_ramp(s0) + 0.1
+            let h1 = hillside_ramp(s1) + 0.1
+            k.tri(hillside_v(a, -0.05), hillside_v(b, -0.05), hillside_v(b, h1), out, out, out, v2(s0 * 14.0, 0.0), v2(s1 * 14.0, 0.0), v2(s1 * 14.0, h1))
+            k.tri(hillside_v(a, -0.05), hillside_v(b, h1), hillside_v(a, h0), out, out, out, v2(s0 * 14.0, 0.0), v2(s1 * 14.0, h1), v2(s0 * 14.0, h0))
+        }
+        for fl in 0..3 {
+            let span = hillside_flight(fl)
+            let end = if m < 0.0 { span.y } else { min(span.y, hillside_join(fl + 1)) }
+            let line: Vec<V3> = []
+            for j in 0..13 {
+                let s = mix(span.x, end, f(j) / 12.0)
+                let p = hillside_on(s, m).add(hillside_across(s).mul(m * 0.12))
+                line.push(hillside_v(p, hillside_ramp(s)))
+            }
+            k.hillside_parapet(line, 0.32, 0.55)
+            let p0 = line[0]
+            k.use(HILLSIDE_ASHLAR, 0)
+            let fr = k.put(spot(p0.x, p0.y - 0.1, p0.z, std.f32.atan2(hillside_way(span.x).x, hillside_way(span.x).y)))
+            k.block(0.0, 0.0, 0.0, 0.5, 1.05, 0.5)
+            k.use(HILLSIDE_STEP, 0)
+            k.block(0.0, 1.05, 0.0, 0.62, 0.12, 0.62)
+            k.at = fr
+            k.hillside_pot(p0.add(v3(0.0, 1.07, 0.0)), 1.0, nth([HILLSIDE_BLOOM2, HILLSIDE_GOLD, HILLSIDE_BLOOM2], fl))
+        }
+    }
+}
+
+fn Kit.hillside_parapet(mut k: Kit, line: [V3], w: f32, h: f32) {
+    let n = line.len()
+    let sides: Vec<V3> = []
+    for i in 0..n {
+        let d = line[umin(i + 1, n - 1)].sub(line[if i > 0 { i - 1 } else { 0 }])
+        sides.push(v3(-d.z, 0.0, d.x).norm())
+    }
+    for layer in 0..2 {
+        let hw = if layer == 0 { w * 0.5 } else { w * 0.5 + 0.05 }
+        let lo = if layer == 0 { -0.6 } else { h }
+        let hi = if layer == 0 { h } else { h + 0.1 }
+        k.use(if layer == 0 { HILLSIDE_STONE } else { HILLSIDE_STEP }, 0)
+        let up0 = v3(0.0, lo, 0.0)
+        let up1 = v3(0.0, hi, 0.0)
+        for face in 0..3 {
+            let _ = k.fresh()
+            let run: f32 = 0.0
+            for i in 0..n - 1 {
+                let a = line[i]
+                let b = line[i + 1]
+                let l = b.sub(a).len()
+                let sa = sides[i].mul(hw)
+                let sb = sides[i + 1].mul(hw)
+                if face == 2 {
+                    k.tri(a.sub(sa).add(up1), a.add(sa).add(up1), b.add(sb).add(up1), UPWARD, UPWARD, UPWARD, v2(run, 0.0), v2(run, w), v2(run + l, w))
+                    k.tri(a.sub(sa).add(up1), b.add(sb).add(up1), b.sub(sb).add(up1), UPWARD, UPWARD, UPWARD, v2(run, 0.0), v2(run + l, w), v2(run + l, 0.0))
+                } else {
+                    let g: f32 = if face == 0 { 1.0 } else { -1.0 }
+                    let nn = sides[i].mul(g)
+                    let pa = a.go(sa, g)
+                    let pb = b.go(sb, g)
+                    k.tri(pa.add(up0), pb.add(up0), pb.add(up1), nn, nn, nn, v2(run, pa.y + lo), v2(run + l, pb.y + lo), v2(run + l, pb.y + hi))
+                    k.tri(pa.add(up0), pb.add(up1), pa.add(up1), nn, nn, nn, v2(run, pa.y + lo), v2(run + l, pb.y + hi), v2(run, pa.y + hi))
+                }
+                run += l
+            }
+        }
+        for e in 0..2 {
+            let i = if e == 0 { 0u64 } else { n - 1 }
+            let o = if e == 0 { line[0].sub(line[1]).norm() } else { line[n - 1].sub(line[n - 2]).norm() }
+            let s = sides[i].mul(hw)
+            let _ = k.fresh()
+            k.hillside_quad(line[i].sub(s).add(up0), line[i].add(s).add(up0), line[i].add(s).add(up1), line[i].sub(s).add(up1), o)
+        }
+    }
+}

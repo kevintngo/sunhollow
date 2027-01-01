@@ -1,0 +1,152 @@
+namespace city
+
+fn Kit.geyser_pipe(mut k: Kit, pts: [V3], r: f32, every: u64) {
+    let c = curve(pts, 6)
+    k.use(GEYSER_METAL, 0)
+    k.tube(c, [r], 10)
+    k.use(GEYSER_METAL, GEYSER_GOLD)
+    let i = every / 2
+    while i + 1 < c.len() {
+        let d = c[i + 1].sub(c[i]).norm()
+        k.tube([c[i].go(d, -r * 0.35), c[i].go(d, -r * 0.3), c[i].go(d, r * 0.3), c[i].go(d, r * 0.35)], [r, r * 1.35, r * 1.35, r], 10)
+        i += every
+    }
+}
+
+fn Kit.geyser_valve(mut k: Kit, c: V3, r: f32, spin: f32) {
+    let b = k.put(shift(c.x, c.y, c.z).then(turn_z(spin)))
+    k.use(ENAMEL, GEYSER_ABYSS)
+    k.hoop_up(V3 {}, r, r * 0.14)
+    for i in 0..4 { let a = f(i) * PI * 0.5; k.rod(V3 {}, v3(cos(a) * r, sin(a) * r, 0.0), r * 0.08, 5) }
+    k.use(GEYSER_METAL, GEYSER_GOLD)
+    k.orb(V3 {}, r * 0.25)
+    k.at = b
+}
+
+fn geyser_still_r(y: f32) -> f32 {
+    through([v2(0.0, 2.5), v2(0.6, 2.55), v2(2.4, 2.6), v2(3.8, 2.35), v2(5.0, 1.7), v2(6.0, 0.95), v2(6.8, 0.55), v2(7.6, 0.42), v2(8.4, 0.40)], y)
+}
+
+fn geyser_engine_at() -> Xf { vspot(12.6, 0.9, -0.2, 0.35) }
+
+const GEYSER_HUB: V3 = V3 { x: 0.0, y: 2.5, z: 2.75 }
+
+fn Kit.geyser_works(mut k: Kit) {
+    let back = k.put(geyser_works_at())
+    k.use(GEYSER_STONE, 0)
+    k.lathe([v2(2.95, -0.1), v2(2.95, 0.5), v2(2.7, 0.7), v2(0.0, 0.7)], 32)
+    k.use(GEYSER_METAL, 0)
+    k.lathe([v2(geyser_still_r(f(i) * 0.3), 0.6 + f(i) * 0.3) for i in 0..29], 40)
+    k.use(GEYSER_METAL, GEYSER_BRONZE)
+    for i in 0..12 {
+        let a = f(i) / 12.0 * TAU + 0.26
+        let o = heading(a)
+        k.tube([o.mul(geyser_still_r(f(j) * 0.5) + 0.03).add(v3(0.0, 0.6 + f(j) * 0.5, 0.0)) for j in 0..15], [0.06], 6)
+    }
+    k.use(GEYSER_METAL, GEYSER_GOLD)
+    for y in [0.15f32, 3.9, 5.2, 6.6, 7.6] { k.hoop_level(v3(0.0, 0.6 + y, 0.0), geyser_still_r(y) + 0.05, 0.09) }
+    for i in 0..16 {
+        let a = f(i) / 16.0 * TAU
+        let b = k.put(turn_y(a).then(shift(0.0, 4.75, geyser_still_r(4.15) - 0.02)).then(turn_x(-0.5)))
+        k.use(GEYSER_SOFT, if i % 2 == 0 { GEYSER_TEAL } else { GEYSER_CREAM })
+        k.prism([v2(0.0, -0.05), v2(0.2, 0.3), v2(0.0, 0.65), v2(-0.2, 0.3)], -0.1, 0.08)
+        k.at = b
+    }
+    let h = GEYSER_HUB
+    let m = k.put(shift(h.x, h.y, h.z - 1.2))
+    k.use(GEYSER_METAL, GEYSER_BRONZE)
+    let l = k.put(turn_x(PI * 0.5))
+    k.lathe([v2(1.75, 0.0), v2(1.75, 1.1), v2(1.9, 1.2), v2(1.9, 1.4), v2(1.55, 1.45), v2(1.5, 1.0)], 36)
+    k.at = l
+    k.use(GEYSER_FLAT, GEYSER_ABYSS)
+    k.decal(ring2(0.0, 0.0, 1.55, 32), 1.02)
+    k.use(GEYSER_FLAT, GEYSER_DEEP)
+    k.decal(ring2(0.0, 0.0, 1.15, 32), 1.04)
+    k.use(GEYSER_FLAT, GEYSER_TURQ)
+    k.decal(ring2(0.0, 0.0, 0.75, 32), 1.06)
+    k.use(GEYSER_METAL, GEYSER_GOLD)
+    for i in 0..16 { let a = f(i) / 16.0 * TAU; k.orb(v3(cos(a) * 1.73, sin(a) * 1.73, 1.45), 0.07) }
+    k.moving(GEYSER_M_TURBINE, shift(0.0, 0.0, 1.3), 1.5, 0.0, 0, 0, 10, 1, 80.0)
+    k.stands_on(GEYSER_PLINTH)
+    k.at = m
+
+    let coil: Vec<V3> = []
+    for i in 0..25 {
+        let u = f(i) / 24.0
+        let y = mix(4.3, 6.4, u)
+        let a = mix(1.8, 1.8 + 7.5, u)
+        coil.push(v3(sin(a), 0.0, cos(a)).mul(geyser_still_r(y) + 0.32).add(v3(0.0, 0.6 + y, 0.0)))
+    }
+    k.use(GEYSER_METAL, GEYSER_PATINA)
+    k.tube(coil, [0.13], 10)
+    k.use(GEYSER_METAL, GEYSER_GOLD)
+    for i in 1..8 { k.orb(coil[i * 3], 0.18) }
+
+    k.use(GEYSER_METAL, GEYSER_PATINA)
+    k.lathe([v2(0.40, 8.9), v2(0.55, 9.1), v2(0.75, 9.5), v2(0.70, 9.6), v2(0.5, 9.4)], 20)
+    k.moving(GEYSER_M_BILLOW, shift(0.0, 9.6, 0.0), 0.9, 4.2, 0, 0, 16, 2, 50.0)
+    let s = k.put(shift(0.0, 5.55, 2.05).then(turn_x(-0.25)))
+    k.use(GEYSER_METAL, GEYSER_BRONZE)
+    k.prism(ring2(0.0, 0.0, 0.75, 28), -0.9, 0.0)
+    k.use(GEYSER_METAL, GEYSER_GOLD)
+    k.prism_ring(0.68, 0.82, -0.05, 0.08, 32)
+    k.moving(GEYSER_M_SUN, shift(0.0, 0.0, 0.14), 0.85, 0.0, 0, 0, 12, 2, 80.0)
+    k.stands_on(GEYSER_PLINTH)
+    k.at = s
+
+    for i in 0..2 {
+        let x = if i == 0 { 3.0 } else { -3.05 }
+        let z = if i == 0 { 0.6 } else { 0.2 }
+        let tall = if i == 0 { 3.6 } else { 4.6 }
+        k.use(GEYSER_STONE, 0)
+        k.drum(x, -0.6, z, 0.95, 1.0)
+        k.use(GEYSER_METAL, if i == 0 { GEYSER_PATINA } else { 0 })
+        k.turned(x, 0.4, z, [v2(0.8, 0.0), v2(0.85, 0.3), v2(0.85, tall), v2(0.7, tall + 0.5), v2(0.35, tall + 0.85), v2(0.0, tall + 0.95)], 24)
+        k.use(GEYSER_METAL, GEYSER_GOLD)
+        for j in 0..3 { k.hoop_level(v3(x, 0.8 + f(j) * (tall - 0.6) / 2.0, z), 0.88, 0.07) }
+        k.orb(v3(x, tall + 1.4, z), 0.16)
+        k.use(GEYSER_FLAT, GEYSER_ABYSS)
+        k.box(x - 0.13, 1.5, z + 0.78, x + 0.13, tall, z + 0.92)
+        k.use(GEYSER_METAL, GEYSER_GOLD)
+        for yy in [1.45f32, tall] { k.box(x - 0.2, yy - 0.06, z + 0.7, x + 0.2, yy + 0.06, z + 0.98) }
+        k.moving(GEYSER_M_LEVEL, shift(x, 1.5, z + 0.94), 0.11, tall - 1.55, 0, 0, 12, 3, 80.0)
+        k.stands_on(GEYSER_PLINTH)
+        k.geyser_valve(v3(x, 0.95, z + 0.98), 0.24, 0.4)
+        let sg: f32 = if x > 0.0 { 1.0 } else { -1.0 }
+        k.geyser_pipe([v3(x, tall + 1.0, z), v3(x, tall + 2.0, z), v3(x - sg * 0.8, tall + 2.5, z * 0.7), v3(sg * 1.0, tall + 1.8, z * 0.3)], 0.2, 6)
+    }
+    let dr = k.put(turn_y(-1.15).then(shift(0.0, 0.0, 2.55)))
+    k.use(GEYSER_STONE, 0)
+    k.prism(doorway(0.0, 0.0, 0.85, 1.7), -0.6, 0.3)
+    k.use(GEYSER_BOARDS, GEYSER_TEAL)
+    k.decal(doorway(0.0, 0.1, 0.6, 1.6), 0.31)
+    k.use(GEYSER_METAL, GEYSER_GOLD)
+    k.trim(doorway(0.0, 0.1, 0.66, 1.6), 0.3, 0.12, 0.08, true)
+    k.at = dr
+    k.at = back
+    let e = k.put(geyser_engine_at())
+    k.geyser_engine()
+    k.at = e
+
+    let w = geyser_works_at()
+    let a = w.point(v3(-1.2, 5.2, -1.6))
+    k.geyser_pipe([a, a.add(v3(0.0, 1.2, 0.0)), vat(6.4, 9.4, -7.4), vat(5.2, 9.2, -9.0), vat(4.8, 8.0, -9.8)], 0.24, 7)
+    let c3 = w.point(v3(3.0, 1.2, 0.6))
+    let e3 = geyser_engine_at().point(v3(-1.05, 0.7, -0.2))
+    k.geyser_pipe([c3, c3.lerp(e3, 0.4).add(v3(0.0, 0.6, 0.0)), e3.add(v3(0.0, 0.3, 0.0)).lerp(c3, 0.15), e3], 0.14, 6)
+    let b2 = w.point(v3(-0.4, 4.0, -2.2))
+    k.geyser_pipe([b2, b2.add(v3(0.0, 1.6, 0.0)), vat(7.0, 8.6, -7.8), vat(5.6, 8.4, -9.6), vat(5.0, 7.6, -10.4)], 0.18, 7)
+}
+
+fn Kit.geyser_engine(mut k: Kit) {
+    k.use(GEYSER_STONE, 0)
+    k.box(-1.6, -1.2, -0.7, 1.9, 0.3, 0.7)
+    k.use(GEYSER_TIMBER, 0)
+    for z in [-0.3f32, 0.3] { for m in [-1.0f32, 1.0] { k.beam(v3(m * 0.5, 0.3, z), v3(0.0, 2.5, z), 0.14, 0.14) } }
+    k.use(GEYSER_METAL, 0)
+    k.turned(-1.05, 0.3, 0.0, [v2(0.36, 0.0), v2(0.36, 0.1), v2(0.28, 0.12), v2(0.28, 0.9), v2(0.34, 0.92), v2(0.34, 1.0), v2(0.0, 1.0)], 18)
+    k.use(GEYSER_TIMBER, 0)
+    k.block(1.05, 0.3, -0.3, 0.2, 0.9, 0.2)
+    k.moving(GEYSER_M_ENGINE, Xf {}, 1.0, 0.0, 0, 0, 12, 1, 80.0)
+    k.stands_on(0.9)
+}

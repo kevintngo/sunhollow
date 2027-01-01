@@ -1,0 +1,201 @@
+namespace city
+
+const OASIS_QUAY: f32 = 0.12
+
+fn oasis_quay() -> Vec<V2> { vloop([(-4.0, -2.6), (-7.0, -3.4), (-10.2, -2.0), (-11.6, 1.0), (-10.6, 3.8), (-7.8, 5.3), (-4.6, 5.7), (-2.7, 4.7), (-3.0, 3.3), (-3.6, 1.0), (-3.6, -1.2)], 6) }
+
+fn oasis_counters() -> Vec<(f32, f32, f32, u64)> {
+    [(-6.6, -1.3, -0.05, 0), (-9.5, 0.8, 0.6, 1), (-8.6, 3.7, 0.8, 3)]
+}
+
+fn oasis_counter_at(i: u64) -> Xf { let q = oasis_counters()[i]; vspot(q.0, OASIS_QUAY, q.1, q.2) }
+fn oasis_q(r: f32, t: f32) -> V3 { vat(r, OASIS_QUAY, t) }
+fn oasis_landing() -> Xf { vspot(-3.9, 0.0, 0.6, 1.25) }
+fn oasis_tread(i: u64) -> f32 { OASIS_QUAY + 0.015 - 0.16 * f(i) }
+
+fn Kit.oasis_booth(mut k: Kit, one: u32, two: u32, seed: u64) {
+    let a: f32 = 1.6
+    let zb: f32 = -1.5
+    let zf: f32 = 0.4
+    for x in [-a, a] {
+        k.use(TIMBER, CEDAR)
+        k.post(x, 0.0, zb, 0.055, 3.5)
+        k.post(x, 0.0, zf, 0.055, 2.95)
+        k.use(METAL, BRASS)
+        k.orb(v3(x, 3.55, zb), 0.09)
+        k.orb(v3(x, 3.0, zf), 0.09)
+    }
+    k.oasis_canopy(v3(-a, 3.4, zb), v3(a, 3.4, zb), v3(a, 2.85, zf), v3(-a, 2.85, zf), 0.16, one, two)
+    k.oasis_skeins(v3(1.15, 2.72, zf - 0.02), seed)
+}
+
+fn Kit.oasis_bazaar(mut k: Kit, heart: V3) {
+    let quay = oasis_quay()
+    k.use(OASIS_MUD, OASIS_ADOBE2)
+    k.slab(quay, -0.9, OASIS_QUAY)
+    k.use(OASIS_TILE, 0)
+    k.skirt(outset(quay, 0.02), -0.42, -0.06, true)
+    k.use(OASIS_PAVE, 0)
+    k.floor(outset(quay, -0.25), OASIS_QUAY + 0.01)
+    let st = k.put(oasis_landing())
+    for i in 0..4 {
+        let r = 0.9 + 0.42 * f(i)
+        let y = oasis_tread(i)
+        let fan = [v2(cos(a) * r * 1.25, sin(a) * r * 0.8 - 0.3) for a in [mix(-0.5, PI + 0.5, f(j) / 20.0) for j in 0..21]]
+        k.use(OASIS_MUD, if i % 2 == 0 { OASIS_ADOBE } else { OASIS_ADOBE2 })
+        k.slab(fan, -0.9, y)
+        if i == 0 { k.use(OASIS_TILE, 0); k.skirt(outset(fan, 0.015), y - 0.13, y - 0.03, false) }
+    }
+    for m in [1.0f32, -1.0] { k.oasis_pot(v3(m * 1.75, OASIS_QUAY, -0.75), 1.0, OASIS_GLAZE, OASIS_CORAL) }
+    k.at = st
+    let c = ground_at(-6.2, 1.9)
+    let from = k.tris.len()
+    k.sun_floor(c.x, OASIS_QUAY + 0.02, c.z, 1.4)
+    for i in from..k.tris.len() {
+        let q = k.tris[i]
+        let dye = if q.dye == TILE_GOLD || q.dye == BUTTER || q.dye == LINEN { OASIS_CREAM } else if q.dye == TILE_TEAL { OASIS_CLAY } else { OASIS_RUST }
+        k.tris[i] = Tri { dye, ..q }
+    }
+
+    let cs = oasis_counters()
+    for i in 0..cs.len() {
+        let kind = cs[i].3
+        let b = k.put(oasis_counter_at(i))
+        k.oasis_counter(2.6, kind)
+        match kind {
+            3 => {
+                k.oasis_booth(OASIS_GLAZE, OASIS_CREAM, 0)
+                k.use(TIMBER, CEDAR)
+                k.rod(v3(-1.6, 2.6, -1.45), v3(1.6, 2.6, -1.45), 0.04, 5)
+                for j in 0..3 { k.oasis_hanging(-0.95 + 0.95 * f(j), 2.6, -1.4, 0.85, 1.7 + 0.25 * f(j % 2), nth([OASIS_BRICK, OASIS_RUST, OASIS_BRICK], j), OASIS_CREAM) }
+            }
+            1 => {
+                k.oasis_booth(OASIS_BRICK, OASIS_CREAM, 2)
+                k.hamper(-1.1, 0.0, 0.85, 0.28, [ORANGE, OASIS_CRUST]); k.hamper(1.1, 0.0, 0.85, 0.26, [OASIS_BRICK, OASIS_RUST])
+            }
+            _ => {
+                k.oasis_booth(OASIS_JADE3, OASIS_CREAM, 1)
+                k.sack(2.1, 0.0, -0.3, 0.8, 0.3, KHAKI); k.sack(2.2, 0.0, -1.0, 0.7, 1.3, LINEN)
+                k.oasis_spice(v3(1.1, 0.0, 0.9), 0.32, OASIS_CRUST); k.oasis_spice(v3(-1.1, 0.0, 0.9), 0.3, OASIS_RUST)
+            }
+        }
+        k.at = b
+    }
+    let pr = oasis_q(-5.7, 4.4)
+    k.oasis_rug(pr.add(v3(0.0, 0.02, 0.0)), 2.0, 1.3, 0.785, OASIS_BRICK, OASIS_CREAM)
+    for i in 0..6 {
+        let p = pr.go(RIGHT, (f(i % 3) - 1.0) * 0.6).go(TOWARD, (f(i / 3) - 0.5) * 0.6).add(v3(0.0, 0.04, 0.0))
+        if i % 2 == 0 { k.oasis_jar(p, 0.85 - 0.1 * f(i % 3), nth([TERRACOTTA, OASIS_GLAZE, OASIS_CLAY, OASIS_CREAM], i / 2)) }
+        else { k.pot(p.x, p.y, p.z, 1.6, i % 4, nth([OASIS_CREAM, OASIS_CLAY, OASIS_CREAM], i / 2), OASIS_BRICK) }
+    }
+    let mast = oasis_q(-4.3, 3.2)
+    k.use(TIMBER, CEDAR)
+    k.post(mast.x, mast.y, mast.z, 0.07, 4.3)
+    k.pennant(mast.add(v3(0.0, 4.05, 0.0)), 1.6, 0.45, OASIS_GLAZE, OASIS_CREAM)
+    k.bunting(oasis_counter_at(0).point(v3(1.6, 2.95, 0.4)), mast.add(v3(0.0, 3.6, 0.0)), 0.5, [OASIS_GLAZE, OASIS_CREAM], 5)
+    k.bunting(oasis_counter_at(2).point(v3(1.6, 2.95, 0.4)), mast.add(v3(0.0, 3.6, 0.0)), 0.5, [OASIS_GLAZE, OASIS_CREAM], 6)
+
+    let bench = oasis_rocks()[9]
+    k.oasis_mill(oasis_mill_at())
+    let spots: [(f32, f32); 4] = [(-2.0, 0.1), (-1.3, 0.85), (1.4, 0.85), (2.0, 0.1)]
+    for q in spots { k.oasis_heliostat(bench.on(q.0, q.1), heart, 0.62, 0.75) }
+}
+
+const OASIS_CAMP_TURN: f32 = 0.4
+
+fn oasis_camp() -> Xf { vspot(-5.7, 0.0, 7.7, OASIS_CAMP_TURN) }
+fn oasis_loom_at() -> Xf { oasis_camp().then(shift(-0.3, 0.0, 0.75)).then(turn_y(-0.55)) }
+fn oasis_seat() -> V3 { oasis_camp().point(v3(1.45, 0.05, 1.5)) }
+fn oasis_cooker_at() -> V3 { vat(11.0, 0.0, 3.9) }
+fn oasis_trough_at() -> Xf { vspot(1.3, 0.0, 9.2, 0.15) }
+
+fn oasis_round() -> Vec<V3> {
+    let pts: [(f32, f32); 11] = [(0.0, 7.1), (3.0, 7.0), (5.6, 6.5), (7.2, 6.6), (7.5, 7.7), (6.1, 8.9), (3.7, 10.4), (1.2, 11.4), (-1.1, 11.1), (-2.1, 9.4), (-1.6, 7.8)]
+    [vat(q.0, 0.0, q.1) for q in pts]
+}
+
+fn Kit.oasis_wilds(mut k: Kit, shore: Shore) {
+    let palms: [(f32, f32, f32, f32, f32); 6] = [
+        (5.6, -1.0, 5.4, -1.3, 0.5), (6.9, 1.0, 4.0, -0.9, 0.6),
+        (-3.9, -4.6, 4.4, 0.3, 0.2), (-12.6, -0.9, 5.2, -0.6, 0.3), (-13.6, 0.9, 3.6, -0.7, 0.5),
+        (12.8, 2.2, 4.0, 1.3, 0.7)]
+    for i in 0..palms.len() {
+        let q = palms[i]
+        k.oasis_palm(oasis_on(q.0, q.1), q.2, RIGHT.mul(q.3).go(TOWARD, q.4), i.to_u32() + 20)
+    }
+
+    k.use(OASIS_TRAIL, 0)
+    let trail = oasis_trail()
+    k.ribbon(trail, 0.55, 0.015, 0.25)
+    let round = oasis_round()
+    let track = [v2(p.x, p.z) for p in [on_ring(round, f(i) / 66.0) for i in 0..67]]
+    k.ribbon(track, 0.42, 0.012, 0.3)
+
+    let camp = oasis_camp()
+    let cb = k.put(camp)
+    k.oasis_tent(4.0, 2.2, 2.9, OASIS_UMBER, OASIS_RUST)
+    k.oasis_rug(v3(0.0, 0.03, 0.9), 3.4, 2.2, 0.0, OASIS_BRICK, OASIS_CREAM)
+    k.oasis_rolls(v3(0.9, 0.0, -0.55))
+    k.sack(-1.2, 0.0, -0.6, 0.8, 0.5, KHAKI)
+    k.oasis_wool(v3(1.3, 0.05, 0.4))
+    k.oasis_jar(v3(-2.1, 0.0, 1.3), 0.8, TERRACOTTA)
+    let eave = OasisTent { a: 2.0, b: 1.1, h: 2.9 }
+    k.oasis_skeins(eave.roof(0.80, 0.97), 1)
+    k.at = cb
+    let lb = k.put(oasis_loom_at())
+    k.oasis_loom()
+    k.at = lb
+    k.oasis_pouf(oasis_seat(), OASIS_GLAZE)
+
+    k.oasis_dye_line(vat(-10.6, 0.0, 5.3), vat(-8.3, 0.0, 6.4))
+
+    let tb = k.put(oasis_trough_at())
+    k.oasis_trough()
+    k.at = tb
+    k.oasis_cooker(oasis_cooker_at())
+
+    k.oasis_saguaro(oasis_on(14.6, 0.4), 3.0, OASIS_CREAM, 3)
+    k.oasis_saguaro(oasis_on(-14.8, -0.4), 2.6, OASIS_CORAL, 5)
+    k.oasis_saguaro(oasis_on(9.3, 6.6), 1.9, OASIS_CORAL, 6)
+    let agaves: [(f32, f32, f32); 6] = [(-5.9, 10.6, 0.6), (12.3, 4.0, 0.75), (-12.4, 3.4, 0.75), (5.6, 10.6, 0.55), (4.0, 12.2, 0.65), (2.2, 14.2, 0.6)]
+    for q in agaves { k.oasis_agave(oasis_on(q.0, q.1), q.2, q.0 > 11.0) }
+    let pears: [(f32, f32); 3] = [(-14.4, 2.0), (13.6, 2.6), (4.6, 8.6)]
+    for q in pears { k.oasis_pear(oasis_on(q.0, q.1), 0.85, OASIS_CORAL) }
+    for g in [v2(-0.9, 9.3), v2(-13.4, 2.9), v2(-1.9, 14.4)] {
+        for i in 0..4 {
+            let a = f(i) * 2.4
+            let r = 0.35 * sqrt(f(i))
+            k.oasis_barrel(oasis_on(g.x + cos(a) * r, g.y + sin(a) * r * 0.7), k.dice.span(0.16, 0.28), nth([OASIS_CORAL, OASIS_CORAL, 0, OASIS_CORAL], i))
+        }
+    }
+    let shrubs: [(f32, f32); 5] = [(6.3, 0.2), (6.4, 2.6), (-2.7, 4.6), (4.4, -1.8), (7.3, 0.9)]
+    for i in 0..5 {
+        let q = shrubs[i]
+        k.oasis_shrub(oasis_on(q.0, q.1), 0.45 + 0.12 * f(i % 3), nth([OASIS_CORAL, OASIS_CREAM, OASIS_CORAL], i))
+    }
+    let dunes = oasis_dunes()
+
+    let stones: [(f32, f32, f32); 4] = [(-12.2, -2.8, 0.7), (2.8, -5.6, 0.7), (-3.6, -6.4, 0.7), (-8.8, -4.4, 0.5)]
+    for q in stones {
+        let p = oasis_on(q.0, q.1)
+        k.use(ROCK, 0)
+        k.lump(p.add(v3(0.0, q.2 * 0.2, 0.0)), v3(q.2 * 1.3, q.2 * 0.8, q.2), 0.25, k.dice.seed(), 12)
+    }
+    let quay = oasis_quay()
+    let keep = [v3(camp.o.x, 3.0, camp.o.z), vat(-8.9, 1.6, 6.3), vat(1.3, 1.6, 9.2)]
+    for i in 0..420 {
+        let x = k.dice.span(-11.6, 11.6)
+        let z = k.dice.span(-11.6, 11.6)
+        let s = shore.at(x, z)
+        if s > -0.4 || inside(quay, x, z) || off_path(trail, x, z) < 0.8 || off_path(track, x, z) < 0.8 { continue }
+        let busy = false
+        for c in keep { if v2(x - c.x, z - c.z).len() < c.y { busy = true } }
+        if busy { continue }
+        let g: f32 = 0.0
+        for d in dunes { g = max(g, d.height(v3(x, 0.0, z))) }
+        let p = v3(x, g, z)
+        if p.y > 0.15 { continue }
+        if s > -1.3 { k.tuft(p, 0.35) } else if i % 3 == 0 { k.oasis_grass(p, 0.45) }
+        if i % 17 == 0 && s < -2.0 && p.y < 0.3 { k.oasis_rosette(p, 0.32, OASIS_AGAVE, OASIS_AGAVE2) }
+    }
+}

@@ -1,0 +1,95 @@
+namespace city
+
+fn carnival_jug_at() -> V3 { ground_at(-4.2, 5.0) }
+fn carnival_tramp_at() -> V3 { ground_at(-7.0, 7.0) }
+
+fn Kit.carnival_goldtree(mut k: Kit, p: V3, tall: f32, wide: f32, seed: u32) {
+    let from = k.tris.len()
+    let colors: Vec<u32> = [CARNIVAL_BUTTER, CARNIVAL_SUN, CARNIVAL_SUN, CARNIVAL_GOLD, CARNIVAL_GOLD, CARNIVAL_AMBER]
+    let clumps = k.broadleaf(p.x, p.y, p.z, Treeish { tall, wide, clear: tall * 0.36, thick: wide * 0.11, colors, seed })
+    for i in from..k.tris.len() {
+        let t = k.tris[i]
+        if t.look == CANOPY { k.tris[i] = Tri { look: CARNIVAL_GOLDLEAF, ..t } } else if t.look == HEART { k.tris[i] = Tri { look: CARNIVAL_GOLDHEART, ..t } }
+    }
+    for c in clumps { for j in 0..3 {
+        let o = heading(k.dice.roll() * TAU)
+        if o.dot(TOWARD) < -0.2 { continue }
+        let q = c.0.go(o, c.1 * 0.8).add(v3(0.0, -c.1 * 0.5, 0.0))
+        k.use(CARNIVAL_GOLDLEAF, CARNIVAL_SUN)
+        for n in 0..5 { k.leaf(q.add(v3(0.03 * sin(f(n) * 2.0), -0.11 * f(n), 0.0)), v3(0.2 * sin(f(n)), -1.0, 0.1).norm(), TOWARD, 0.2, 0.16 - 0.02 * f(n)) }
+    } }
+}
+
+fn Kit.carnival_bed(mut k: Kit, c: V3, rx: f32, rz: f32, n: u64, colors: [u32], tall: f32) {
+    for i in 0..n {
+        let a = k.dice.roll() * TAU
+        let q = sqrt(k.dice.roll())
+        let p = seen_from(c, cos(a) * rx * q, 0.0, sin(a) * rz * q)
+        if abs(p.x) > 11.8 || abs(p.z) > 11.8 { continue }
+        let h = tall * k.dice.span(0.6, 1.2) * (1.1 - 0.4 * q)
+        let col = colors[umin((sat(noise2(p.x * 0.9, p.z * 0.9, 5) * 1.5 + 0.5 + k.dice.sway(0.3)) * f(colors.len())).to_u64(), colors.len() - 1)]
+        k.carnival_flower(p, h, col)
+    }
+}
+
+fn Kit.carnival_flower(mut k: Kit, p: V3, h: f32, col: u32) {
+    let top = p.add(v3(k.dice.sway(0.06), h, k.dice.sway(0.06)))
+    k.mark([p, p.lerp(top, 0.5).add(v3(0.02, 0.0, 0.0)), top], 1.6, 6)
+    k.blade(p.add(v3(0.0, h * 0.2, 0.0)), v3(k.dice.sway(1.0), 0.7, k.dice.sway(1.0)), 0.24, 0.09, k.dice.pick([CARNIVAL_LEAF2, CARNIVAL_LEAF1, CARNIVAL_LEAF3]))
+    let heart = if col == CARNIVAL_SUN || col == CARNIVAL_GOLD { CARNIVAL_CHESTNUT } else { CARNIVAL_SUN }
+    k.bloom(top, v3(k.dice.sway(0.4) + 0.35, 1.0, k.dice.sway(0.4) + 0.35).norm(), k.dice.span(0.2, 0.32), col, heart, if col == CARNIVAL_WHITE { 5 } else { 10 })
+}
+
+fn Kit.carnival_sunflowers(mut k: Kit, c: V3, r: f32, n: u64, tall: f32) {
+    for i in 0..n {
+        let a = f(i) * 2.4
+        let q = sqrt((f(i) + 0.5) / f(n)) * r
+        let p = c.add(v3(cos(a) * q, 0.0, sin(a) * q))
+        let h = tall * k.dice.span(0.75, 1.15) * (1.0 - 0.25 * p.sub(c).dot(TOWARD) / r)
+        k.sunflower(p, h, k.dice.span(0.26, 0.36), v3(-0.1 + k.dice.sway(0.4), 0.45, 1.0).add(v3(0.5, 0.0, 0.0)))
+    }
+}
+
+fn Kit.carnival_mast(mut k: Kit, p: V3, h: f32) -> V3 {
+    k.use(CARNIVAL_STONE, 0)
+    k.carnival_drum(p, 0.28, 0.3, 14)
+    let n = (h / 0.5).to_u64()
+    for j in 0..n {
+        k.use(CARNIVAL_WOOD, CARNIVAL_OAK)
+        k.turned(p.x, p.y + f(j) * h / f(n), p.z, [v2(0.09, 0.0), v2(0.09, h / f(n))], 10)
+    }
+    k.carnival_flag(p.add(v3(0.0, h, 0.0)), 0.9, 1.5, CARNIVAL_RED, CARNIVAL_CREAM)
+    p.add(v3(0.0, h - 0.1, 0.0))
+}
+
+fn Kit.carnival_bunting(mut k: Kit, a: V3, b: V3, sag: f32) {
+    k.bunting(a, b, sag, [CARNIVAL_RED, CARNIVAL_CREAM], k.dice.seed())
+}
+
+fn Kit.carnival_trampoline(mut k: Kit) {
+    let c = carnival_tramp_at()
+    let b = k.put(shift(c.x, 0.0, c.z))
+    k.carnival_wall(1.05, 1.0, 0.0, 0.55, 0.0, TAU, 16, CARNIVAL_CLOTH, CARNIVAL_GOLD, CARNIVAL_CREAM)
+    k.use(CARNIVAL_PAINT, CARNIVAL_OXBLOOD)
+    k.lathe([v2(1.0, 0.55), v2(0.0, 0.55)], 24)
+    k.use(CARNIVAL_PAINT, CARNIVAL_SUN)
+    k.carnival_band(v3(0.0, 0.56, 0.0), 1.0, 0.09, 28)
+    k.use(INLAY, CARNIVAL_SUN)
+    k.floor(star_plan(v2(0.0, 0.0), 0.6, 0.3, 8), 0.56)
+    k.at = b
+}
+
+fn Kit.carnival_ringfloor(mut k: Kit, c: V3, r: f32) {
+    k.use(INLAY, CARNIVAL_RED)
+    k.floor(ring2(c.x, c.z, r, 32), 0.02)
+    k.use(INLAY, CARNIVAL_CREAM)
+    k.floor(ring2(c.x, c.z, r - 0.18, 32), 0.026)
+    k.use(INLAY, CARNIVAL_RED)
+    k.floor(star_plan(v2(c.x, c.z), r * 0.75, r * 0.38, 10), 0.032)
+}
+
+fn Kit.carnival_spinner(mut k: Kit, p: V3, h: f32, s: f32, i: u64) {
+    k.use(CARNIVAL_WOOD, CARNIVAL_OAK)
+    k.post(p.x, p.y, p.z, 0.035, h)
+    k.moving(CARNIVAL_M_SPINNER, spot(p.x, p.y + h, p.z, TO_US - 0.2).then(shift(0.0, 0.0, 0.1)), s, 0.0, carnival_hue(i), CARNIVAL_CREAM, 8, 1, 100.0)
+}

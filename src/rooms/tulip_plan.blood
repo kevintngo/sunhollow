@@ -1,0 +1,58 @@
+namespace city
+
+const TULIP_CANAL_Z: f32 = -3.9
+const TULIP_HALF: f32 = 1.8
+const TULIP_DROP: f32 = 0.55
+const TULIP_TOW_Z: f32 = -1.15
+const TULIP_FIELD_Z: f32 = -0.25
+const TULIP_BRIDGE_X: f32 = 3.3
+const TULIP_MILL: V2 = V2 { x: -7.9, y: 3.2 }
+const TULIP_MOUND: f32 = 0.9
+const TULIP_MILL_TURN: f32 = 0.55
+const TULIP_MILL2: V2 = V2 { x: -10.5, y: -10.5 }
+const TULIP_DIKE: f32 = 1.5
+const TULIP_GREEN: V2 = V2 { x: -4.7, y: -8.95 }
+const TULIP_GREEN_R: f32 = 2.75
+const TULIP_FRONT_Z: f32 = -7.95
+const TULIP_PITCH: f32 = 1.95
+const TULIP_RAIL_BED: u64 = 18
+const TULIP_LANE_BED: u64 = 21
+const TULIP_LANE_END: f32 = 10.0
+
+fn tulip_far_bank() -> f32 { TULIP_CANAL_Z - TULIP_HALF }
+fn tulip_near_bank() -> f32 { TULIP_CANAL_Z + TULIP_HALF }
+fn tulip_swing(t: f32) -> f32 { -0.48 * t + 3.4 * sin(t * 0.17 + 0.2) }
+
+fn tulip_bed_at(i: u64, t: f32, off: f32) -> V3 {
+    let slope = -0.48 + 3.4 * 0.17 * cos(t * 0.17 + 0.2)
+    let n = v2(1.0, -slope).norm()
+    let r = (f(i) - 20.0) * TULIP_PITCH + tulip_swing(t)
+    ground_at(r + n.x * off, t + n.y * off)
+}
+
+fn tulip_bed_turn(i: u64, t: f32) -> f32 { toward(tulip_bed_at(i, t - 0.3, 0.0), tulip_bed_at(i, t + 0.3, 0.0)) }
+fn tulip_from_mill(x: f32, z: f32) -> f32 { v2(x - TULIP_MILL.x, z - TULIP_MILL.y).len() }
+fn tulip_from_green(x: f32, z: f32) -> f32 { v2(x - TULIP_GREEN.x, z - TULIP_GREEN.y).len() }
+
+fn tulip_dike(x: f32, z: f32) -> f32 {
+    let d = v2(x - TULIP_MILL2.x, z - TULIP_MILL2.y).len()
+    let knoll = 1.0 - step(1.6, 2.9, d)
+    let ridge = (1.0 - step(0.4, 1.8, z + 12.0)) * step(-7.0, -9.5, x)
+    TULIP_DIKE * max(knoll, ridge * 0.7) * step(TULIP_GREEN_R - 0.2, TULIP_GREEN_R + 0.6, tulip_from_green(x, z))
+}
+
+fn tulip_height(x: f32, z: f32) -> f32 {
+    if z < TULIP_CANAL_Z { return tulip_dike(x, z) }
+    TULIP_MOUND * (1.0 - step(2.9, 4.1, tulip_from_mill(x, z))) * step(TULIP_FIELD_Z - 0.3, TULIP_FIELD_Z + 0.6, z)
+}
+
+fn tulip_on(x: f32, z: f32) -> V3 { v3(x, tulip_height(x, z), z) }
+
+fn tulip_grows(p: V3) -> bool {
+    if abs(p.x) > 11.85 || p.z > 11.85 || p.z < TULIP_FIELD_Z { return false }
+    tulip_from_mill(p.x, p.z) > 4.15
+}
+
+fn tulip_inside(p: V3) -> V3 { v3(clamp(p.x, -11.9, 11.9), p.y, clamp(p.z, TULIP_FIELD_Z - 0.05, 11.9)) }
+fn tulip_mill_frame() -> Xf { spot(TULIP_MILL.x, TULIP_MOUND, TULIP_MILL.y, TULIP_MILL_TURN) }
+fn tulip_mill2_frame() -> Xf { spot(TULIP_MILL2.x, TULIP_DIKE, TULIP_MILL2.y, 0.62) }

@@ -1,0 +1,157 @@
+namespace city
+
+pub fn Kit.tram_pod(mut k: Kit, color: u32) {
+    let look = k.look
+    let dye = k.dye
+    k.use(METAL, CHARCOAL)
+    k.box(-0.14, -0.05, -0.6, 0.14, 0.25, 0.6)
+    for z in [-0.45f32, 0.45] { k.rod(v3(0.0, 0.0, z), v3(0.0, -0.8, z), 0.05, 6) }
+    let bands: [(f32, f32, u32); 6] = [(-1.0, -0.50, color), (-0.50, -0.36, SUNFLOWER), (-0.36, -0.22, color), (-0.22, 0.12, DENIM), (0.12, 0.36, SKYBLUE), (0.36, 1.0, color)]
+    for band in bands {
+        k.use(ENAMEL, band.2)
+        for m in [1.0f32, -1.0] {
+            let lo = band.0
+            let hi = band.1
+            k.sheet(28, 4, { u, v => pod_skin(u, mix(lo, hi, v), m) })
+        }
+    }
+    k.use(ENAMEL, CHALK)
+    for m in [1.0f32, -1.0] { for u in [0.2f32, 0.35, 0.5, 0.65, 0.8] {
+        k.tube([pod_skin(u, mix(-0.24, 0.38, f(j) / 4.0), m).add(v3(0.015 * m, 0.0, 0.0)) for j in 0..5], [0.045], 5)
+    } }
+    k.use(ENAMEL, CHALK)
+    k.ball(v3(0.0, -0.79, 0.0), v3(0.22, 0.06, 1.0), 12)
+    k.use(GLOW, 0)
+    for s in [1.0f32, -1.0] { k.ball(v3(0.0, -1.95, 1.74 * s), v3(0.24, 0.08, 0.08), 10) }
+    k.use(look, dye)
+}
+
+fn pod_skin(u: f32, h: f32, m: f32) -> V3 {
+    let s = u * 2.0 - 1.0
+    let r = max(sqrt(max(1.0 - power(abs(s), 3.2), 0.0)), 0.02)
+    let a = std.f32.atan2(h, sqrt(max(1.0 - h * h, 0.0)))
+    let c = max(cos(a), 0.0)
+    let n = sin(a)
+    let ex = power(c, 0.55)
+    let ey = (if n < 0.0 { -1.0f32 } else { 1.0 }) * power(abs(n), 0.7)
+    v3(m * ex * 0.82 * r, -1.65 + ey * 0.88 * mix(1.0, r, 0.75), s * 1.8)
+}
+
+pub fn Kit.monorail(mut k: Kit, line: [V3], color: u32) {
+    let look = k.look
+    let dye = k.dye
+    k.use(ENAMEL, color)
+    k.sweep(line, [v2(-0.2, 0.25), v2(-0.2, 0.70), v2(0.2, 0.70), v2(0.2, 0.25), v2(-0.2, 0.25)], UPWARD, false)
+    k.use(ENAMEL, CHALK)
+    k.tube([p.add(v3(0.0, 0.72, 0.0)) for p in line], [0.07], 6)
+    for end in 0..2 {
+        let e: u64 = if end == 0 { 0 } else { line.len() - 1 }
+        let p = line[e]
+        let d = if e == 0 { line[0].sub(line[1]) } else { line[e].sub(line[e - 1]) }
+        let b = k.put(spot(p.x, p.y, p.z, std.f32.atan2(d.x, d.z)))
+        k.use(ENAMEL, color)
+        k.box(-0.2, 0.25, -0.01, 0.2, 0.70, 0.01)
+        k.at = b
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.pylon(mut k: Kit, foot: V3, p: V3) {
+    let look = k.look
+    let dye = k.dye
+    let s = v3(p.x - foot.x, 0.0, p.z - foot.z).norm()
+    let h = p.y - foot.y
+    k.use(TIMBER, HONEYWOOD)
+    k.bough([foot, foot.add(v3(0.0, h * 0.6, 0.0)), foot.add(v3(0.0, h + 0.6, 0.0)).go(s, 0.3), p.add(v3(0.0, 1.15, 0.0)).go(s, -0.4), p.add(v3(0.0, 0.95, 0.0))], 0.24, 0.13, 10)
+    k.bough([foot.add(v3(0.0, h * 0.55, 0.0)), foot.add(v3(0.0, h * 0.85, 0.0)).go(s, 0.5), p.add(v3(0.0, 1.0, 0.0)).go(s, -0.7)], 0.10, 0.07, 7)
+    k.use(METAL, 0)
+    k.rod(p.add(v3(0.0, 0.65, 0.0)), p.add(v3(0.0, 1.05, 0.0)), 0.1, 6)
+    k.use(LIMEWASH, 0)
+    k.drum(foot.x, foot.y - 0.5, foot.z, 0.45, 0.9)
+    k.use(look, dye)
+}
+
+@derive(Copy)
+struct Hull { long: f32, wide: f32 }
+
+fn Hull.at(h: Hull, u: f32, v: f32, s: f32) -> V3 {
+    let t = v * 2.0 - 1.0
+    let w = h.wide * max(1.0 - t * t, 0.0) * s + 0.01
+    let sheer = 0.32 + 0.22 * t * t * t * t
+    let a = (u - 0.5) * PI
+    let bottom = -0.08 + 0.25 * power(abs(t), 4.0) + (1.0 - s) * 0.6
+    v3(sin(a) * w, mix(sheer, bottom, cos(a)), t * h.long * 0.5)
+}
+
+pub fn Kit.wake_rings(mut k: Kit, t: f32, rx: f32, rz: f32) {
+    for i in 0..3 {
+        let u = (f(i) + t) / 3.0
+        for m in [1.0f32, -1.0] {
+            let line = [v3(sin(0.4 + 0.24 * f(j)) * (rx + 0.5 * u) * m, 0.015, cos(0.4 + 0.24 * f(j)) * (rz + 0.4 * u) - 0.3 * u) for j in 0..11]
+            k.faint_mark(line, 2.4 * (1.0 - 0.6 * u), if i % 2 == 0 { 1 } else { 9 }, 0.85 * (1.0 - 0.7 * u))
+        }
+    }
+}
+
+pub fn arch_deck(t: f32, rise: f32) -> f32 { rise * sin(t * PI) }
+
+pub fn Kit.footbridge(mut k: Kit, a: V3, b: V3, wide: f32, rise: f32, rail: u32) {
+    let look = k.look
+    let dye = k.dye
+    let d = b.sub(a)
+    let len = d.len()
+    let back = k.put(spot(a.x, a.y, a.z, std.f32.atan2(d.x, d.z)))
+    let n = (len / 0.28).to_u64()
+    let h = wide * 0.5
+    for i in 0..n {
+        let t = (f(i) + 0.5) / f(n)
+        let slope = (arch_deck(t + 0.01, rise) - arch_deck(t - 0.01, rise) + d.y * 0.02) / (0.02 * len)
+        let p = k.put(shift(0.0, arch_deck(t, rise) + d.y * t, len * t).then(turn_x(-std.f32.atan2(slope, 1.0))))
+        k.use(TIMBER, if i % 3 == 0 { CEDAR } else { HONEYWOOD })
+        k.box(-h, -0.06, -len / f(n) * 0.46, h, 0.0, len / f(n) * 0.46)
+        k.at = p
+    }
+    for m in [1.0f32, -1.0] {
+        let line = [v3(m * h, arch_deck(f(i) / 16.0, rise) + d.y * f(i) / 16.0, len * f(i) / 16.0) for i in 0..17]
+        k.use(TIMBER, WALNUT)
+        k.tube([p.add(v3(0.0, -0.14, 0.0)) for p in line], [0.09], 6)
+        k.use(ENAMEL, rail)
+        k.tube([p.add(v3(0.0, 0.95, 0.0)) for p in line], [0.045], 6)
+        k.tube([p.add(v3(0.0, 0.5, 0.0)) for p in line], [0.02], 4)
+        for i in 0..9 { k.rod(line[i * 2], line[i * 2].add(v3(0.0, 0.95, 0.0)), if i == 0 || i == 8 { 0.06 } else { 0.03 }, 6) }
+    }
+    k.at = back
+    k.use(look, dye)
+}
+
+pub fn Kit.stall(mut k: Kit, w: f32, one: u32, two: u32, kind: u64) {
+    let look = k.look
+    let dye = k.dye
+    let a = w * 0.5
+    k.use(TIMBER, CEDAR)
+    for x in [-a, a] { k.post(x, 0.0, 0.5, 0.045, 2.25); k.post(x, 0.0, -0.9, 0.045, 2.7) }
+    k.use(BOARDS, HONEYWOOD)
+    k.box(-a, 0.0, 0.0, a, 0.85, 0.55)
+    k.use(DECK, 0)
+    k.box(-a - 0.05, 0.85, -0.1, a + 0.05, 0.9, 0.62)
+    k.awning(v3(-a - 0.15, 2.72, -1.0), v3(a + 0.15, 2.72, -1.0), v3(0.0, -0.5, 1.95), (w / 0.35).to_u64(), one, two)
+    let n = (w / 0.62).to_u64()
+    for i in 0..n {
+        let x = -a + (f(i) + 0.5) * w / f(n)
+        let seed = k.dice.seed()
+        match kind {
+            0 => {
+                let sets: [[u32; 2]; 5] = [[POPPY, SCARLET], [ORANGE, TANGERINE], [LIME, SPRING], [AUBERGINE, VIOLET], [SUNFLOWER, LEMON]]
+                k.fruit_tray(x, 0.98, 0.28, 0.56, 0.5, 0.25, 0.065, sets[(i + seed.to_u64()) % 5], seed)
+            }
+            1 => { for j in 0..3 { k.loaf(x, 0.9, 0.08 + 0.19 * f(j), 0.2 * f(j), 0.9, (i + j) % 3) } }
+            2 => {
+                if i % 2 == 0 { k.flower_bucket(x, 0.9, 0.25, 0.8, nth([SUNFLOWER, MAGENTA, CORAL, WHITE], i / 2), seed) }
+                else { for j in 0..3 { k.planter(x - 0.18 + 0.18 * f(j), 0.9, 0.2 + 0.15 * f(j % 2), 0.09, TERRACOTTA, if j == 1 { POPPY } else { 0 }) } }
+            }
+            _ => { k.pot(x - 0.1, 0.9, 0.2, 1.1, i % 4, nth([CERULEAN, TERRACOTTA, TURQUOISE, CHALK], i), nth([CHALK, TILE_BLUE], i)); k.pot(x + 0.15, 0.9, 0.42, 0.7, 2, nth([MARIGOLD, JADE], i), CHALK) }
+        }
+    }
+    if kind == 0 || kind == 2 { for i in 0..4 { k.hamper(-a + 0.4 + f(i) * (w - 0.8) / 3.0, 0.0, 0.95, 0.24, [nth([ORANGE, POPPY, LIME, AUBERGINE], i)]) } }
+    k.use(look, dye)
+}

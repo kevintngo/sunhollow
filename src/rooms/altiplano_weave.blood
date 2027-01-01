@@ -1,0 +1,97 @@
+namespace city
+
+fn altiplano_ground_of(kind: u64) -> u32 { nth([ALTIPLANO_CRIMSON, ALTIPLANO_CRIMSON, ALTIPLANO_COCHINEAL, ALTIPLANO_COCHINEAL, ALTIPLANO_CREAM, ALTIPLANO_CREAM], kind) }
+fn altiplano_accent_of(kind: u64) -> u32 { nth([ALTIPLANO_CREAM, ALTIPLANO_CREAM, ALTIPLANO_CREAM, ALTIPLANO_CREAM, ALTIPLANO_CRIMSON, ALTIPLANO_CRIMSON], kind) }
+fn altiplano_gilt_of(kind: u64) -> u32 { nth([ALTIPLANO_MARIGOLD, ALTIPLANO_CREAM, ALTIPLANO_CREAM, ALTIPLANO_MARIGOLD, ALTIPLANO_CRIMSON, ALTIPLANO_MARIGOLD], kind) }
+
+fn altiplano_aguayo(kind: u64, u: f32, v: f32) -> u32 {
+    let g = altiplano_ground_of(kind)
+    let c = altiplano_accent_of(kind)
+    let y = altiplano_gilt_of(kind)
+    let q = fract(v * 2.0)
+    let band = (q * 12.0).to_u64()
+    match band {
+        3 | 9 => y
+        5 | 6 | 7 => {
+            let du = abs(fract(u) - 0.5) * 2.0
+            let dv = abs((q * 12.0 - 5.0) / 3.0 - 0.5) * 2.0
+            if du + dv < 0.55 { if y == c { g } else { y } } else if du + dv < 1.05 { c } else { g }
+        }
+        _ => g
+    }
+}
+
+fn altiplano_banner(kind: u64, u: f32, v: f32) -> u32 {
+    let g = altiplano_ground_of(kind)
+    let c = altiplano_accent_of(kind)
+    let y = altiplano_gilt_of(kind)
+    let band = (v * 12.0).to_u64()
+    match band {
+        0 | 11 => if g == ALTIPLANO_CREAM { c } else { g }
+        1 | 10 => y
+        3 | 4 | 5 | 6 | 7 | 8 => {
+            let du = abs(fract(u) - 0.5) * 2.0
+            let dv = abs((v * 12.0 - 3.0) / 6.0 - 0.5) * 2.0
+            if du + dv < 0.4 { if y == c { g } else { y } } else if du + dv < 1.05 { c } else { g }
+        }
+        _ => g
+    }
+}
+
+fn Kit.altiplano_frieze(mut k: Kit, a: V3, b: V3, tall: f32, out: V3, kind: u64) {
+    let len = b.sub(a).len()
+    let n = umax((len / (tall * 1.1) + 0.5).to_u64(), 1)
+    let g = altiplano_ground_of(kind)
+    let c = altiplano_accent_of(kind)
+    let y = altiplano_gilt_of(kind)
+    let up = v3(0.0, tall, 0.0)
+    k.use(INLAY, g)
+    k.flat([a, b, b.add(up), a.add(up)])
+    let o1 = out.mul(0.012)
+    let o2 = out.mul(0.024)
+    let o3 = out.mul(0.036)
+    k.use(INLAY, y)
+    k.flat([a.add(o1), b.add(o1), b.add(o1).add(up.mul(0.12)), a.add(o1).add(up.mul(0.12))])
+    k.flat([a.add(o1).add(up.mul(0.88)), b.add(o1).add(up.mul(0.88)), b.add(o1).add(up), a.add(o1).add(up)])
+    let e = b.sub(a).mul(0.5 / f(n))
+    for i in 0..n {
+        let m = a.lerp(b, (f(i) + 0.5) / f(n)).add(up.mul(0.5))
+        let h = up.mul(0.36)
+        k.use(INLAY, c)
+        k.flat([m.add(o1).sub(e), m.add(o1).sub(h), m.add(o1).add(e), m.add(o1).add(h)])
+        k.use(INLAY, g)
+        k.flat([m.add(o2).sub(e.mul(0.62)), m.add(o2).sub(h.mul(0.62)), m.add(o2).add(e.mul(0.62)), m.add(o2).add(h.mul(0.62))])
+        k.use(INLAY, y)
+        k.flat([m.add(o3).sub(e.mul(0.3)), m.add(o3).sub(h.mul(0.3)), m.add(o3).add(e.mul(0.3)), m.add(o3).add(h.mul(0.3))])
+    }
+}
+
+fn Kit.altiplano_rug(mut k: Kit, x: f32, y: f32, z: f32, w: f32, d: f32, kind: u64) {
+    let reps = max(std.f32.floor(w / 0.4), 2.0)
+    k.cloth((reps * 6.0).to_u64(), 24, 1.0, 0, { u, v => (ALTIPLANO_CLOTH, altiplano_aguayo(kind, u * reps, v)) }, { u, v => v3(x + (u - 0.5) * w, y, z + (0.5 - v) * d) })
+}
+
+fn Kit.altiplano_hanging(mut k: Kit, a: V3, b: V3, drop: f32, kind: u64) {
+    let len = b.sub(a).len()
+    let reps = max(std.f32.floor(len / 0.45), 2.0)
+    let out = b.sub(a).cross(UPWARD).norm()
+    k.cloth((reps * 6.0).to_u64(), 24, 1.0, 0, { u, v => (ALTIPLANO_CLOTH, altiplano_aguayo(kind, u * reps, v)) }, { u, v =>
+        a.lerp(b, u).add(v3(0.0, -drop * v, 0.0)).go(out, 0.04 * sin(u * 14.0) * v)
+    })
+    for i in 0..(len * 10.0).to_u64() {
+        let p = a.lerp(b, (f(i) + 0.5) / (len * 10.0)).add(v3(0.0, -drop, 0.0))
+        k.mark([p, p.add(v3(0.0, -0.12, 0.0))], 2.0, hard(P_CRIMSON))
+    }
+}
+
+fn Kit.altiplano_mast(mut k: Kit, p: V3, tall: f32, long: f32, kind: u64) {
+    k.use(ALTIPLANO_STONE, 0)
+    k.drum(p.x, p.y - 0.2, p.z, 0.3, 0.6)
+    k.use(ALTIPLANO_TIMBER, ALTIPLANO_WOOD)
+    k.tube([p, p.add(v3(0.0, tall, 0.0))], [0.09, 0.06], 8)
+    k.use(ALTIPLANO_GILT, 0)
+    k.orb(p.add(v3(0.0, tall + 0.12, 0.0)), 0.16)
+    let way = RIGHT.go(TOWARD, 0.25).norm()
+    k.moving(ALTIPLANO_M_BANNER, spot(p.x, p.y + tall - 0.15, p.z, std.f32.atan2(-way.z, way.x)), long, 1.1, kind.to_u32(), 0, 12, 2, 80.0)
+    k.stands_on(p.y + tall - 1.5)
+}

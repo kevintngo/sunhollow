@@ -1,0 +1,86 @@
+namespace city
+
+fn makers_gold() -> Vec<u32> { [BUTTER, MAKERS_GOLD, MAKERS_GOLD, MAKERS_MUSTARD, MAKERS_MUSTARD, OCHRE] }
+fn makers_green() -> Vec<u32> { [MAKERS_LEAF1, MAKERS_LEAF2, MAKERS_LEAF3, MAKERS_LEAF3, MAKERS_LEAF4, MAKERS_LEAF5] }
+fn makers_russet() -> Vec<u32> { [MAKERS_GOLD, MAKERS_MUSTARD, MAKERS_COPPER, MAKERS_COPPER, MAKERS_TERRA, MAKERS_BRICKRED] }
+
+fn Kit.makers_tree(mut k: Kit, r: f32, t: f32, tall: f32, wide: f32, kind: u64, seed: u32) {
+    let p = ground_at(r, t)
+    let from = k.tris.len()
+    let colors = if kind == 0 { makers_gold() } else if kind == 1 { makers_green() } else { makers_russet() }
+    let fruit: Vec<u32> = []
+    if kind == 1 { fruit = [MAKERS_GOLD, MAKERS_COPPER] }
+    let _ = k.broadleaf(p.x, 0.0, p.z, Treeish { tall, wide, clear: tall * 0.36, thick: 0.12 + wide * 0.07, colors, fruit, fruits: if kind == 1 { 5u64 } else { 0 }, bark: MAKERS_WALNUT, seed })
+    if kind != 1 {
+        for i in from..k.tris.len() {
+            let q = k.tris[i]
+            if q.look == CANOPY || q.look == HEART { k.tris[i] = Tri { look: MAKERS_GILTLEAF, ..q } }
+        }
+    }
+}
+
+fn Kit.makers_yard(mut k: Kit) {
+    k.makers_pavilion()
+    k.makers_kiln()
+    k.makers_fountain()
+
+    let sc = makers_sun_at()
+    k.sun_floor(sc.x, 0.045, sc.z, 1.6)
+
+    k.makers_tree(4.6, -10.6, 15.5, 3.4, 1, 3)
+    k.makers_tree(9.4, -7.4, 11.5, 2.8, 0, 5)
+    k.makers_tree(-1.6, -13.0, 12.0, 2.8, 0, 8)
+    k.makers_tree(-13.2, -2.6, 7.0, 1.9, 0, 13)
+    k.makers_tree(15.3, 0.9, 5.6, 1.5, 2, 11)
+
+    for i in 0..4 {
+        let b = k.put(makers_bed_at(i))
+        k.bed(3.0, 1.0, 0.4, [2u64, 4, 1, 5][i])
+        k.at = b
+    }
+    for i in 0..6 {
+        let p = v3(11.5 - 0.35 * f(i % 2), 0.0, 7.8 + 0.3 * f(i))
+        k.sunflower(p, k.dice.span(1.5, 2.1), 0.26, v3(0.3, 0.4, 1.0).norm())
+    }
+    for i in 0..4 {
+        let p = v3(1.5 + 0.1 * f(i), 0.0, 11.6 - 0.35 * f(i))
+        k.sunflower(p, k.dice.span(1.5, 2.1), 0.26, v3(0.3, 0.4, 1.0).norm())
+    }
+
+    let sw = k.put(makers_saw_at())
+    k.makers_lumber(0.5, -1.5, 0.1)
+    k.at = sw
+
+    let h = k.put(makers_at())
+    let c = k.put(shift(6.6, 0.03, 1.75))
+    k.makers_conveyor(4.4)
+    k.moving(MAKERS_M_BELT, shift(0.3, 0.83, 0.0), 3.8, 4.0, 0, 0, 16, 2, 80.0)
+    k.at = c
+    k.makers_crate(5.6, 0.03, 1.7, 1.3, MAKERS_HONEY, MAKERS_GOLD)
+    k.makers_crate(5.6, 0.45, 1.7, 1.1, MAKERS_HONEY, MAKERS_TERRA)
+    k.makers_crate(4.8, 0.03, 1.75, 1.1, MAKERS_OAK, MAKERS_OCHRE)
+    k.at = h
+
+    let bushes: [(f32, f32, f32); 9] = [(-15.2, 0.2, 0.8), (-14.2, -1.4, 0.6), (-11.6, -4.6, 0.5), (-0.4, 15.7, 0.45), (14.0, 2.2, 0.7), (-9.6, -7.0, 0.7), (12.6, -4.6, 1.0), (1.6, 15.0, 0.45), (8.0, 9.6, 0.45)]
+    for i in 0..bushes.len() {
+        let q = bushes[i]
+        let p = ground_at(q.0, q.1)
+        k.shrub(p.x, 0.0, p.z, q.2, makers_green(), nth([MAKERS_GOLD, MAKERS_CREAM], i), 10)
+    }
+    let yard = makers_paving()
+    let pond = makers_pond()
+    k.wildflowers(-11.6, -11.6, 11.6, 11.6, 0.0, 1400, [MAKERS_GOLD, MAKERS_CREAM, MAKERS_MUSTARD], { x, z => makers_wild(yard, pond, x, z) })
+    k.tufts(-11.8, -11.8, 11.8, 11.8, 0.0, 3.0, 0.3, { x, z => makers_wild(yard, pond, x, z) })
+}
+
+fn makers_wild(yard: [V2], pond: V3, x: f32, z: f32) -> bool {
+    if inside(yard, x, z) { return false }
+    let l = makers_local(v3(x, 0.0, z))
+    if l.x > -5.6 && l.x < 18.5 && l.z > -5.0 && l.z < 2.0 { return false }
+    if v2(x - pond.x, z - pond.z).len() < MAKERS_POND_R + 0.6 { return false }
+    if z > 10.4 && x > -5.4 && x < 5.2 { return false }
+    if x > 10.4 && z > 4.1 && z < 7.5 { return false }
+    let kiln = makers_kiln_at().o
+    if v2(x - kiln.x, z - kiln.z).len() < 2.6 { return false }
+    true
+}

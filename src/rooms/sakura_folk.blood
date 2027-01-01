@@ -1,0 +1,178 @@
+namespace city
+
+const SAKURA_W_SWING: u64 = 0
+const SAKURA_W_DANCER: u64 = 1
+const SAKURA_W_HOP: u64 = 2
+const SAKURA_W_EAT: u64 = 3
+const SAKURA_W_DRUM: u64 = 4
+const SAKURA_W_KOTO: u64 = 5
+const SAKURA_W_TOSS: u64 = 6
+const SAKURA_W_PLANT: u64 = 7
+const SAKURA_W_TAI: u64 = 8
+const SAKURA_W_CART: u64 = 11
+const SAKURA_W_FOLK: u64 = 12
+const SAKURA_W_PLANT2: u64 = 14
+const SAKURA_A_SWING: u32 = 0
+const SAKURA_A_DANCE: u32 = 1
+const SAKURA_A_DRUM: u32 = 2
+const SAKURA_A_KOTO: u32 = 3
+const SAKURA_A_TOSS: u32 = 4
+const SAKURA_A_PLANT: u32 = 5
+const SAKURA_A_TAI: u32 = 6
+const SAKURA_A_CART: u32 = 9
+const SAKURA_A_FOLK: u32 = 10
+const SAKURA_A_PLANT2: u32 = 12
+const SAKURA_A_EAT: u32 = 14
+
+fn sakura_tier_spot(i: u64, g: f32, u: f32, turn: f32) -> Xf {
+    let p = sakura_on_tier(i, g, u)
+    spot(p.x, p.y - (if sakura_flooded(i) { 0.12 } else { 0.0 }), p.z, sakura_face(turn))
+}
+
+fn sakura_act_at(i: u32) -> Xf {
+    let tc = SAKURA_TAICHI
+    match i {
+        SAKURA_A_SWING => { let p = sakura_swing(); shift(p.x, 0.0, p.z) }
+        SAKURA_A_DANCE => sakura_on_stage(0.2, 0.8, 0.0)
+        SAKURA_A_DRUM => sakura_taiko_at().then(shift(0.0, 0.0, -0.9))
+        SAKURA_A_KOTO => sakura_koto_at().then(shift(0.0, 0.05, -0.6))
+        SAKURA_A_TOSS => sakura_spot(SAKURA_PLAY.x, SAKURA_PLAY.y + 0.3, 0.4)
+        SAKURA_A_PLANT => sakura_tier_spot(2, 1.30, 0.5, 1.0)
+        6 => vspot(tc.x + 0.6, 0.0, tc.y + 0.8, 0.6)
+        7 => vspot(tc.x - 0.6, 0.0, tc.y - 0.9, 0.6)
+        8 => vspot(tc.x - 0.8, 0.0, tc.y + 1.2, 0.6)
+        SAKURA_A_CART => sakura_cart_drum().then(shift(0.0, 0.0, -0.9))
+        10 => vspot(-0.6, 0.0, 10.5, 0.5)
+        11 => vspot(4.6, 0.0, 11.1, -0.3)
+        12 => sakura_tier_spot(2, 1.52, 0.5, 1.0)
+        13 => sakura_tier_spot(1, 1.42, 0.5, 1.0)
+        _ => sakura_picnic_at().then(spot(0.1, 0.05, -0.95, -0.2))
+    }
+}
+
+fn sakura_move(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    if id == SAKURA_A_SWING { k.sakura_swinging(stage.folk[SAKURA_W_SWING], t); return }
+    let _ = k.put(sakura_act_at(id))
+    match id {
+        SAKURA_A_DANCE => k.sakura_fan_dance(stage.folk[SAKURA_W_DANCER], t)
+        SAKURA_A_DRUM => k.sakura_drumming(stage.folk[SAKURA_W_DRUM], t)
+        SAKURA_A_KOTO => k.sakura_plucking(stage.folk[SAKURA_W_KOTO], t)
+        SAKURA_A_TOSS => k.sakura_tossing(stage.folk[SAKURA_W_TOSS], t)
+        SAKURA_A_PLANT => k.sakura_planting(stage.folk[SAKURA_W_PLANT], t)
+        SAKURA_A_CART => k.sakura_drumming(stage.folk[SAKURA_W_CART], t)
+        10 | 11 => k.sakura_folk_dance(stage.folk[SAKURA_W_FOLK + i - 10], t)
+        12 | 13 => k.sakura_planting(stage.folk[SAKURA_W_PLANT2 + i - 12], t)
+        SAKURA_A_EAT => k.sakura_eating(stage.folk[SAKURA_W_EAT], t, 0.05)
+        _ => k.sakura_taichi(stage.folk[SAKURA_W_TAI + i - 6], t)
+    }
+}
+
+fn Stage.sakura_act(mut s: Stage, i: u32, cels: u64, hold: u64, ppm: f32) { s.part(i, sakura_act_at(i).o, cels, hold, ppm) }
+
+fn Stage.sakura_stroll(mut s: Stage, p: (Body, Wear), walk_: Doing, legs: [Leg]) needs { std.tasks.Tasks } {
+    s.tour(s.dress(p), 0.0, walk_, legs)
+    s.follow_ground({ x, z => sakura_walk(x, z) })
+    s.sakura_redraw()
+}
+
+fn sakura_folk() -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(600)
+    let (cb, cw) = sakura_child(4, SAKURA_GOLD, SAKURA_VERMILION)
+    let _ = s.who(Body { woman: true, tall: 1.62, grown: 0.85, ..cb }, Wear { style: .Long, long: 4.0, hat_dye: SAKURA_FLOWER, ..cw })
+    let (db, dw) = sakura_kimono(8, SAKURA_VERMILION, SAKURA_GOLD)
+    let _ = s.who(Body { tall: 1.8, ..db }, Wear { hair: RAVEN, style: .Bun, flare: 0.08, ..dw })
+    let (hb, hw) = sakura_child(11, SAKURA_GOLD, SAKURA_INDIGO)
+    let _ = s.who(Body { tall: 1.4, ..hb }, Wear { long: 2.2, legs: SAKURA_INDIGO, ..hw })
+    let _ = s.dress(sakura_kimono(53, SAKURA_P5, SAKURA_IVORY))
+    let (tb, tw) = sakura_hakama(14, SAKURA_IVORY, SAKURA_INDIGO, SAKURA_VERMILION)
+    let _ = s.who(Body { girth: 1.15, ..tb }, Wear { arms: 4, hat_dye: SAKURA_HEADBAND, ..tw })
+    let _ = s.dress(sakura_kimono(16, SAKURA_TEAL, SAKURA_P3))
+    let _ = s.dress(sakura_child(17, SAKURA_TEAL, SAKURA_GOLD))
+    let _ = s.dress(sakura_crowned(sakura_worker(21, SAKURA_INDIGO, SAKURA_PLUMWOOD), SAKURA_KERCHIEF))
+    let _ = s.dress(sakura_old(23, SAKURA_IVORY, SAKURA_INDIGO))
+    let _ = s.dress(sakura_hakama(24, SAKURA_JADE, SAKURA_IVORY, SAKURA_GOLD))
+    let _ = s.dress(sakura_hakama(25, SAKURA_IRIS, SAKURA_IVORY, SAKURA_P3))
+    let (eb, ew) = sakura_hakama(18, SAKURA_VERMILION, SAKURA_INK, SAKURA_GOLD)
+    let _ = s.who(eb, Wear { arms: 4, hat_dye: SAKURA_HEADBAND, ..ew })
+    let _ = s.dress(sakura_hakama(29, SAKURA_INDIGO, SAKURA_IVORY, SAKURA_GOLD))
+    let _ = s.dress(sakura_crowned(sakura_hakama(28, SAKURA_G2, SAKURA_INDIGO, SAKURA_VERMILION), SAKURA_HEADBAND))
+    let _ = s.dress(sakura_worker(60, SAKURA_VERMILION, SAKURA_INK))
+    let _ = s.dress(sakura_worker(62, SAKURA_GOLD, SAKURA_INDIGO))
+
+    s.sakura_act(SAKURA_A_SWING, 16, 2, 90.0)
+    s.sakura_act(SAKURA_A_DANCE, 32, 2, 110.0)
+    s.sakura_act(SAKURA_A_DRUM, 12, 1, 130.0)
+    s.sakura_act(SAKURA_A_KOTO, 12, 2, 130.0)
+    s.sakura_act(SAKURA_A_TOSS, 16, 2, 110.0)
+    s.sakura_act(SAKURA_A_PLANT, 12, 2, 120.0)
+    for i in 0..3 { s.sakura_act(SAKURA_A_TAI + i.to_u32(), 16, 3, 120.0); s.late(i * 2) }
+    s.sakura_act(SAKURA_A_CART, 12, 1, 130.0)
+    s.late(3)
+    for i in 0..2 { s.sakura_act(SAKURA_A_FOLK + i.to_u32(), 16, 2, 120.0); s.late(i * 4) }
+    for i in 0..2 { s.sakura_act(SAKURA_A_PLANT2 + i.to_u32(), 12, 2, 120.0); s.late(4 + i * 4) }
+    s.sakura_act(SAKURA_A_EAT, 12, 2, 130.0)
+
+    sakura_walkers(mut s)
+    sakura_gathering(mut s)
+    sakura_travellers(mut s)
+    s
+}
+
+fn sakura_walkers(mut s: Stage) needs { std.tasks.Tasks } {
+    let a = ground_at(SAKURA_BRIDGE_A.x, SAKURA_BRIDGE_A.y)
+    let b = ground_at(SAKURA_BRIDGE_B.x, SAKURA_BRIDGE_B.y)
+    let way = b.sub(a).norm()
+    let side = v3(-way.z, 0.0, way.x)
+    let near = if side.dot(TOWARD) > 0.0 { side } else { side.mul(-1.0) }
+    let a1 = a.go(near, 0.3)
+    let b1 = b.go(near, 0.3)
+    s.sakura_stroll(sakura_crowned(sakura_hakama(30, SAKURA_INDIGO, SAKURA_IVORY, SAKURA_GOLD), SAKURA_HEADBAND), holding(.Stroll, .Pole, SAKURA_VERMILION), [
+        go_to(a1.x, a1.z), go_to(b1.x, b1.z), vstop(2.4, 7.6, sakura_face(-0.9), holding(.Stand, .Pole, SAKURA_VERMILION), 1),
+        go_to(b1.x, b1.z), go_to(a1.x, a1.z), vstop(-7.3, 7.6, sakura_face(0.9), holding(.Stand, .Pole, SAKURA_VERMILION), 1)])
+    let g = sakura_gate_at()
+    let g0 = sakura_view_of(g, 0.0, -0.9)
+    let g1 = sakura_view_of(g, 0.0, 1.1)
+    s.sakura_stroll(sakura_kimono(33, SAKURA_G2, SAKURA_VERMILION), holding(.Stroll, .Basket, SAKURA_KOI), [
+        vgo(g1.x, g1.y), vgo(8.6, 5.0), vstop(5.6, 6.4, sakura_face(-0.6), holding(.Stand, .Basket, SAKURA_KOI), 1),
+        vgo(8.6, 5.0), vgo(g1.x, g1.y), vstop(g0.x, g0.y, sakura_face(-0.4), holding(.Stand, .Basket, SAKURA_KOI), 1)])
+    s.late(90)
+}
+
+fn sakura_gathering(mut s: Stage) needs { std.tasks.Tasks } {
+    let fl = sakura_on_stage(-1.9, 1.0, 0.9)
+    s.sakura_here(sakura_hakama(40, SAKURA_PLUMWOOD, SAKURA_IVORY, SAKURA_GOLD), fl.o, fl.turn(), doing(.Flute))
+    let c = ground_at(SAKURA_STAGE.x, SAKURA_STAGE.y)
+    let w1 = ground_at(-8.4, 5.0)
+    s.sakura_here(sakura_old(42, SAKURA_DUSKROSE, SAKURA_GOLD), w1, toward(w1, c) - 0.9, doing(.Clap))
+    let w2 = ground_at(-12.9, 3.3)
+    s.sakura_here(sakura_kimono(43, SAKURA_GOLD, SAKURA_TEAL), w2, toward(w2, c) - 0.6, holding(.Feed, .Bloom, SAKURA_P4))
+
+    let j = sakura_jetty_at()
+    s.sakura_here(sakura_child(45, SAKURA_G1, SAKURA_VERMILION), j.point(v3(0.0, 0.1, 1.45)), j.turn() - 0.3, doing(.Feed))
+
+    let a = ground_at(SAKURA_BRIDGE_A.x, SAKURA_BRIDGE_A.y)
+    let b = ground_at(SAKURA_BRIDGE_B.x, SAKURA_BRIDGE_B.y)
+    let way = b.sub(a).norm()
+    let side = v3(-way.z, 0.0, way.x)
+    let far = if side.dot(TOWARD) > 0.0 { side.mul(-1.0) } else { side }
+    let st = a.lerp(b, 0.42).go(far, 0.5)
+    s.sakura_here(sakura_hakama(46, SAKURA_TEAL, SAKURA_INK, SAKURA_IVORY), v3(st.x, sakura_walk(st.x, st.z), st.z), sakura_face(0.3), doing(.Wave))
+
+    let stall = sakura_stall_at()
+    s.sakura_here(aproned(sakura_crowned(sakura_hakama(48, SAKURA_INDIGO, SAKURA_INK, SAKURA_IVORY), SAKURA_HEADBAND), SAKURA_IVORY), stall.point(v3(-1.85, 0.0, 0.5)), stall.turn() + 0.5, holding(.Sell, .Fruit, SAKURA_KOI))
+    s.sakura_here(sakura_kimono(50, SAKURA_IRIS, SAKURA_GOLD), stall.point(v3(0.3, 0.0, 1.35)), stall.turn() + 2.2, holding(.Chat, .Basket, SAKURA_VERMILION))
+
+    let pc = sakura_picnic_at()
+    let pt = pc.turn()
+    s.sakura_here(sakura_child(54, SAKURA_GOLD, SAKURA_TEAL), pc.point(v3(-1.2, 0.05, 0.2)), pt + 1.3, sitting(.Cheer, 0.05))
+    s.sakura_here(sakura_hakama(56, SAKURA_G2, SAKURA_PLUMWOOD, SAKURA_IVORY), pc.point(v3(1.3, 0.05, 0.2)), pt - 1.2, Doing { act: .Lute, high: 0.25, far: 1.0 })
+    s.animal(.Dog, SAKURA_FAWN, pc.point(v3(0.3, 0.0, 1.5)), pt + 2.2)
+
+    let r2 = sakura_tier_spot(1, 0.80, 0.5, -0.7)
+    s.sakura_here(sakura_worker(61, SAKURA_DEEPBLUE, SAKURA_INDIGO), r2.o, r2.turn(), Doing { act: .Plant, dye: SAKURA_G1 })
+
+    let pg = sakura_pagoda_at()
+    s.sakura_here(sakura_old(65, SAKURA_GOLD, SAKURA_WINE), pg.point(v3(-1.3, 0.62, 2.15)), pg.turn() - 0.5, doing(.Sweep))
+    s.sakura_here(sakura_kimono(66, SAKURA_DEEPBLUE, SAKURA_VERMILION), pg.point(v3(0.6, 0.62, 2.4)), pg.turn() - 0.3, Doing { act: .Fan, dye: SAKURA_VERMILION })
+}

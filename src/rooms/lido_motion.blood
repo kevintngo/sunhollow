@@ -1,0 +1,124 @@
+namespace city
+
+const LIDO_M_FLAG: u32 = 1400
+const LIDO_M_FLAGS: u32 = 1401
+const LIDO_M_SPOUT: u32 = 1402
+const LIDO_M_JETS: u32 = 1403
+const LIDO_M_CURTAIN: u32 = 1404
+const LIDO_M_SHIMMER: u32 = 1405
+const LIDO_M_SHOWER: u32 = 1406
+const LIDO_M_TOWELS: u32 = 1407
+
+fn Kit.lido_spun(mut k: Kit, m: Mover, t: f32) {
+    let w = sin(t * TAU)
+    match m.what {
+        LIDO_M_FLAG => {
+            let way = v3(0.8, 0.0, -0.6).norm()
+            k.at = shift(k.at.o.x, k.at.o.y, k.at.o.z).then(turn_y(std.f32.atan2(-way.z, way.x)))
+            let ph = unit(m.seed) * TAU
+            let g = LidoFlag { long: m.s, tall: m.more, ph: ph - t * TAU }
+            k.cloth(16, 12, 1.0, 0, { u, v => (LIDO_CLOTH, if abs(v - 0.5 - 0.16 * sin(u * 9.0)) < 0.15 { m.two } else { m.one }) }, { u, v => g.at(u, v) })
+        }
+        LIDO_M_FLAGS => {
+            let n = umax((m.s / 0.5).to_u64(), 2)
+            let a = V3 {}
+            let b = v3(m.s, 0.0, 0.0)
+            k.wire([slung(a, b, m.more, f(i) / 16.0) for i in 0..17], 1.8, 11, 0.9)
+            for i in 0..n {
+                let u = (f(i) + 0.5) / f(n)
+                let p = slung(a, b, m.more, u - 0.36 / f(n))
+                let q = slung(a, b, m.more, u + 0.36 / f(n))
+                k.use(LIDO_CLOTH, nth([m.one, m.two], i))
+                k.flat([p, q, p.lerp(q, 0.5).add(v3(0.05, -0.42, 0.16 * sin(t * TAU - f(i) * 0.7) + 0.08))])
+            }
+        }
+        LIDO_M_SPOUT => {
+            for i in 0..8 {
+                let o = heading(f(i) / 8.0 * TAU + 0.3)
+                let arc = LidoArc { o, far: m.s, drop: m.more, rise: 0.7 }
+                k.faint_mark([arc.at(f(j) / 10.0) for j in 0..11], 3.0, 14, 0.6)
+                for j in 0..4 {
+                    let u = (f(j) + fract(t + f(i) * 0.37)) / 4.0
+                    k.faint_mark([arc.at(u), arc.at(min(u + 0.07, 1.0)), arc.at(min(u + 0.14, 1.0))], 6.0, if j % 2 == 0 { 1 } else { hard(P_SKY) }, 1.0)
+                }
+                let e = arc.at(1.0)
+                let rr = 0.1 + 0.25 * fract(t + f(i) * 0.5)
+                k.faint_mark([e.add(v3(cos(f(j) / 8.0 * TAU) * rr, 0.03, sin(f(j) / 8.0 * TAU) * rr)) for j in 0..9], 2.5, 1, 0.8)
+            }
+            k.lido_column(0.9 + 0.15 * w, 0.12, t)
+        }
+        LIDO_M_JETS => {
+            let g = 0.35 + 0.65 * to_and_fro(fract(t + m.more))
+            k.lido_column(m.s * g, 0.11, t)
+            for i in 0..8 {
+                let u = fract(t * 2.0 + f(i) / 8.0)
+                let o = heading(f(i) * 2.4)
+                let p = o.mul(0.1 + 0.5 * u).add(v3(0.0, m.s * g * (1.0 - u * u) + 0.2 * sin(u * PI), 0.0))
+                k.faint_mark([p, p.add(v3(0.0, -0.15, 0.0)).go(o, 0.05)], 4.0, if i % 2 == 0 { 1 } else { hard(P_SKY) }, 0.95)
+            }
+        }
+        LIDO_M_CURTAIN => {
+            k.cloth(10, 6, 1.0, 0, { u, _ => (LIDO_CLOTH, if (u * 5.0).to_u64() % 2 == 0 { m.one } else { m.two }) }, { u, v =>
+                v3(u * m.s * (1.0 - 0.15 * v), -v * m.more, 0.06 * sin(u * 18.0) + v * v * (0.18 + 0.14 * sin(t * TAU + u * 3.0)))
+            })
+        }
+        LIDO_M_SHIMMER => {
+            for i in 0..14 {
+                let h = hash2(m.seed, i.to_u32())
+                let u = fract(t + unit(h))
+                let c = v3(sway(hash(h + 1)) * m.s, 0.02, sway(hash(h + 2)) * m.more)
+                let g = sin(u * PI)
+                if g < 0.15 { continue }
+                let l = (0.25 + 0.35 * unit(hash(h + 3))) * g
+                let c2 = c.go(RIGHT, u * 0.5)
+                k.faint_mark([c2.go(RIGHT, -l), c2.go(TOWARD, 0.08), c2.go(RIGHT, l)], 3.2, if i % 3 == 0 { 14 } else { 1 }, 0.9 * g)
+            }
+        }
+        LIDO_M_SHOWER => {
+            for i in 0..16 {
+                let u = fract(t * 2.0 + f(i) * 0.618)
+                let o = heading(f(i) * 2.4)
+                let p = o.mul(0.08 + 0.3 * u).add(v3(0.0, -m.s * u, 0.0))
+                k.faint_mark([p, p.add(v3(0.0, -0.25, 0.0)).go(o, 0.03)], 3.0, if i % 2 == 0 { 1 } else { hard(P_CERULEAN) }, 0.9)
+            }
+        }
+        LIDO_M_TOWELS => {
+            let a = V3 {}
+            let b = v3(m.s, 0.0, 0.0)
+            k.wire([slung(a, b, 0.15, f(i) / 10.0) for i in 0..11], 1.8, 11, 0.9)
+            let n = umax((m.s / 0.85).to_u64(), 1)
+            for i in 0..n {
+                let p = slung(a, b, 0.15, (f(i) + 0.15) / f(n))
+                let q = slung(a, b, 0.15, (f(i) + 0.85) / f(n))
+                let ph = f(i) * 1.4
+                k.cloth(4, 8, 1.0, 0, { _, v => (LIDO_CLOTH, if (v * 8.0).to_u64() % 3 == 1 { m.two } else { m.one }) }, { u, v =>
+                    p.lerp(q, u).add(v3(0.0, -v * 1.0, v * v * (0.2 + 0.15 * sin(t * TAU + ph)) + 0.03 * sin(u * 8.0 + t * TAU)))
+                })
+            }
+        }
+        _ => {}
+    }
+}
+
+@derive(Copy)
+struct LidoFlag { long: f32, tall: f32, ph: f32 }
+
+fn LidoFlag.at(g: LidoFlag, u: f32, v: f32) -> V3 {
+    let a = u * 7.0 + g.ph + v * 0.8
+    v3(u * g.long * 0.95, -v * g.tall - 0.12 * u + 0.08 * u * sin(a), 0.22 * u * sin(a))
+}
+
+@derive(Copy)
+struct LidoArc { o: V3, far: f32, drop: f32, rise: f32 }
+
+fn LidoArc.at(g: LidoArc, u: f32) -> V3 { g.o.mul(g.far * u).add(v3(0.0, g.rise * 4.0 * u * (1.0 - u) - g.drop * u * u, 0.0)) }
+
+fn Kit.lido_column(mut k: Kit, tall: f32, r: f32, t: f32) {
+    k.use(LIDO_SPRAY, 0)
+    k.sheet(8, 8, { u, v =>
+        let a = u * TAU
+        let q = r * (0.6 + 0.8 * v + 0.25 * sin(v * 12.0 - t * TAU * 2.0 + a)) * (1.0 - step(0.8, 1.0, v))
+        v3(cos(a) * q, tall * v, -sin(a) * q)
+    })
+    k.ball(v3(0.0, tall * 0.92, 0.0), v3(r * 1.6, r * 1.3, r * 1.6), 8)
+}

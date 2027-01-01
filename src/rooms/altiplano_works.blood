@@ -1,0 +1,287 @@
+namespace city
+
+fn Kit.altiplano_block(mut k: Kit, outline: [V2], z0: f32, z1: f32, puff: f32) {
+    let n = outline.len()
+    let c = v2(0.0, 0.0)
+    for q in outline { c = c.add(q) }
+    c = c.mul(1.0 / f(n))
+    let _ = k.fresh()
+    let g = v2(0.0, 0.0)
+    let mid = v3(c.x, c.y, z1 + puff)
+    let fwd = v3(0.0, 0.0, 1.0)
+    for i in 0..n {
+        let a = outline[i]
+        let b = outline[(i + 1) % n]
+        let oa = a.sub(c).norm()
+        let ob = b.sub(c).norm()
+        let ia = a.lerp(c, 0.16)
+        let ib = b.lerp(c, 0.16)
+        let na = v3(oa.x, oa.y, 0.0)
+        let nb = v3(ob.x, ob.y, 0.0)
+        let ma = na.add(fwd).norm()
+        let mb = nb.add(fwd).norm()
+        let fa = na.mul(0.25).add(fwd).norm()
+        let fb = nb.mul(0.25).add(fwd).norm()
+        let a0 = v3(a.x, a.y, z0)
+        let b0 = v3(b.x, b.y, z0)
+        let a1 = v3(a.x, a.y, z1 - 0.08)
+        let b1 = v3(b.x, b.y, z1 - 0.08)
+        let a2 = v3(ia.x, ia.y, z1)
+        let b2 = v3(ib.x, ib.y, z1)
+        k.tri(a0, b0, b1, na, nb, mb, g, g, g)
+        k.tri(a0, b1, a1, na, mb, ma, g, g, g)
+        k.tri(a1, b1, b2, ma, mb, fb, g, g, g)
+        k.tri(a1, b2, a2, ma, fb, fa, g, g, g)
+        k.tri(a2, b2, mid, fa, fb, fwd, g, g, g)
+    }
+}
+
+fn altiplano_tone(d: f32) -> u32 {
+    if d < 0.2 { ALTIPLANO_ADOBE } else if d < 0.32 { KHAKI } else if d < 0.42 { MARL } else { 0 }
+}
+
+fn Kit.altiplano_pier(mut k: Kit, x0: f32, x1: f32, l0: f32, l1: f32, y0: f32, y1: f32, deep: f32, seed: u32) {
+    let d = dice(seed)
+    let y = y0
+    let row: u64 = 0
+    while y < y1 - 0.05 {
+        let h = mix(0.95, 0.55, sat((y - y0) / (y1 - y0))) * d.span(0.85, 1.15)
+        if y1 - (y + h) < 0.35 { h = y1 - y }
+        let ya = y
+        let yb = y + h
+        let wide = (x1 + l1 * ya) - (x0 + l0 * ya)
+        let parts = umax((wide / d.span(0.9, 1.5) + 0.5).to_u64(), 1)
+        let cuts: Vec<f32> = [0.0]
+        for i in 1..parts { cuts.push((f(i) + d.sway(0.22) + (if row % 2 == 0 { 0.1 } else { -0.1 })) / f(parts)) }
+        cuts.push(1.0)
+        let skews = [if i == 0 || i == parts { 0.0 } else { d.sway(0.08) } for i in 0..parts + 1]
+        for i in 0..parts {
+            let xa0 = mix(x0 + l0 * ya, x1 + l1 * ya, cuts[i])
+            let xb0 = mix(x0 + l0 * ya, x1 + l1 * ya, cuts[i + 1])
+            let xa1 = mix(x0 + l0 * yb, x1 + l1 * yb, cuts[i] + skews[i])
+            let xb1 = mix(x0 + l0 * yb, x1 + l1 * yb, cuts[i + 1] + skews[i + 1])
+            k.use(ALTIPLANO_BLOCK, altiplano_tone(d.roll()))
+            let e: f32 = 0.015
+            k.altiplano_block([v2(xa0 + e, ya + e), v2(xb0 - e, ya + e), v2(xb1 - e, yb - e), v2(xa1 + e, yb - e)], -deep, d.span(0.0, 0.05), 0.05)
+        }
+        y = yb
+        row += 1
+    }
+}
+
+fn altiplano_gate_at() -> Xf {
+    let r = altiplano_reach(0, ALTIPLANO_STAIR_A) + 2.2
+    altiplano_frame(altiplano_at_r(r, ALTIPLANO_STAIR_A, 0.0), ALTIPLANO_STAIR_A * 0.6)
+}
+
+fn Kit.altiplano_inti(mut k: Kit, c: V3, r: f32) {
+    let b = k.put(shift(c.x, c.y, c.z))
+    k.use(ALTIPLANO_GILT, 0)
+    for i in 0..12 {
+        let a = f(i) / 12.0 * TAU
+        let l = if i % 2 == 0 { r * 1.25 } else { r * 0.98 }
+        let o = v2(cos(a), sin(a))
+        let s = v2(-o.y, o.x)
+        k.prism([o.mul(r * 0.5).sub(s.mul(r * 0.16)), o.mul(l), o.mul(r * 0.5).add(s.mul(r * 0.16))], 0.0, 0.06)
+    }
+    k.prism(ring2(0.0, 0.0, r * 0.62, 28), 0.0, 0.12)
+    k.use(ALTIPLANO_PAINT, ALTIPLANO_CRIMSON)
+    k.prism(ring2(0.0, 0.0, r * 0.46, 28), 0.1, 0.15)
+    k.use(ALTIPLANO_GILT, 0)
+    k.prism(ring2(0.0, 0.0, r * 0.32, 24), 0.13, 0.2)
+    k.at = b
+}
+
+fn altiplano_chakana(c: V2, r: f32) -> Vec<V2> {
+    let q: [(f32, f32); 6] = [(1.0, 0.34), (0.67, 0.34), (0.67, 0.67), (0.34, 0.67), (0.34, 1.0), (-0.34, 1.0)]
+    let out: Vec<V2> = []
+    for s in 0..4 {
+        let a = f(s) * PI * 0.5
+        for p in q { out.push(c.add(v2(p.0 * cos(a) - p.1 * sin(a), p.0 * sin(a) + p.1 * cos(a)).mul(r))) }
+    }
+    out
+}
+
+fn Kit.altiplano_gate(mut k: Kit) {
+    let b = k.put(altiplano_gate_at().then(sized(1.05)))
+    let door: f32 = 1.15
+    let tall: f32 = 3.5
+    let lean: f32 = 0.10
+    let deep: f32 = 1.5
+    let half: f32 = 3.3
+    k.use(ALTIPLANO_DARK, 0)
+    k.prism([v2(door + 0.05, 0.0), v2(half - 0.05, 0.0), v2(half - 0.05 - 0.08 * tall, tall), v2(door + 0.05 - lean * tall, tall)], -deep + 0.05, -0.06)
+    k.prism([v2(-half + 0.05, 0.0), v2(-door - 0.05, 0.0), v2(-door - 0.05 + lean * tall, tall), v2(-half + 0.05 + 0.08 * tall, tall)], -deep + 0.05, -0.06)
+    k.altiplano_pier(door, half, -lean, -0.08, 0.0, tall, deep, 3)
+    k.altiplano_pier(-half, -door, 0.08, lean, 0.0, tall, deep, 5)
+    for m in [1.0f32, -1.0] {
+        let j = k.put(shift(0.0, 0.0, 0.32))
+        if m > 0.0 { k.altiplano_pier(door + 0.45, half - 0.1, -lean, -0.08, 0.0, tall + 0.45, 0.5, 8) } else { k.altiplano_pier(-half + 0.1, -door - 0.45, 0.08, lean, 0.0, tall + 0.45, 0.5, 9) }
+        k.at = j
+        let x = m * 2.35
+        k.use(ALTIPLANO_DARK, 0)
+        k.decal([v2(x - 0.36, 1.3), v2(x + 0.36, 1.3), v2(x + 0.27, 2.5), v2(x - 0.27, 2.5)], 0.44)
+        k.use(ALTIPLANO_STONE, 0)
+        k.trim([v2(x - 0.42, 1.25), v2(x - 0.32, 2.56), v2(x + 0.32, 2.56), v2(x + 0.42, 1.25)], 0.3, 0.14, 0.2, true)
+        k.pot(x, 1.32, 0.52, 1.5, 0, ALTIPLANO_CRIMSON, ALTIPLANO_GOLD)
+    }
+    k.use(ALTIPLANO_BLOCK, 0)
+    k.altiplano_block([v2(-1.7, tall), v2(1.7, tall), v2(1.65, tall + 0.5), v2(-1.65, tall + 0.5)], -deep, 0.02, 0.04)
+    let j = k.put(shift(0.0, 0.0, 0.32))
+    k.use(ALTIPLANO_BLOCK, MARL)
+    k.altiplano_block([v2(-2.1, tall + 0.45), v2(2.1, tall + 0.45), v2(2.05, tall + 1.15), v2(-2.05, tall + 1.15)], -deep - 0.3, 0.04, 0.05)
+    k.altiplano_pier(2.1, half - 0.1 - 0.3, 0.0, -0.08, tall + 0.45, tall + 1.15, deep + 0.3, 21)
+    k.altiplano_pier(-half + 0.4, -2.1, 0.08, 0.0, tall + 0.45, tall + 1.15, deep + 0.3, 22)
+    k.altiplano_pier(-2.6, 2.6, 0.08, -0.08, tall + 1.15, tall + 1.75, deep + 0.2, 23)
+    k.altiplano_pier(-1.7, 1.7, 0.08, -0.08, tall + 1.75, tall + 2.35, deep + 0.1, 24)
+    k.altiplano_pier(-0.9, 0.9, 0.08, -0.08, tall + 2.35, tall + 2.9, deep, 25)
+    k.use(ALTIPLANO_PAINT, ALTIPLANO_CRIMSON)
+    k.prism(altiplano_chakana(v2(0.0, tall + 1.75), 1.0), 0.08, 0.16)
+    k.altiplano_inti(v3(0.0, tall + 1.75, 0.16), 0.62)
+    k.at = j
+    for m in [1.0f32, -1.0] {
+        k.use(ALTIPLANO_TIMBER, ALTIPLANO_WOOD)
+        k.rod(v3(m * 2.35 - 0.6, tall + 0.9, 0.62), v3(m * 2.35 + 0.6, tall + 0.9, 0.62), 0.05, 6)
+        k.moving(ALTIPLANO_M_DRAPE, shift(m * 2.35, tall + 0.9, 0.62), 0.95, 1.5, 0, 0, 8, 3, 80.0)
+    }
+    k.use(ALTIPLANO_STONE, 0)
+    k.box(-1.6, -0.05, -deep - 1.2, 1.6, 0.08, 0.9)
+    k.at = b
+}
+
+fn altiplano_flight(i: u64) -> (V3, V3) {
+    let a = ALTIPLANO_STAIR_A
+    let r = altiplano_reach(i, a)
+    let run = if i == 0 { 1.2 } else { min(1.5, altiplano_depth(i - 1, a) * 0.9) }
+    (altiplano_at_r(r + run, a, altiplano_below(i)), altiplano_at_r(r - 0.05, a, altiplano_top(i)))
+}
+
+fn Kit.altiplano_stair(mut k: Kit) {
+    for i in 0..ALTIPLANO_FLIGHTS {
+        let (p, q) = altiplano_flight(i)
+        let run = v2(q.x - p.x, q.z - p.z).len()
+        let rise = q.y - p.y
+        let b = k.put(spot(q.x, p.y, q.z, toward(q, p)))
+        k.use(ALTIPLANO_STONE, 0)
+        k.stairs(-0.7, 0.7, rise, 0.0, run / 7.0, 7)
+        k.box(-0.7, rise - 0.3, -0.4, 0.7, rise + 0.02, 0.02)
+        k.use(ALTIPLANO_ASHLAR, 0)
+        for m in [1.0f32, -1.0] {
+            let s = k.put(shift(m * 0.83, 0.0, 0.0).then(turn_y(-PI * 0.5)))
+            k.prism([v2(-0.3, -0.1), v2(run, -0.1), v2(run, 0.35), v2(0.0, rise + 0.3), v2(-0.3, rise + 0.3)], -0.13, 0.13)
+            k.at = s
+        }
+        k.at = b
+    }
+}
+
+fn altiplano_basin(i: u64) -> Xf {
+    let a = ALTIPLANO_RILL_A
+    altiplano_frame(altiplano_at_r(altiplano_reach(i, a), a, altiplano_top(i)), a)
+}
+
+fn Kit.altiplano_rill(mut k: Kit) {
+    let a = ALTIPLANO_RILL_A
+    let w: f32 = 0.95
+    let g: f32 = 0.5
+    for i in 0..ALTIPLANO_TIERS {
+        let deep = if i + 1 < ALTIPLANO_TIERS { altiplano_depth(i, a) + 0.15 } else { 1.0 }
+        let b = k.put(altiplano_basin(i))
+        k.use(ALTIPLANO_ASHLAR, 0)
+        k.box(-w - 0.3, -0.1, -deep, -w, 0.42, 0.05)
+        k.box(w, -0.1, -deep, w + 0.3, 0.42, 0.05)
+        k.box(-w, -0.1, -0.22, -g, 0.42, 0.05)
+        k.box(g, -0.1, -0.22, w, 0.42, 0.05)
+        k.box(-g, -0.1, -0.22, g, 0.26, 0.05)
+        if i + 1 == ALTIPLANO_TIERS {
+            k.box(-w - 0.3, -0.1, -deep - 0.3, w + 0.3, 0.9, -deep)
+            k.use(ALTIPLANO_STONE, 0)
+            k.box(-w - 0.36, 0.9, -deep - 0.36, w + 0.36, 1.02, -deep + 0.06)
+            k.use(ALTIPLANO_POOL, 0)
+            k.fall(-0.35, 0.35, [v2(-deep + 0.02, 0.8), v2(-deep + 0.2, 0.72), v2(-deep + 0.3, 0.5), v2(-deep + 0.34, 0.3)])
+            k.foam(0.0, 0.3, -deep + 0.4, 0.5, 0.15, 8)
+        }
+        k.use(ALTIPLANO_STONE, 0)
+        k.box(-w - 0.36, 0.42, -deep, -w + 0.04, 0.52, 0.1)
+        k.box(w - 0.04, 0.42, -deep, w + 0.36, 0.52, 0.1)
+        k.use(ALTIPLANO_POOL, 0)
+        k.ground(-w, -deep, w, -0.2, 0.30)
+        for s in 0..4 {
+            let x = -0.66 + 0.44 * f(s)
+            k.strand([v3(x, 0.33, -deep + 0.3), v3(x * 0.8, 0.33, -deep * 0.5), v3(x * 0.5, 0.33, -0.1)], 3.5, 1)
+        }
+        let drop = altiplano_top(i) - altiplano_below(i)
+        k.use(ALTIPLANO_STONE, 0)
+        k.box(-g - 0.1, 0.12, 0.0, g + 0.1, 0.27, 0.45)
+        k.box(-g - 0.1, 0.12, 0.0, -g, 0.40, 0.45)
+        k.box(g, 0.12, 0.0, g + 0.1, 0.40, 0.45)
+        k.use(ALTIPLANO_POOL, 0)
+        k.ground(-g, -0.25, g, 0.45, 0.30)
+        let low = -drop + (if i == 0 { 0.48 } else { 0.30 })
+        k.fall(-g + 0.02, g - 0.02, [v2(0.42, 0.31), v2(0.62, 0.22), v2(0.74, -0.1), v2(0.80, low * 0.5), v2(0.84, low)])
+        k.foam(0.0, low, 0.9, 0.7, 0.25, 12)
+        k.moving(ALTIPLANO_M_FALL, shift(0.0, low, 0.9), 0.3 - low, g - 0.05, 0, 0, 8, 1, 90.0)
+        k.stands_on(altiplano_below(i) + 0.3)
+        k.at = b
+    }
+    k.altiplano_cistern()
+}
+
+fn altiplano_cistern_at() -> Xf {
+    let a = ALTIPLANO_RILL_A
+    altiplano_frame(altiplano_at_r(altiplano_reach(0, a), a, 0.0), a)
+}
+
+fn altiplano_channel() -> Vec<V3> {
+    let m = altiplano_cistern_at()
+    let s = m.point(v3(0.6, 0.0, 2.1))
+    [s, v3(mix(s.x, 12.0, 0.5), 0.0, s.z + 0.3), v3(12.0, 0.0, s.z + 0.3)]
+}
+
+fn Kit.altiplano_cistern(mut k: Kit) {
+    let m = altiplano_cistern_at()
+    let b = k.put(m)
+    let w: f32 = 1.4
+    let d: f32 = 1.9
+    k.use(ALTIPLANO_ASHLAR, 0)
+    k.box(-w - 0.35, -0.1, -0.4, -w, 0.6, d + 0.35)
+    k.box(w, -0.1, -0.4, w + 0.35, 0.6, d + 0.35)
+    k.box(-w, -0.1, d, w, 0.6, d + 0.35)
+    k.box(-w, -0.1, -0.5, w, 0.6, 0.25)
+    k.use(ALTIPLANO_STONE, 0)
+    k.box(-w - 0.42, 0.6, -0.4, -w + 0.05, 0.72, d + 0.42)
+    k.box(w - 0.05, 0.6, -0.4, w + 0.42, 0.72, d + 0.42)
+    k.box(-w, 0.6, d - 0.05, w, 0.72, d + 0.42)
+    k.altiplano_frieze(v3(-w - 0.35, 0.12, d + 0.37), v3(w + 0.35, 0.12, d + 0.37), 0.42, v3(0.0, 0.0, 1.0), 2)
+    k.use(ALTIPLANO_POOL, 0)
+    k.ground(-w, 0.2, w, d, 0.48)
+    k.moving(M_RINGS, shift(0.0, 0.5, 1.2), 0.9, 0.0, 0, 0, 12, 2, 90.0)
+    k.ripples(0.0, 0.49, 1.2, 1.1, 0.6, 5)
+    k.at = b
+    let ch = altiplano_channel()
+    for i in 0..2 {
+        let p = ch[i]
+        let q = ch[i + 1]
+        let len = q.sub(p).len()
+        let c = k.put(spot(p.x, 0.0, p.z, toward(p, q)))
+        let end = if i == 1 { len } else { len + 0.3 }
+        k.use(ALTIPLANO_STONE, 0)
+        k.box(-0.75, -0.1, -0.3, -0.5, 0.22, end)
+        k.box(0.5, -0.1, -0.3, 0.75, 0.22, end)
+        k.use(ALTIPLANO_POOL, 0)
+        k.ground(-0.5, -0.3, 0.5, end, 0.12)
+        for s in 0..3 {
+            let x = -0.3 + 0.3 * f(s)
+            k.strand([v3(x, 0.15, 0.0), v3(x, 0.15, len * 0.5), v3(x, 0.15, len)], 3.5, 1)
+        }
+        if i == 1 {
+            k.use(ALTIPLANO_STONE, 0)
+            k.box(-1.0, 0.2, len * 0.35, 1.0, 0.32, len * 0.35 + 1.3)
+        }
+        k.at = c
+    }
+    let e = k.put(spot(12.0, 0.12, ch[2].z, PI * 0.5))
+    k.use(ALTIPLANO_POOL, 0)
+    k.spill(-0.5, 0.5, 0.0, 3.6)
+    k.at = e
+}

@@ -1,0 +1,178 @@
+namespace city
+
+pub struct Place { pub name: str, pub x: f32, pub y: f32, pub turn: f32 }
+
+pub fn places() -> Vec<Place> {
+    [
+        Place { name: "tulip", x: -52.50, y: -64.00, turn: 2.0 },
+        Place { name: "savanna", x: -10.50, y: -64.00, turn: 6.0 },
+        Place { name: "caldera", x: 31.50, y: -64.00, turn: 7.0 },
+        Place { name: "grove", x: -73.50, y: -32.00, turn: 9.0 },
+        Place { name: "carnival", x: -31.50, y: -32.00, turn: 8.0 },
+        Place { name: "commons", x: 10.50, y: -32.00, turn: 0.0 },
+        Place { name: "hillside", x: 52.50, y: -32.00, turn: 4.0 },
+        Place { name: "altiplano", x: -52.50, y: 0.00, turn: 10.0 },
+        Place { name: "lido", x: -10.50, y: 0.00, turn: 3.0 },
+        Place { name: "gorge", x: 31.50, y: 0.00, turn: 16.0 },
+        Place { name: "dyeworks", x: 73.50, y: 0.00, turn: 5.0 },
+        Place { name: "makers", x: -73.50, y: 32.00, turn: 11.0 },
+        Place { name: "courts", x: -31.50, y: 32.00, turn: 1.0 },
+        Place { name: "oasis", x: 10.50, y: 32.00, turn: 12.0 },
+        Place { name: "farm", x: 52.50, y: 32.00, turn: 15.0 },
+        Place { name: "geyser", x: -52.50, y: 64.00, turn: 13.0 },
+        Place { name: "sakura", x: -10.50, y: 64.00, turn: 17.0 },
+        Place { name: "vineyard", x: 31.50, y: 64.00, turn: 14.0 },
+    ]
+}
+
+pub fn Place.at(p: Place) -> V2 { v2(p.x, p.y) }
+
+pub fn make(name: str) -> Option<Room> needs { std.tasks.Tasks } {
+    match name {
+        "commons" => .Some(commons())
+        "courts" => .Some(courts())
+        "tulip" => .Some(tulip())
+        "lido" => .Some(lido())
+        "hillside" => .Some(hillside())
+        "dyeworks" => .Some(dyeworks())
+        "savanna" => .Some(savanna())
+        "caldera" => .Some(caldera())
+        "carnival" => .Some(carnival())
+        "grove" => .Some(grove())
+        "altiplano" => .Some(altiplano())
+        "makers" => .Some(makers())
+        "oasis" => .Some(oasis())
+        "geyser" => .Some(geyser())
+        "vineyard" => .Some(vineyard())
+        "farm" => .Some(farm())
+        "gorge" => .Some(gorge())
+        "sakura" => .Some(sakura())
+        "icon" => .Some(icon())
+        _ => .None
+    }
+}
+
+pub fn move_part(room: str, mut k: Kit, i: u64, t: f32, stage: Stage) needs { std.tasks.Tasks } {
+    k.at = Xf {}
+    k.look = STONE
+    k.dye = 0
+    match room {
+        "commons" => commons_move(mut k, i, t, stage)
+        "courts" => courts_move(mut k, i, t, stage)
+        "tulip" => tulip_move(mut k, i, t, stage)
+        "lido" => lido_move(mut k, i, t, stage)
+        "hillside" => hillside_move(mut k, i, t, stage)
+        "dyeworks" => dyeworks_move(mut k, i, t, stage)
+        "savanna" => savanna_move(mut k, i, t, stage)
+        "caldera" => caldera_move(mut k, i, t, stage)
+        "carnival" => carnival_move(mut k, i, t, stage)
+        "grove" => grove_move(mut k, i, t, stage)
+        "altiplano" => altiplano_move(mut k, i, t, stage)
+        "makers" => makers_move(mut k, i, t, stage)
+        "oasis" => oasis_move(mut k, i, t, stage)
+        "geyser" => geyser_move(mut k, i, t, stage)
+        "vineyard" => vineyard_move(mut k, i, t, stage)
+        "farm" => farm_move(mut k, i, t, stage)
+        "gorge" => gorge_move(mut k, i, t, stage)
+        "sakura" => sakura_move(mut k, i, t, stage)
+        _ => {}
+    }
+    k.at = Xf {}
+    k.look = STONE
+    k.dye = 0
+}
+
+pub struct Drawn {
+    pub fr: Frame
+    pub wash: Wash
+    pub lines: Drawing
+    pub kinds: Vec<u64>
+}
+
+pub fn draw(move room: Room, ppm: f32) -> Drawn needs { std.tasks.Tasks } {
+    let scene = Scene.new(room.kit.tris, room.looks, room.paints, room.day)
+    let fr = room.frame(ppm)
+    let spots = look_once(scene.all, scene.tris, room.looks, fr)
+    let glows = light_all(scene, guest(room.ghosts), fr, spots, 24)
+    let tone = tones(spots, glows, room.looks, room.hand)
+    let wash = lay_wash(spots, glows, room.looks, room.paints, room.day, fr, room.tint, room.hand)
+    let glints = glaze_over(scene, spots, fr, mut wash)
+    let lines = Drawing.new()
+    let kinds: Vec<u64> = [0]
+    lines.append(pencil_over(spots, glows, room.looks, wash, fr, room.hand))
+    std.tasks.par_for_chunks_mut(mut wash.d, 16384, { _, mut run => for i in 0..run.len() { run[i] = fuller(run[i]) } })
+    lines.append(hatch(spots, tone, room.looks, fr, room.hand))
+    kinds.push(lines.strokes.len())
+    let edge = edges(spots, fr)
+    lines.append(underdraw(edge, spots, room.looks, fr))
+    lines.append(outline(edge, spots, tone, room.looks, fr))
+    kinds.push(lines.strokes.len())
+    lines.append(creases(spots, tone, room.looks, fr))
+    kinds.push(lines.strokes.len())
+    lines.append(loose_marks(room.kit, spots, tone, fr))
+    kinds.push(lines.strokes.len())
+    lines.append(glints)
+    lines.append(heighten(edge, spots, glows, tone, room.looks, fr, 1.0))
+    Drawn { fr, wash, lines, kinds }
+}
+
+pub fn whole_sheet(ppm: f32, zoom: f32, margin: f32, beat: u64) -> (Vec<V3>, u64) needs { std.tasks.Tasks } {
+    let left: f32 = 1.0e9
+    let top: f32 = 1.0e9
+    let right: f32 = -1.0e9
+    let bottom: f32 = -1.0e9
+    let all = places()
+    for p in all {
+        let .Some(room) = make(p.name) else { continue }
+        let at = p.at()
+        left = min(left, at.x - room.left)
+        right = max(right, at.x + room.right)
+        top = min(top, at.y - room.top)
+        bottom = max(bottom, at.y + room.bottom)
+    }
+    let ox = (left - margin) * ppm
+    let oy = (top - margin) * ppm
+    let w = ((right - left + margin * 2.0) * ppm * zoom).to_u64()
+    let h = ((bottom - top + margin * 2.0) * ppm * zoom).to_u64()
+    let px = Vec.filled<V3>(w * h, V3 {})
+    std.tasks.par_for_chunks_mut(mut px, w * 4, { b, mut run =>
+        for i in 0..run.len() { run[i] = paper((f(i % w) + 0.5) / zoom + ox, (f(b * 4 + i / w) + 0.5) / zoom + oy) }
+    })
+    for p in all {
+        let .Some(room) = make(p.name) else { continue }
+        people_in(p.name, mut room, beat, ppm)
+        let at = p.at()
+        let d = draw(room, ppm)
+        let c = v2(at.x * ppm - d.fr.cx - ox, at.y * ppm - d.fr.cy - oy)
+        d.wash.over(mut px, w, zoom, c, v2(ox, oy))
+        ink_over(mut px, w, zoom, c, d.lines)
+    }
+    (px, w)
+}
+
+pub fn move_carried(room: str, mut k: Kit, i: u64, t: f32, here: Xf, stage: Stage) needs { std.tasks.Tasks } {
+    match room {
+        "commons" => commons_carried(mut k, i, t, stage)
+        "courts" => courts_carried(mut k, i, t, stage)
+        "tulip" => tulip_carried(mut k, i, t, stage)
+        "lido" => lido_carried(mut k, i, t, stage)
+        "hillside" => hillside_carried(mut k, i, t, stage)
+        "dyeworks" => dyeworks_carried(mut k, i, t, stage)
+        "savanna" => savanna_carried(mut k, i, t, stage)
+        "caldera" => caldera_carried(mut k, i, t, stage)
+        "carnival" => carnival_carried(mut k, i, t, stage)
+        "grove" => grove_carried(mut k, i, t, stage)
+        "altiplano" => altiplano_carried(mut k, i, t, stage)
+        "makers" => makers_carried(mut k, i, t, stage)
+        "oasis" => oasis_carried(mut k, i, t, stage)
+        "geyser" => geyser_carried(mut k, i, t, stage)
+        "vineyard" => vineyard_carried(mut k, i, t, stage)
+        "farm" => farm_carried(mut k, i, t, stage)
+        "gorge" => gorge_carried(mut k, i, t, stage)
+        "sakura" => sakura_carried(mut k, i, t, stage)
+        _ => {}
+    }
+    k.at = here
+    k.look = STONE
+    k.dye = 0
+}

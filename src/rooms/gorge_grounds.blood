@@ -1,0 +1,224 @@
+namespace city
+
+const GORGE_RISE: f32 = 1.15
+
+fn gorge_bridge_a() -> V3 { ground_at(-4.5, 7.4) }
+fn gorge_bridge_b() -> V3 { ground_at(1.9, 8.4) }
+fn gorge_shed_at() -> Xf { vspot(-10.6, GORGE_SHELF, -2.5, -0.45) }
+fn gorge_picnic_at() -> Xf { vspot(-9.2, 0.0, 4.6, 0.3) }
+fn gorge_stall_at() -> Xf { vspot(-5.7, 0.0, -0.7, 0.35) }
+fn gorge_heap_at() -> V3 { ground_at(-1.5, 1.7) }
+fn gorge_birch_at() -> V3 { ground_at(-14.2, 1.6) }
+fn gorge_orchard_at() -> V3 { ground_at(6.0, 9.0) }
+fn gorge_kiter_at() -> V3 { gorge_lookout_at().point(v3(0.7, 0.12, 0.8)) }
+fn gorge_kite_at() -> V3 { aloft(8.4, 20.6, -6.0) }
+fn gorge_kite_tie() -> V3 { gorge_kiter_at().add(v3(0.0, 1.0, 0.0)).lerp(gorge_kite_at(), 0.08) }
+fn gorge_lookout_at() -> Xf { vspot(1.9, GORGE_HIGH, -7.6, -0.5) }
+
+fn gorge_paths() -> Vec<Vec<V2>> {
+    [
+        vpath([(-4.2, 7.45), (-5.5, 7.0), (-6.0, 5.0), (-5.4, 3.0), (-4.2, 1.2), (-3.4, -0.3), (-3.0, -1.0)], 6),
+        vpath([(-5.5, 7.0), (-7.0, 6.9), (-8.3, 6.2)], 6),
+        vpath([(1.6, 8.35), (3.6, 8.2), (5.2, 6.8), (6.4, 5.0), (7.2, 3.7)], 6),
+    ]
+}
+
+fn gorge_open(tiers: [GorgeTier], shore: Shore, paths: [Vec<V2>], x: f32, z: f32) -> bool {
+    if shore.at(x, z) > -0.5 || gorge_height(tiers, x, z) > 0.0 { return false }
+    for p in paths { if off_path(p, x, z) < 0.7 { return false } }
+    let m = gorge_mill_at()
+    let q = v3(x, 0.0, z).sub(m.o)
+    let lx = q.dot(m.x)
+    let lz = q.dot(m.z)
+    if lx > -0.5 && lx < 9.6 && lz > -5.0 && lz < 2.2 { return false }
+    let g = v3(x, 0.0, z)
+    if g.sub(gorge_picnic_at().o).len() < 1.8 || g.sub(gorge_tub_at()).len() < 0.9 || g.sub(gorge_stall_at().o).len() < 1.6 { return false }
+    true
+}
+
+fn Kit.gorge_grounds(mut k: Kit, tiers: [GorgeTier], shore: Shore) {
+    let paths = gorge_paths()
+    for i in 0..paths.len() { k.gorge_path(paths[i], if i == 1 { 0.5 } else { 0.6 }, 0.015 + 0.004 * f(i)) }
+
+    k.gorge_bridge(gorge_bridge_a(), gorge_bridge_b(), 1.6, GORGE_RISE)
+    k.gorge_flagpole(ground_at(-4.6, 6.1), 3.2, GORGE_VERMILION, GORGE_GOLD)
+    k.gorge_flagpole(ground_at(2.0, 7.1), 3.2, GORGE_COBALT, GORGE_GOLD)
+
+    let lb = k.put(gorge_lookout_at())
+    k.gorge_lookout()
+    k.at = lb
+    k.pennant(gorge_lookout_at().point(v3(1.0, 3.85, -0.9)), 1.8, 0.65, GORGE_VERMILION, GORGE_GOLD)
+    let kite = gorge_kite_at()
+    k.wire([slung(gorge_kite_tie(), kite, 0.5, f(i) / 12.0) for i in 0..13], 1.8, 11, 0.9)
+    k.moving(GORGE_M_KITE, spot(kite.x, kite.y, kite.z, 0.785), 2.6, 0.0, GORGE_COBALT, GORGE_GOLD, 12, 2, 70.0)
+    k.stands_on(kite.y)
+    k.gorge_steps(vpath([(2.4, -9.0), (2.0, -10.2), (0.6, -10.6)], 6), GORGE_HIGH)
+    k.gorge_spinner(vat(4.9, GORGE_HIGH, -10.7), 5.0)
+
+    let tb = k.put(gorge_shed_at())
+    k.gorge_shed()
+    k.at = tb
+    k.railing([vat(-7.2, GORGE_SHELF, -3.6), vat(-7.3, GORGE_SHELF, -2.5), vat(-7.8, GORGE_SHELF, -1.4), vat(-8.5, GORGE_SHELF, -0.5)], 0.9, 0.6, GORGE_LACQUER, 0)
+
+    k.gorge_woods()
+    k.gorge_gatherings()
+    k.gorge_banks(shore)
+
+    let fallen: [u32; 7] = [GORGE_EMBER, GORGE_VERMILION, GORGE_AMBER, GORGE_CRIMSON, GORGE_GOLD, GORGE_BURNT, GORGE_SIENNA]
+    for i in 0..640 {
+        let x = k.dice.span(-11.8, 11.8)
+        let z = k.dice.span(-11.8, 11.8)
+        if !gorge_open(tiers, shore, paths, x, z) { continue }
+        let c = nth(fallen, i)
+        k.gorge_litter(v3(x, 0.0, z), 0.6, 9, [c, fallen[(i + 2) % 7], fallen[(i + 4) % 7]])
+        if i % 3 == 0 { k.gorge_grass(v3(x, 0.0, z), 0.35) }
+    }
+    for i in 0..60 {
+        let p = paths[i % 3]
+        let q = kept_in(p[k.dice.among(p.len())], 0.3)
+        k.gorge_litter(v3(q.x, 0.02, q.y), 0.5, 3, fallen)
+    }
+    let beck = gorge_beck()
+    for i in 0..500 {
+        let x = k.dice.span(-11.8, 11.8)
+        let z = k.dice.span(-11.8, 4.0)
+        let h = gorge_height(tiers, x, z)
+        if h <= 0.0 || off_path(beck, x, z) < 1.6 || v3(x, h, z).sub(gorge_shed_at().o).len() < 2.8 { continue }
+        if gorge_height(tiers, x + 0.5, z + 0.5) != h { continue }
+        k.gorge_litter(v3(x, h, z), 0.5, 7, [nth(fallen, i), nth(fallen, i + 3)])
+        if i % 4 == 0 { k.gorge_grass(v3(x, h, z), 0.35) }
+    }
+}
+
+fn Kit.gorge_woods(mut k: Kit) {
+    let hi = GORGE_HIGH
+    let cr = GORGE_CROWN
+    let sh = GORGE_SHELF
+    let st = GORGE_STEP
+    let maples: [(f32, f32, f32, f32, f32, u64); 16] = [
+        (-5.9, cr, -9.8, 4.2, 1.7, 0), (-3.4, cr, -12.5, 3.6, 1.5, 1),
+        (-8.6, hi, -7.0, 5.4, 2.1, 1), (-6.6, hi, -7.6, 6.4, 2.3, 0), (-5.0, hi, -8.4, 4.4, 1.6, 3),
+        (1.3, hi, -12.0, 5.6, 2.0, 0), (3.5, hi, -11.0, 4.0, 1.5, 5),
+        (-13.9, sh, -2.6, 4.6, 1.5, 3), (-8.6, sh, -4.8, 5.2, 1.9, 0),
+        (7.6, st, -8.2, 5.0, 2.0, 1), (9.0, st, -7.5, 3.8, 1.5, 0),
+        (-11.6, 0.0, 2.3, 4.2, 1.7, 0), (-8.0, 0.0, 0.6, 4.0, 1.4, 1),
+        (13.0, 0.0, -2.6, 6.0, 2.1, 3), (15.2, 0.0, 1.2, 3.6, 1.3, 1),
+        (-7.5, 0.0, 8.7, 3.4, 1.4, 3),
+    ]
+    for i in 0..maples.len() {
+        let q = maples[i]
+        let lean = if i == 8 { TOWARD.mul(0.8).go(RIGHT, 0.8) } else if i == 15 { RIGHT.mul(0.9) } else { v3(sway(hash(i.to_u32())) * 0.4, 0.0, sway(hash(i.to_u32() + 50)) * 0.4) }
+        let p = vat(q.0, q.1, q.2)
+        k.gorge_maple(p, q.3, q.4, q.5, lean, 100 + i.to_u32())
+        if i == 11 || i == 3 || i == 8 || i == 15 || i == 5 { k.petals(p.add(lean), q.4, q.3 * 0.7, 7, [GORGE_VERMILION, GORGE_EMBER, GORGE_AMBER]) }
+    }
+    let cedars: [(f32, f32, f32, f32); 6] = [(-5.0, cr, -10.8, 5.5), (0.2, cr, -14.0, 4.5), (-9.6, hi, -7.2, 6.0), (2.4, hi, -12.4, 7.0), (5.6, st, -9.4, 6.5), (12.4, 0.0, -3.6, 7.5)]
+    for i in 0..cedars.len() { let q = cedars[i]; k.gorge_cedar(vat(q.0, q.1, q.2), q.3, q.3 * 0.2, 30 + i.to_u32()) }
+
+    let g = gorge_birch_at()
+    k.use(GORGE_GOLDEN, 0)
+    k.floor([kept_in(q, 0.05) for q in blob(g.x, g.z, 1.8, 1.6, 0.35, 6)], 0.012)
+    k.gorge_litter(g.add(v3(0.6, 0.01, -0.2)), 1.8, 200, [GORGE_GOLD, GORGE_HONEY, SUNFLOWER])
+    k.gorge_birches(g, 7.8, 3)
+    k.petals(g, 1.8, 4.5, 10, [GORGE_GOLD, GORGE_AMBER])
+    k.moving(GORGE_M_LEAVES, shift(g.x + 0.6, 0.0, g.z + 0.8), 1.8, 4.5, GORGE_GOLD, 0, 24, 3, 70.0)
+    let l2 = ground_at(-11.5, 4.0)
+    k.moving(GORGE_M_LEAVES, shift(l2.x, 0.0, l2.z), 2.0, 4.0, GORGE_VERMILION, 0, 24, 3, 70.0)
+    k.gorge_larch(vat(-7.8, hi, -8.6), 8.0, 1.6, 4)
+    k.gorge_larch(vat(6.4, st, -8.6), 6.0, 1.3, 6)
+
+    k.gorge_orchard(gorge_orchard_at(), 4.4, 5, [GORGE_CRIMSON, GORGE_VERMILION])
+    k.gorge_orchard(ground_at(11.4, 4.0), 3.5, 8, [GORGE_CRIMSON, GORGE_VERMILION, GORGE_EMBER])
+
+    let shrubs: [(f32, f32, f32, f32, u64); 22] = [
+        (-15.4, 0.0, 0.6, 0.7, 1), (-12.6, 0.0, 1.7, 0.7, 9), (-10.0, 0.0, 2.2, 0.7, 5), (-8.6, 0.0, 1.5, 0.7, 3), (-12.8, 0.0, 3.0, 0.5, 1),
+        (-7.4, 0.0, -1.6, 0.5, 1), (-6.9, 0.0, 6.6, 0.4, 5), (-6.3, 0.0, 9.8, 0.5, 2), (-4.7, 0.0, 11.5, 0.4, 1),
+        (0.2, 0.0, 16.1, 0.45, 0), (-3.2, 0.0, 5.6, 0.45, 3), (11.0, 0.0, 5.2, 0.5, 2), (15.6, 0.0, 0.2, 0.6, 0), (3.4, 0.0, -4.6, 0.6, 1),
+        (-10.0, sh, -5.2, 0.45, 1), (-12.2, sh, 0.2, 0.4, 2), (-7.6, sh, -5.3, 0.45, 5),
+        (-9.4, hi, -6.4, 0.5, 2), (-5.4, hi, -7.2, 0.5, 0), (0.2, hi, -11.0, 0.45, 1), (3.9, hi, -9.6, 0.4, 3), (-6.4, cr, -9.3, 0.5, 2),
+    ]
+    for q in shrubs { k.gorge_shrub(vat(q.0, q.1, q.2), q.3, q.4) }
+}
+
+fn Kit.gorge_gatherings(mut k: Kit) {
+    let b = k.put(gorge_picnic_at())
+    k.gorge_picnic(GORGE_INDIGO)
+    k.use(BARK, 0)
+    k.drum(1.35, 0.0, 0.1, 0.25, 0.3)
+    k.at = b
+    b = k.put(gorge_stall_at())
+    k.gorge_stall()
+    k.at = b
+    k.gorge_leaf_heap(gorge_heap_at(), 0.95)
+
+    k.gorge_games()
+
+    b = k.put(vspot(8.3, 0.0, 7.2, -0.75))
+    k.gorge_rack(2.2)
+    k.at = b
+    b = k.put(vspot(4.3, 0.0, 5.6, 0.9))
+    k.gorge_cart()
+    k.at = b
+    k.gorge_pumpkins(ground_at(7.2, 5.9), 0.7, 6)
+    k.gorge_pumpkins(ground_at(-6.3, 8.5), 0.6, 5)
+    let c = ground_at(3.7, 10.3)
+    k.straw_bale(c.x, 0.0, c.z, 0.6, 1)
+    k.pumpkin(c.x, 0.46, c.z, 0.26, 0.5, ORANGE)
+    b = k.put(gorge_mill_at())
+    k.gorge_bin(8.8, 0.0, -4.4, 0.9, 0.6, 2)
+    k.gorge_bin(10.3, 0.0, -3.9, 0.9, 0.6, 0)
+    k.at = b
+    let hp = ground_at(5.2, 10.3)
+    k.hamper(hp.x, 0.0, hp.z, 0.3, gorge_apples(0))
+    k.ladder(ground_at(6.8, 9.6), vat(6.3, 2.6, 9.1), 0.45)
+
+    k.gorge_pumpkins(ground_at(-0.4, 14.6), 0.6, 6)
+    k.gorge_stook(ground_at(-0.5, 12.9), 1.8)
+    k.gorge_stook(ground_at(-12.9, 3.3), 1.8)
+
+    let falls_: [(f32, f32); 5] = [(6.2, 10.0), (11.4, 4.6), (5.4, 8.9), (-8.4, 8.4), (12.4, 3.4)]
+    for q in falls_ { k.gorge_windfalls(ground_at(q.0, q.1), 0.6, 6) }
+    let asters: [(f32, f32, u32); 7] = [(-10.2, 6.0, GORGE_ASTER), (-6.9, 5.6, GORGE_GOLD), (-4.2, 5.0, GORGE_CREAM), (2.9, 6.4, GORGE_ASTER), (-2.4, 5.0, GORGE_HEATHER), (-6.9, 2.0, GORGE_ASTER), (12.6, 2.4, GORGE_GOLD)]
+    for q in asters { k.gorge_asters(ground_at(q.0, q.1), 0.7, 14, q.2) }
+    for q in [(-14.8f32, 1.4f32), (-9.0, 7.0), (-1.6, -1.0), (-1.5, 13.9), (1.6, -3.6), (13.4, 2.8)] { k.gorge_pampas(ground_at(q.0, q.1), 1.3) }
+}
+
+fn Kit.gorge_banks(mut k: Kit, shore: Shore) {
+    let placed: u64 = 0
+    let a = gorge_bridge_a()
+    let b = gorge_bridge_b()
+    let wheel = gorge_in_mill(GORGE_WHEEL.x, 0.0, GORGE_WHEEL.z)
+    for i in 0..5000 {
+        if placed > 56 { break }
+        let x = k.dice.span(-11.6, 11.6)
+        let z = k.dice.span(-11.6, 11.6)
+        let s = shore.at(x, z)
+        if s < -0.4 || s > 0.3 { continue }
+        let p = v3(x, 0.0, z)
+        if off_path([v2(a.x, a.z), v2(b.x, b.z)], x, z) < 1.6 || p.sub(wheel).len() < 2.8 { continue }
+        let v = in_view(x, z)
+        if v.y < GORGE_LIP_T + 1.2 { continue }
+        if p.sub(gorge_in_mill(5.0, 0.0, 1.0)).len() < 1.8 { continue }
+        placed += 1
+        if placed % 7 == 0 && (v.y < 9.5 || v.x < -2.0) { k.gorge_pampas(v3(x, -0.1, z), k.dice.span(0.9, 1.3)) }
+        else { k.gorge_boulder(v3(x, -GORGE_DROP * 0.7, z), k.dice.span(0.2, 0.5), placed % 3 == 0) }
+    }
+    for q in [(-4.6f32, -5.2f32, 0.8f32), (0.0, -4.6, 0.6), (-4.4, -3.4, 0.6), (-0.4, -6.0, 0.6), (2.6, 3.6, 0.5), (-2.9, 12.2, 0.4)] {
+        k.gorge_boulder(vat(q.0, -GORGE_DROP - 0.1, q.1), q.2, q.2 > 0.6)
+        k.foam(ground_at(q.0, q.1).x, -GORGE_DROP, ground_at(q.0, q.1).z, q.2 * 1.4, q.2 * 1.4, 6)
+    }
+    let river = gorge_river()
+    for i in 0..river.len() {
+        if i % 4 != 0 || i < 8 { continue }
+        let q = river[i]
+        if abs(q.x) > 11.5 || abs(q.y) > 11.5 { continue }
+        k.ripples(q.x, -GORGE_DROP, q.y, 0.8, 0.8, 3)
+        k.gorge_litter(v3(q.x, -GORGE_DROP - 0.01, q.y), 0.9, 3, [GORGE_VERMILION, GORGE_GOLD, GORGE_EMBER])
+    }
+    for i in [44u64, 60] {
+        let p = river[i]
+        let q = river[i + 6]
+        let c = p.lerp(q, 0.5)
+        k.moving(GORGE_M_DRIFT, spot(c.x, -GORGE_DROP, c.y, std.f32.atan2(q.x - p.x, q.y - p.y)), 0.7, 3.0, 0, 0, 16, 4, 80.0)
+    }
+}

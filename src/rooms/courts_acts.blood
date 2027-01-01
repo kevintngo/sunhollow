@@ -1,0 +1,136 @@
+namespace city
+
+const COURTS_RALLY: u64 = 24
+const COURTS_REACH: f32 = 1.85
+
+fn Kit.courts_paddler(mut k: Kit, who: Who, t: f32, c: u32) {
+    let big = who.body.tall / 1.75
+    let g = 0.5 + 0.5 * sin(t * TAU)
+    let sw = if t < 0.25 { mix(0.5, 1.0, gently(t * 4.0)) } else if t < 0.8 { mix(1.0, 0.0, gently((t - 0.25) / 0.55)) } else { mix(0.0, 0.5, (t - 0.8) / 0.2) }
+    let hand = v3(mix(-0.55, -0.05, sw), (0.95 + 0.15 * sw) / big, mix(0.05, 0.5, sw))
+    let p = courts_stance(0.2, 0.3)
+    let pose = Pose { hips: v3(0.08 * (g - 0.5), -0.2, 0.0), chest: v3(mix(-0.5, 0.4, sw), 0.35, 0.0), head: v3(mix(0.3, -0.2, sw), -0.3, 0.0),
+        right: courts_fist(hand.x, hand.y, hand.z), left: courts_arm(0.4, 0.95, 0.3), beat: t * TAU, ..p }
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    let h = grip_at(q, 1)
+    let m = k.put(shift(h.x, h.y + 0.1, h.z + 0.06).then(turn_z(0.5)))
+    k.use(COURTS_TIMBER, COURTS_WOOD)
+    k.rod(v3(0.0, -0.12, 0.0), V3 {}, 0.02, 5)
+    k.use(COURTS_PAINT, c)
+    k.courts_disc(v3(0.0, 0.1, 0.0), 0.12, 0.03, 14)
+    k.at = m
+    k.at = b
+}
+
+fn courts_rally(u: f32) -> V3 {
+    let half = fract(u * 2.0)
+    let s: f32 = if u < 0.5 { 1.0 } else { -1.0 }
+    let a = v3(0.3 * s, 1.1, (COURTS_REACH - 0.4) * s)
+    let c = v3(-0.3 * s, 1.1, -(COURTS_REACH - 0.4) * s)
+    let bounce = a.lerp(c, 0.72)
+    bounce = v3(bounce.x, COURTS_TH + 0.05, bounce.z)
+    if half < 0.68 { let q = half / 0.68; return a.lerp(bounce, q).add(v3(0.0, 0.35 * 4.0 * q * (1.0 - q), 0.0)) }
+    let q = (half - 0.68) / 0.32
+    bounce.lerp(c, q).add(v3(0.0, 0.12 * sin(q * PI), 0.0))
+}
+
+fn Kit.courts_skipper(mut k: Kit, who: Who, t: f32, c: u32) {
+    let big = who.body.tall / 1.75
+    let a = t * TAU
+    let hop = max(cos(a), 0.0)
+    let hy = 1.0 + 0.05 * cos(a)
+    let hz = 0.15 + 0.05 * sin(a)
+    let pose = Pose { hips: v3(0.0, -0.06 * (1.0 - hop), 0.0), foot_l: v3(0.08, 0.1 + 0.05 * hop, -0.04), foot_r: v3(-0.08, 0.1 + 0.05 * hop, -0.04), tip: v2(-0.6, -0.6),
+        left: courts_fist(0.38, hy, hz), right: courts_fist(-0.38, hy, hz), beat: a }
+    let lift = 0.16 * hop
+    let q = k.person(who, pose, shift(0.0, lift, 0.0))
+    let l = grip_at(q, 0).mul(big).add(v3(0.0, lift, 0.0))
+    let r = grip_at(q, 1).mul(big).add(v3(0.0, lift, 0.0))
+    let out = v3(0.0, -cos(a), -sin(a))
+    let R = 1.25 * big
+    let line = [l.lerp(r, f(i) / 16.0).go(out, R * power(sin(f(i) / 16.0 * PI), 0.6)).add(v3((0.5 - f(i) / 16.0) * 0.3 * sin(f(i) / 16.0 * PI), 0.0, 0.0)) for i in 0..17]
+    k.use(COURTS_PAINT, c)
+    k.tube([v3(p.x, max(p.y, 0.03), p.z) for p in line], [0.022], 5)
+}
+
+fn Kit.courts_pullup(mut k: Kit, who: Who, t: f32, bar: f32) {
+    let big = who.body.tall / 1.75
+    let g = to_and_fro(t)
+    let hand = mix(1.88, 1.45, g)
+    let pose = Pose { chest: v3(0.0, -0.1 * g, 0.0), head: v3(0.0, -0.2, 0.0), foot_l: v3(0.08, 0.25, -0.25), foot_r: v3(-0.08, 0.28, -0.28), tip: v2(-0.9, -0.9),
+        left: reach(v3(0.3, hand, 0.08), v3(1.0, -0.3, 0.0), V3 {}, V3 {}, 1), right: reach(v3(-0.3, hand, 0.08), v3(1.0, -0.3, 0.0), V3 {}, V3 {}, 1), beat: t * TAU }
+    let _ = k.person(who, pose, shift(0.0, bar - (hand + 0.07) * big, -0.08 * big))
+}
+
+fn Kit.courts_rings(mut k: Kit, who: Who, t: f32, top: f32) {
+    let big = who.body.tall / 1.75
+    let sw = 0.38 * sin(t * TAU)
+    let vel = cos(t * TAU)
+    let len = top - 2.45
+    let b = k.put(shift(0.0, top, 0.0).then(turn_x(-sw)))
+    for s in [-1.0f32, 1.0] {
+        k.use(COURTS_PAINT, COURTS_INK)
+        k.rod(v3(s * 0.28, 0.0, 0.0), v3(s * 0.28, -len + 0.14, 0.0), 0.02, 4)
+        k.use(COURTS_TIMBER, COURTS_WOOD)
+        let m = k.put(shift(s * 0.28, -len, 0.0).then(turn_y(PI * 0.5)))
+        k.courts_hoop(V3 {}, 0.14, 0.03, 12)
+        k.at = m
+    }
+    let pose = Pose { hip_turn: v3(0.0, -0.25 * vel, 0.0), chest: v3(0.0, -0.1 * vel, 0.0), foot_l: v3(0.06, 0.15 + 0.2 * max(vel, 0.0), 0.45 * vel), foot_r: v3(-0.06, 0.15 + 0.2 * max(vel, 0.0), 0.45 * vel), tip: v2(-1.0, -1.0),
+        left: reach(v3(0.28 / big, 1.85, 0.0), v3(1.0, 0.0, 0.0), V3 {}, V3 {}, 1), right: reach(v3(-0.28 / big, 1.85, 0.0), v3(1.0, 0.0, 0.0), V3 {}, V3 {}, 1), beat: t * TAU }
+    let _ = k.person(who, pose, shift(0.0, -len - 1.95 * big, 0.0))
+    k.at = b
+}
+
+fn Kit.courts_keepy(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let u = fract(t * 2.0)
+    let s: f32 = if t < 0.5 { 1.0 } else { -1.0 }
+    let kick = max(cos(u * TAU), 0.0)
+    let up = v3(0.12 * s, 0.09 + 0.32 * kick, 0.05 + 0.3 * kick)
+    let down = v3(-0.12 * s, 0.085, 0.0)
+    let pose = Pose { hips: v3(0.0, -0.05, 0.0), head: v3(0.0, 0.35, 0.0), chest: v3(0.0, 0.05, 0.0),
+        foot_l: if s > 0.0 { up } else { down }, foot_r: if s > 0.0 { down } else { up },
+        left: hang(0.2, 0.7 + 0.2 * kick, 0.5), right: hang(0.2, 0.7 + 0.2 * kick, 0.5), beat: t * TAU }
+    let _ = k.person(who, pose, Xf {})
+    k.courts_football(v3(mix(0.12, -0.12, u) * s * big, (0.62 + 1.0 * 4.0 * u * (1.0 - u)) * big, 0.5 * big), 0.16, t * 12.0)
+}
+
+fn Kit.courts_boxer(mut k: Kit, who: Who, t: f32, c: u32) {
+    let big = who.body.tall / 1.75
+    let j1 = max(sin(t * TAU), 0.0)
+    let j2 = max(-sin(t * TAU), 0.0)
+    let p = courts_stance(0.12 + 0.03 * sin(t * TAU * 2.0), 0.2)
+    let pose = Pose { chest: v3(-0.4 * j1 + 0.5 * j2, 0.15, 0.0), foot_l: v3(0.15, 0.085, 0.3), foot_r: v3(-0.18, 0.1, -0.25),
+        left: courts_fist(mix(0.12, 0.05, j1), 1.42, mix(0.3, 0.68, j1)), right: courts_fist(mix(-0.12, -0.02, j2), 1.42, mix(0.25, 0.68, j2)), beat: t * TAU, ..p }
+    let q = k.person(who, pose, Xf {})
+    k.use(COURTS_PAINT, c)
+    for i in 0..2 { k.ball(grip_at(q, i).mul(big), v3(0.09, 0.09, 0.11), 10) }
+}
+
+fn Kit.courts_jacks(mut k: Kit, who: Who, t: f32) {
+    let g = to_and_fro(t)
+    let hop = abs(sin(t * TAU)) * 0.1
+    let pose = Pose { foot_l: v3(mix(0.08, 0.38, g), 0.085, 0.0), foot_r: v3(mix(-0.08, -0.38, g), 0.085, 0.0),
+        left: hang(0.1, mix(0.2, 2.7, g), 0.1), right: hang(0.1, mix(0.2, 2.7, g), 0.1), beat: t * TAU }
+    let _ = k.person(who, pose, shift(0.0, hop, 0.0))
+}
+
+fn Kit.courts_waver(mut k: Kit, who: Who, t: f32, one: u32, two: u32) {
+    let big = who.body.tall / 1.75
+    let a = t * TAU
+    let sw = sin(a)
+    let pose = Pose { hips: v3(0.06 * sw, -0.05, 0.0), chest: v3(0.3 * sw, 0.0, -0.1 * sw), head: v3(0.0, -0.2, 0.0), foot_l: v3(0.22, 0.085, 0.0), foot_r: v3(-0.22, 0.085, 0.0),
+        left: courts_fist(0.1 + 0.2 * sw, 1.45, 0.35), right: courts_fist(0.15 * sw, 1.15, 0.3), beat: a }
+    let q = k.person(who, pose, Xf {})
+    let lo = grip_at(q, 1).mul(big)
+    let dir = v3(0.55 * sw, 1.0, 0.25).norm()
+    let tip = lo.go(dir, 2.6)
+    k.use(COURTS_TIMBER, COURTS_WOOD)
+    k.rod(lo.go(dir, -0.2), tip, 0.025, 5)
+    k.cloth(12, 6, 1.0, 0, { u, v => (COURTS_CLOTH, if abs(v - 0.5) < 0.2 { two } else { one }) }, { u, v =>
+        let ph = a - u * 3.5
+        tip.go(dir, -v * 0.95).add(v3(1.4 * u, -0.2 * u * u - 0.25 * u * sin(ph), 0.35 * u * cos(ph)))
+    })
+}

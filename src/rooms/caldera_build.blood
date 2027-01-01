@@ -1,0 +1,231 @@
+namespace city
+
+fn Kit.caldera_merge(mut k: Kit, from: u64) {
+    let part = k.fresh()
+    for i in from..k.tris.len() { k.tris[i] = Tri { part, ..k.tris[i] } }
+}
+
+fn Kit.caldera_cube(mut k: Kit, x0: f32, z0: f32, x1: f32, z1: f32, y0: f32, y1: f32) {
+    k.slab(rounded(x0, z0, x1, z1, min(0.16, (x1 - x0) * 0.2)), y0, y1)
+}
+
+fn Kit.caldera_parapet(mut k: Kit, x0: f32, z0: f32, x1: f32, z1: f32, y: f32, h: f32) {
+    let ring = rounded(x0 + 0.09, z0 + 0.09, x1 - 0.09, z1 - 0.09, 0.12)
+    k.sweep([v3(q.x, y - 0.02, q.y) for q in ring], [v2(-0.09, 0.0), v2(-0.09, h - 0.06), v2(-0.04, h), v2(0.04, h), v2(0.09, h - 0.06), v2(0.09, 0.0)], UPWARD, true)
+}
+
+fn caldera_face(x0: f32, z0: f32, x1: f32, z1: f32, side: u64) -> Xf {
+    let cx = (x0 + x1) * 0.5
+    let cz = (z0 + z1) * 0.5
+    match side {
+        0 => spot(cx, 0.0, z1, 0.0)
+        1 => spot(x1, 0.0, cz, PI * 0.5)
+        2 => spot(x0, 0.0, cz, -PI * 0.5)
+        _ => spot(cx, 0.0, z0, PI)
+    }
+}
+
+fn Kit.caldera_seen(k: Kit, m: Xf) -> bool { k.at.then(m).z.dot(TOWARD) > 0.12 }
+
+fn Kit.caldera_window(mut k: Kit, x: f32, y: f32, w: f32, h: f32, color: u32, kind: u64) {
+    let a = w * 0.5
+    k.use(CALDERA_PAINT, color)
+    if kind == 1 {
+        k.decal(doorway(x, y - 0.06, a + 0.08, h - a + 0.06), 0.012)
+        k.use(CALDERA_PANE, 0)
+        k.decal(doorway(x, y + 0.02, a, h - a - 0.02), 0.024)
+    } else {
+        k.box(x - a - 0.07, y - 0.07, 0.0, x + a + 0.07, y + h + 0.07, 0.02)
+        k.use(CALDERA_PANE, 0)
+        k.flat([v3(x - a, y, 0.03), v3(x + a, y, 0.03), v3(x + a, y + h, 0.03), v3(x - a, y + h, 0.03)])
+    }
+    k.faint_mark([v3(x - a * 0.6, y + h * 0.35, 0.04), v3(x + a * 0.1, y + h * 0.7, 0.04)], 3.0, hard(P_SKY), 0.8)
+    k.wire([v3(x, y, 0.04), v3(x, y + h, 0.04)], 1.8, 1, 0.8)
+    k.wire([v3(x - a, y + h * 0.55, 0.04), v3(x + a, y + h * 0.55, 0.04)], 1.8, 1, 0.8)
+    k.use(CALDERA_LIME, 0)
+    k.box(x - a - 0.12, y - 0.14, 0.0, x + a + 0.12, y - 0.06, 0.12)
+    if kind == 2 {
+        k.use(CALDERA_PAINT, color)
+        k.box(x - a, y, 0.03, x + a, y + h, 0.06)
+        for i in 1..6 { let yy = y + h * f(i) / 6.0; k.faint_mark([v3(x - a * 0.8, yy, 0.07), v3(x + a * 0.8, yy, 0.07)], 1.4, 8, 0.7) }
+        k.faint_mark([v3(x, y, 0.07), v3(x, y + h, 0.07)], 1.6, 8, 0.8)
+        return
+    }
+    if kind == 1 { return }
+    for m in [1.0f32, -1.0] {
+        let b = k.put(spot(x + m * (a + 0.07), y, 0.03, -m * 0.35))
+        k.use(CALDERA_PAINT, color)
+        let e = m * a
+        k.box(min(e, 0.0), 0.0, 0.0, max(e, 0.0), h, 0.04)
+        for i in 1..6 { let yy = h * f(i) / 6.0; k.faint_mark([v3(e * 0.15, yy, 0.05), v3(e * 0.85, yy, 0.05)], 1.3, 8, 0.6) }
+        k.at = b
+    }
+}
+
+fn Kit.caldera_door(mut k: Kit, at_x: f32, at_y: f32, color: u32) {
+    let back = k.put(shift(at_x, at_y, 0.0).then(scale(0.82, 0.92, 1.0)))
+    let x: f32 = 0.0
+    let y: f32 = 0.0
+    k.use(CALDERA_LIME, 0)
+    k.prism(doorway(x, y, 0.62, 1.5), -0.02, 0.06)
+    k.use(CALDERA_PAINT, color)
+    k.decal(doorway(x, y, 0.48, 1.5), 0.075)
+    k.faint_mark([v3(x, y + 0.05, 0.085), v3(x, y + 1.95, 0.085)], 1.8, 8, 0.9)
+    for m in [1.0f32, -1.0] { for j in 0..2 {
+        let yy = y + 0.25 + 0.7 * f(j)
+        k.faint_mark([v3(x + m * 0.1, yy, 0.085), v3(x + m * 0.36, yy, 0.085), v3(x + m * 0.36, yy + 0.5, 0.085), v3(x + m * 0.1, yy + 0.5, 0.085), v3(x + m * 0.1, yy, 0.085)], 1.2, 8, 0.6)
+    } }
+    k.use(CALDERA_GILT, 0)
+    k.orb(v3(x + 0.08, y + 1.0, 0.1), 0.035)
+    k.use(CALDERA_STEP, 0)
+    k.box(x - 0.7, y - 0.3, 0.0, x + 0.7, y + 0.02, 0.35)
+    k.at = back
+}
+
+fn Kit.caldera_dome(mut k: Kit, c: V3, r: f32, drum: f32, rich: bool) {
+    let b = k.put(shift(c.x, c.y, c.z))
+    k.use(CALDERA_LIME, 0)
+    k.lathe([v2(r * 1.02, -0.2), v2(r * 1.02, drum), v2(r * 1.10, drum + 0.04), v2(r * 1.10, drum + 0.14), v2(r, drum + 0.16)], if rich { 16 } else { 24 })
+    let n: u64 = if rich { 10 } else { 6 }
+    for i in 0..n {
+        let a = f(i) / f(n) * TAU
+        let m = turn_y(a).then(shift(0.0, 0.0, r * 1.02))
+        if !k.caldera_seen(m) { continue }
+        let w = k.put(m)
+        let hw = r * 0.13
+        k.use(CALDERA_PAINT, CALDERA_COBALT)
+        k.decal(doorway(0.0, drum * 0.18, hw + 0.05, drum * 0.62 - hw), 0.02)
+        k.use(CALDERA_PANE, 0)
+        k.decal(doorway(0.0, drum * 0.18 + 0.05, hw, drum * 0.62 - hw - 0.05), 0.035)
+        k.at = w
+    }
+    let y0 = drum + 0.14
+    let tall = r * 1.02
+    k.use(CALDERA_DOME, 0)
+    k.lathe([v2(r * cos(f(i) / 12.0 * PI * 0.5) * (1.0 + 0.04 * sin(f(i) / 12.0 * PI)), y0 + tall * sin(f(i) / 12.0 * PI * 0.5)) for i in 0..13], 36)
+    if rich {
+        for i in 0..12 {
+            let a = f(i) / 12.0 * TAU
+            k.faint_mark([v3(cos(a) * r * 1.03 * cos(f(j) / 10.0 * 1.45), y0 + tall * 1.01 * sin(f(j) / 10.0 * 1.45), sin(a) * r * 1.03 * cos(f(j) / 10.0 * 1.45)) for j in 0..11], 2.0, 8, 0.45)
+        }
+    }
+    let toward_sun = v3(-0.55, 0.0, 0.83)
+    let la = std.f32.atan2(toward_sun.dot(k.at.z), toward_sun.dot(k.at.x))
+    for i in 0..3 {
+        let a = la + 0.25 * f(i) - 0.1
+        k.faint_mark([v3(cos(a) * r * 1.04 * cos(0.45 + 0.13 * f(j)), y0 + tall * 1.03 * sin(0.45 + 0.13 * f(j)), sin(a) * r * 1.04 * cos(0.45 + 0.13 * f(j))) for j in 0..6 - i], (7.0 - 2.0 * f(i)) * min(r, 1.6), if i == 0 { 1 } else { hard(P_SKY) }, 0.75)
+    }
+    let top = y0 + tall - 0.05
+    k.use(CALDERA_LIME, 0)
+    let s = max(r * 0.14, 0.12)
+    k.turned(0.0, top, 0.0, [v2(s, 0.0), v2(s, s * 1.6), v2(s * 1.25, s * 1.7), v2(s * 1.25, s * 2.0), v2(0.0, s * 2.0)], 16)
+    k.use(CALDERA_DOME, 0)
+    k.turned(0.0, top + s * 2.0, 0.0, [v2(s * cos(f(i) / 5.0 * 1.57), s * sin(f(i) / 5.0 * 1.57)) for i in 0..6], 16)
+    k.caldera_finial(v3(0.0, top + s * 2.9, 0.0), max(r * 0.22, 0.2))
+    k.at = b
+}
+
+fn Kit.caldera_finial(mut k: Kit, p: V3, r: f32) {
+    k.use(CALDERA_GILT, 0)
+    k.rod(p, p.add(v3(0.0, r * 1.6, 0.0)), r * 0.1, 6)
+    let w = k.at.point(p.add(v3(0.0, r * 2.2, 0.0)))
+    let b = k.at
+    k.at = spot(w.x, w.y, w.z, 0.785)
+    k.prism(star_plan(V2 {}, r, r * 0.55, 10), -0.03, 0.03)
+    k.orb(V3 {}, r * 0.42)
+    k.at = b
+}
+
+fn Kit.caldera_vault(mut k: Kit, x0: f32, z0: f32, x1: f32, z1: f32, y: f32, rise: f32) {
+    let cx = (x0 + x1) * 0.5
+    let a = (x1 - x0) * 0.5 - 0.08
+    let prof: Vec<V2> = [v2(cx - a, y - 0.1)]
+    for i in 0..17 { let g = PI - f(i) / 16.0 * PI; prof.push(v2(cx + a * cos(g), y + rise * sin(g))) }
+    prof.push(v2(cx + a, y - 0.1))
+    k.prism(prof, z0 + 0.08, z1 - 0.08)
+}
+
+fn Kit.caldera_chimney(mut k: Kit, x: f32, y: f32, z: f32) {
+    k.use(CALDERA_LIME, 0)
+    k.turned(x, y, z, [v2(0.26, -0.1), v2(0.2, 0.5), v2(0.17, 0.9), v2(0.24, 0.95), v2(0.24, 1.02), v2(0.12, 1.02)], 16)
+    for i in 0..3 { let o = heading(f(i) * 2.1); k.rod(v3(x, y + 1.0, z).go(o, 0.15), v3(x, y + 1.25, z).go(o, 0.15), 0.04, 5) }
+    k.turned(x, y + 1.22, z, [v2(0.26, 0.0), v2(0.2, 0.1), v2(0.0, 0.3)], 16)
+}
+
+fn Kit.caldera_arcade(mut k: Kit, x0: f32, x1: f32, y: f32, h: f32, n: u64, z: f32, thick: f32) {
+    let bay = (x1 - x0) / f(n)
+    let half = bay * 0.5 - min(0.2, bay * 0.16)
+    let spring = h - half - 0.35
+    let holes: Vec<Vec<V2>> = []
+    for i in 0..n { holes.push(doorway(x0 + bay * (f(i) + 0.5), y + 0.02, half, spring)) }
+    k.plate([v2(x0, y - 0.1), v2(x1, y - 0.1), v2(x1, y + h), v2(x0, y + h)], holes, z - thick, z)
+}
+
+fn Kit.caldera_stairs(mut k: Kit, a: V3, b: V3, wide: f32, out: f32) {
+    let d = b.sub(a)
+    let run = v2(d.x, d.z).len()
+    let n = umax((abs(d.y) / 0.22 + 0.5).to_u64(), 2)
+    let back = k.put(spot(a.x, a.y, a.z, std.f32.atan2(d.x, d.z)))
+    let h = wide * 0.5
+    let rise = d.y
+    let w = k.put(Xf { o: V3 {}, x: v3(0.0, 0.0, 1.0), y: UPWARD, z: v3(1.0, 0.0, 0.0) })
+    let z0 = run * 0.42
+    let z1 = run + 1.0
+    let top = rise * (z0 / run) - 0.45
+    let hole: Vec<V2> = [v2(z0, -0.2), v2(z1 - 0.3, -0.2), v2(z1 - 0.3, rise - 0.9)]
+    for i in 1..10 {
+        let g = f(i) / 10.0
+        let zz = mix(z1 - 0.3, z0, g)
+        hole.push(v2(zz, min(rise * (zz / run), rise) - 0.55 - 0.35 * g * g * g - 0.35 * sq(sq(1.0 - g))))
+    }
+    hole.push(v2(z0, max(top - 0.4, 0.1)))
+    let inner = if out > 0.0 { -1.5f32 } else { -h }
+    let outer = if out > 0.0 { h } else { 1.5f32 }
+    k.use(CALDERA_LIME, 0)
+    k.plate([v2(0.0, -0.6), v2(z1, -0.6), v2(z1, rise - 0.12), v2(run, rise - 0.12), v2(0.0, -0.1)], [hole], inner, outer)
+    k.at = w
+    k.use(CALDERA_STEP, 0)
+    for i in 0..n {
+        let y = rise * f(i + 1) / f(n)
+        k.box(-h, y - 0.3, run * f(i) / f(n), h, y, run * f(i + 1) / f(n) + 0.01)
+    }
+    k.box(inner, rise - 0.14, run, outer, rise + 0.01, z1)
+    k.use(CALDERA_PAINT, CALDERA_COBALT)
+    let x = out * (h - 0.06)
+    k.tube([v3(x, 0.95, 0.1), v3(x, rise + 0.9, run), v3(x, rise + 0.9, z1 - 0.05), v3(-x, rise + 0.9, z1 - 0.05)], [0.035], 5)
+    for i in 0..6 { let z = mix(0.1, run, f(i) / 5.0); let y = rise * z / run; k.rod(v3(x, y, z), v3(x, y + 0.92, z), 0.025, 4) }
+    k.rod(v3(x, rise, z1 - 0.05), v3(x, rise + 0.9, z1 - 0.05), 0.025, 4)
+    k.rod(v3(-x, rise, z1 - 0.05), v3(-x, rise + 0.9, z1 - 0.05), 0.025, 4)
+    k.at = back
+}
+
+fn Kit.caldera_balcony(mut k: Kit, x: f32, y: f32, w: f32, color: u32) {
+    let a = w * 0.5
+    k.use(CALDERA_LIME, 0)
+    k.box(x - a, y - 0.14, 0.0, x + a, y, 0.75)
+    k.use(CALDERA_PAINT, color)
+    for m in [1.0f32, -1.0] { k.beam(v3(x + m * (a - 0.2), y - 0.7, 0.0), v3(x + m * (a - 0.2), y - 0.14, 0.6), 0.08, 0.08) }
+    k.box(x - a, y + 0.85, 0.68, x + a, y + 0.92, 0.76)
+    for m in [1.0f32, -1.0] { k.box(x + m * a - 0.04, y + 0.85, 0.0, x + m * a + 0.04, y + 0.92, 0.76) }
+    let n = (w / 0.22).to_u64()
+    for i in 0..n + 1 { let xx = x - a + w * f(i) / f(n); k.box(xx - 0.025, y, 0.70, xx + 0.025, y + 0.86, 0.74) }
+    for m in [1.0f32, -1.0] { for i in 1..3 { let zz = 0.24 * f(i); k.box(x + m * a - 0.02, y, zz - 0.02, x + m * a + 0.02, y + 0.86, zz + 0.02) } }
+}
+
+fn Kit.caldera_pergola(mut k: Kit, x0: f32, z0: f32, x1: f32, z1: f32, y: f32, h: f32, color: u32) {
+    k.use(CALDERA_PAINT, color)
+    for c in [v2(x0, z0), v2(x1, z0), v2(x0, z1), v2(x1, z1)] { k.block(c.x, y, c.y, 0.12, h, 0.12) }
+    for z in [z0, z1] { k.box(x0 - 0.2, y + h - 0.12, z - 0.05, x1 + 0.2, y + h, z + 0.05) }
+    let n = ((x1 - x0) / 0.4).to_u64()
+    for i in 0..n + 1 { let x = mix(x0, x1, f(i) / f(n)); k.box(x - 0.03, y + h, z0 - 0.25, x + 0.03, y + h + 0.1, z1 + 0.25) }
+}
+
+fn Kit.caldera_heater(mut k: Kit, x: f32, y: f32, z: f32) {
+    k.solar(v3(x - 0.5, y + 0.1, z + 0.5), v3(x + 0.5, y + 0.1, z + 0.5), v3(x + 0.5, y + 0.8, z - 0.3), v3(x - 0.5, y + 0.8, z - 0.3))
+    k.use(METAL, 0)
+    for m in [1.0f32, -1.0] { k.post(x + m * 0.45, y, z - 0.35, 0.03, 0.9) }
+    k.use(ENAMEL, CALDERA_WHITE)
+    k.rod(v3(x - 0.55, y + 1.0, z - 0.4), v3(x + 0.55, y + 1.0, z - 0.4), 0.2, 12)
+    k.use(ENAMEL, CALDERA_COBALT)
+    for m in [1.0f32, -1.0] { k.ball(v3(x + m * 0.56, y + 1.0, z - 0.4), v3(0.04, 0.2, 0.2), 10) }
+}

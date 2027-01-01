@@ -1,0 +1,258 @@
+namespace city
+
+fn Kit.savanna_spots(mut k: Kit, l: SavannaLoft, v0: f32, v1: f32, size: f32, color: u32, seed: u32) {
+    k.use(SAVANNA_FUR, color)
+    let long = l.long()
+    let rows = umax(((v1 - v0) * long / size).to_u64(), 1)
+    for j in 0..rows {
+        let v = mix(v0, v1, (f(j) + 0.5) / f(rows))
+        let s = l.size(v)
+        let round = PI * (s.x + s.y)
+        let n = umax((round / size).to_u64(), 3)
+        for i in 0..n {
+            let h = hash3(seed, j.to_u32(), i.to_u32())
+            let a = (f(i) + 0.5 * f(j % 2) + 0.08 * sway(h)) / f(n)
+            k.savanna_patch(l, a, v + 0.06 * sway(hash(h)) * (v1 - v0) / f(rows), 0.43 / f(n), 0.43 * (v1 - v0) / f(rows), h)
+        }
+    }
+}
+
+fn Kit.savanna_giraffe_head(mut k: Kit, t: f32, coat: u32, spot_: u32, tongue: f32) {
+    k.use(SAVANNA_FUR, coat)
+    let l = savanna_body([v3(0.0, 0.04, -0.16), v3(0.0, 0.03, -0.04), v3(0.0, 0.0, 0.12), v3(0.0, -0.05, 0.36), v3(0.0, -0.08, 0.52), v3(0.0, -0.09, 0.60)],
+        [v2(0.03, 0.03), v2(0.13, 0.16), v2(0.135, 0.15), v2(0.09, 0.10), v2(0.095, 0.10), v2(0.03, 0.03)], 3)
+    k.savanna_coat(l, 14, 12, SAVANNA_FUR, { a, v => if v > 0.72 { SAVANNA_TAN } else if abs(a - 0.5) < 0.14 { SAVANNA_CREAM } else { coat } })
+    k.use(SAVANNA_FUR, coat)
+    k.ball(v3(0.0, 0.12, 0.16), v3(0.06, 0.07, 0.09), 8)
+    k.use(SAVANNA_FUR, SAVANNA_TAN)
+    k.ball(v3(0.025 * sin(t * TAU * 4.0), -0.16, 0.40), v3(0.07, 0.045, 0.14), 8)
+    if tongue > 0.05 {
+        k.use(SAVANNA_FUR, SAVANNA_PLUM)
+        k.bough([v3(0.0, -0.12, 0.55), v3(0.0, -0.12, 0.55 + 0.16 * tongue), v3(0.02, -0.06, 0.58 + 0.26 * tongue)], 0.03, 0.015, 6)
+    }
+    for m in [1.0f32, -1.0] {
+        k.use(SAVANNA_FUR, coat)
+        k.tube([v3(0.06 * m, 0.12, 0.0), v3(0.09 * m, 0.36, -0.05)], [0.04, 0.03], 6)
+        k.use(SAVANNA_FUR, SAVANNA_UMBER)
+        k.ball(v3(0.09 * m, 0.38, -0.05), v3(0.05, 0.05, 0.05), 8)
+        let flick = 0.06 * max(sin(t * TAU * 2.0 + m * 1.3), 0.0)
+        k.use(SAVANNA_FUR, coat)
+        k.savanna_egg(v3(0.24 * m, 0.12 + flick, -0.06), v3(m, 0.35 + flick * 4.0, -0.3), v3(0.07, 0.03, 0.15), 8)
+        k.savanna_eye(v3(0.125 * m, 0.05, 0.14), 0.035)
+        k.mark([v3(0.13 * m, 0.10, 0.10), v3(0.145 * m, 0.11, 0.15), v3(0.13 * m, 0.10, 0.19)], 2.0, 0)
+        k.use(SAVANNA_FUR, spot_)
+        k.ball(v3(0.12 * m, -0.05, 0.06), v3(0.02, 0.05, 0.06), 6)
+        k.mark([v3(0.05 * m, -0.02, 0.55), v3(0.06 * m, -0.05, 0.57)], 2.4, 7)
+    }
+}
+
+fn Kit.savanna_giraffe(mut k: Kit, t: f32, walk: bool, reach_: f32, s: f32, young: bool) {
+    let back = k.put(sized(s))
+    let coat = SAVANNA_COAT
+    let spot_ = if young { SAVANNA_SPOT2 } else { SAVANNA_SPOT }
+    let w = sin(t * TAU)
+    let bob = if walk { 0.04 * sin(t * TAU * 2.0) } else { 0.0 }
+    let roll = if walk { 0.03 * w } else { 0.0 }
+    let o = v3(roll, bob, 0.0)
+    for i in 0..4 {
+        let m: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
+        let front = i < 2
+        let z: f32 = if front { 0.62 } else { -0.66 }
+        let ph = t + (if m > 0.0 { 0.0 } else { 0.5 }) + (if front { 0.12 } else { 0.0 })
+        let st = if walk { savanna_step(ph, 1.3, 0.28, 0.62) } else { v2(0.10 * m * (if front { 1.0 } else { -0.6 }), 0.0) }
+        let hip = o.add(v3(0.24 * m, if front { 2.25 } else { 2.05 }, z))
+        let foot = v3(0.22 * m, 0.10 + st.y, z + st.x)
+        let bend = if front { v3(0.0, 0.0, 1.0) } else { v3(0.0, 0.0, -1.0) }
+        let (knee, end) = hinge(hip, foot, if front { 1.12 } else { 1.08 }, if front { 1.08 } else { 1.0 }, bend)
+        k.use(SAVANNA_FUR, coat)
+        k.savanna_limb(hip, knee, end, if front { 0.17 } else { 0.22 }, 0.085, 0.065, 8)
+        k.use(SAVANNA_FUR, spot_)
+        for j in 0..4 {
+            let q = hip.lerp(knee, 0.25 + 0.18 * f(j))
+            let r = mix(if front { 0.17 } else { 0.22 }, 0.085, 0.25 + 0.18 * f(j))
+            let g = f(j) * 2.2 + f(i)
+            k.ball(q.add(v3(cos(g) * r * 0.8, 0.0, sin(g) * r * 0.8)), v3(0.075, 0.08, 0.075), 6)
+        }
+        k.use(SAVANNA_FUR, SAVANNA_UMBER)
+        k.turned(end.x, end.y - 0.10, end.z + 0.02, [v2(0.10, 0.0), v2(0.075, 0.13), v2(0.0, 0.14)], 10)
+    }
+    let body = savanna_body([o.add(v3(0.0, 2.12, -1.08)), o.add(v3(0.0, 2.14, -0.92)), o.add(v3(0.0, 2.16, -0.55)), o.add(v3(0.0, 2.24, 0.0)), o.add(v3(0.0, 2.40, 0.55)), o.add(v3(0.0, 2.48, 0.90)), o.add(v3(0.0, 2.50, 1.08))],
+        [v2(0.04, 0.05), v2(0.30, 0.36), v2(0.40, 0.46), v2(0.42, 0.50), v2(0.40, 0.58), v2(0.28, 0.42), v2(0.05, 0.06)], 3)
+    k.savanna_coat(body, 16, 14, SAVANNA_FUR, { a, _ => if abs(a - 0.5) < 0.1 { SAVANNA_CREAM } else { coat } })
+    k.savanna_spots(body, 0.12, 0.90, 0.36, spot_, 11)
+    let sw = 0.25 * sin(t * TAU * 2.0)
+    let t0 = o.add(v3(0.0, 2.30, -1.0))
+    let t2 = o.add(v3(sw, 1.25, -1.22))
+    k.use(SAVANNA_FUR, coat)
+    k.bough([t0, o.add(v3(sw * 0.3, 1.9, -1.2)), t2], 0.05, 0.03, 6)
+    k.use(SAVANNA_FUR, SAVANNA_UMBER)
+    k.ball(t2.add(v3(0.0, -0.12, 0.0)), v3(0.07, 0.18, 0.07), 8)
+
+    let root = o.add(v3(0.0, 2.55, 0.62))
+    let lean = 0.42 + (if walk { 0.06 * sin(t * TAU * 2.0 + 0.8) } else { 0.03 * w })
+    lean = if reach_ < 1.0 { mix(lean, 0.95, reach_) } else { mix(0.95, 1.75, reach_ - 1.0) }
+    let look_ = if walk { 0.0 } else { 0.35 * w * (1.0 - sat(reach_)) }
+    let n = k.put(savanna_at(root).then(turn_y(look_ * 0.5)))
+    let len: f32 = if young { 1.9 } else { 2.35 }
+    let dir = v3(0.0, cos(lean), sin(lean))
+    let bow = v3(0.0, sin(lean), -cos(lean))
+    let head = dir.mul(len)
+    let neck = savanna_body([dir.mul(-0.3), V3 {}, dir.mul(len * 0.35).go(bow, -0.06), dir.mul(len * 0.7).go(bow, 0.0), head, head.go(dir, 0.08)],
+        [v2(0.30, 0.46), v2(0.28, 0.46), v2(0.19, 0.29), v2(0.14, 0.19), v2(0.11, 0.14), v2(0.05, 0.06)], 4)
+    k.use(SAVANNA_FUR, coat)
+    k.savanna_loft(neck, 14)
+    k.savanna_spots(neck, 0.18, 0.80, 0.27, spot_, 23)
+    k.use(SAVANNA_FUR, SAVANNA_UMBER)
+    k.sheet(10, 1, { u, v => neck.at(0.0, mix(0.2, 0.8, u), -0.02).go(bow, v * 0.10) })
+    let nod = if walk { 0.25 + 0.05 * sin(t * TAU * 2.0) } else if reach_ < 1.0 { mix(0.25, -0.15, reach_) + 0.06 * sin(t * TAU * 3.0) * reach_ } else { mix(-0.15, 0.35, reach_ - 1.0) }
+    let _ = k.put(savanna_at(head).then(turn_y(look_)).then(turn_x(nod)).then(sized(if young { 1.35 } else { 1.15 })))
+    k.savanna_giraffe_head(t, coat, spot_, if reach_ > 0.5 { 0.5 + 0.5 * sin(t * TAU * 3.0) } else { 0.0 })
+    k.at = n
+    k.at = back
+}
+
+fn Kit.savanna_ear(mut k: Kit, m: f32, open: f32, hide: u32) {
+    let b = k.put(turn_y(-m * (0.35 + open)).then(sized(1.15)))
+    k.use(SAVANNA_SKIN, hide)
+    k.sheet(10, 12, { u, v => savanna_ear_at(m, u, v) })
+    k.use(SAVANNA_SKIN, SAVANNA_EARIN)
+    k.sheet(8, 8, { u, v =>
+        let w = sin(v * PI)
+        savanna_ear_at(m, 0.12 + u * 0.62 * (0.35 + 0.65 * w), 0.16 + v * 0.62).add(v3(0.03 * m, 0.0, 0.0))
+    })
+    k.use(SAVANNA_SKIN, SAVANNA_HIDE2)
+    k.tube([savanna_ear_at(m, 1.0, f(i) / 10.0) for i in 0..11], [0.035], 5)
+    for i in 0..4 {
+        let v = 0.25 + 0.15 * f(i)
+        k.faint_mark([savanna_ear_at(m, 0.15, v).add(v3(0.04 * m, 0.0, 0.0)), savanna_ear_at(m, 0.45, v + 0.05).add(v3(0.04 * m, 0.0, 0.0)), savanna_ear_at(m, 0.8, v + 0.12).add(v3(0.04 * m, 0.0, 0.0))], 1.8, 12, 0.6)
+    }
+    k.at = b
+}
+
+fn savanna_ear_at(m: f32, u: f32, v: f32) -> V3 {
+    let wide = through([v2(0.0, 0.40), v2(0.08, 1.0), v2(0.25, 1.35), v2(0.48, 1.25), v2(0.72, 0.85), v2(0.90, 0.45), v2(1.0, 0.15)], v)
+    let y = 0.72 - v * 1.45 + 0.25 * sin(u * PI) * (1.0 - v)
+    let z = -u * wide - 0.35 * v * v
+    let x = m * (0.08 * sin(u * PI) + 0.30 * u * u + 0.04 * sin(v * 9.0) * u)
+    v3(x, y, z)
+}
+
+fn Kit.savanna_elephant(mut k: Kit, t: f32, walk: bool, bathe: bool, s: f32, calf: bool) {
+    let back = k.put(sized(s))
+    let hide = if calf { SAVANNA_CALFC } else { SAVANNA_HIDE }
+    let w = sin(t * TAU)
+    let bob = if walk { 0.04 * sin(t * TAU * 2.0) } else { 0.015 * w }
+    let o = v3(if walk { 0.05 * w } else { 0.03 * w }, bob, 0.0)
+    for i in 0..4 {
+        let m: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
+        let front = i < 2
+        let z: f32 = if front { 0.85 } else { -0.95 }
+        let ph = t + [0.25f32, 0.75, 0.0, 0.5][i]
+        let st = if walk { savanna_step(ph, 1.0, 0.22, 0.65) } else if calf && i == 0 { v2(0.25 * max(w, 0.0), 0.25 * max(w, 0.0)) } else { v2(0.08 * m, 0.0) }
+        let hip = o.add(v3(0.50 * m, 1.75, z))
+        let foot = v3(0.52 * m, st.y, z + st.x)
+        let knee = hip.lerp(foot, 0.55).add(v3(0.0, 0.0, 0.05 + st.y * 0.8))
+        k.use(SAVANNA_SKIN, hide)
+        let l = savanna_body([hip.add(v3(0.0, 0.3, 0.0)), hip, knee, foot.add(v3(0.0, 0.25, 0.0)), foot.add(v3(0.0, 0.02, 0.02)), foot.add(v3(0.0, 0.0, 0.02))],
+            [v2(0.30, 0.36), v2(0.36, 0.44), v2(0.27, 0.29), v2(0.25, 0.26), v2(0.31, 0.33), v2(0.05, 0.05)], 3)
+        k.savanna_loft(l, 12)
+        k.use(SAVANNA_FUR, SAVANNA_CREAM)
+        for j in 0..3 { let g = (f(j) - 1.0) * 0.7; k.ball(foot.add(v3(sin(g) * 0.29, 0.08, cos(g) * 0.31)), v3(0.08, 0.08, 0.06), 6) }
+        k.faint_mark([knee.add(v3(0.27 * m, 0.05, -0.1)), knee.add(v3(0.29 * m, 0.0, 0.05)), knee.add(v3(0.25 * m, 0.04, 0.18))], 2.0, 12, 0.7)
+    }
+    let body = savanna_body([o.add(v3(0.0, 2.05, -1.85)), o.add(v3(0.0, 2.10, -1.62)), o.add(v3(0.0, 2.15, -1.05)), o.add(v3(0.0, 2.05, -0.2)), o.add(v3(0.0, 2.18, 0.65)), o.add(v3(0.0, 2.30, 1.25)), o.add(v3(0.0, 2.35, 1.6))],
+        [v2(0.06, 0.08), v2(0.58, 0.66), v2(0.86, 0.95), v2(0.95, 1.0), v2(0.86, 1.02), v2(0.62, 0.78), v2(0.2, 0.25)], 4)
+    k.use(SAVANNA_SKIN, hide)
+    k.savanna_loft(body, 20)
+    for m in [0.25f32, 0.75] {
+        for j in 0..5 {
+            let v = 0.30 + 0.09 * f(j)
+            k.faint_mark([body.at(m - 0.08, v, 0.02), body.at(m, v + 0.02, 0.02), body.at(m + 0.08, v - 0.01, 0.02)], 2.0, 12, 0.55)
+        }
+    }
+    let sw = 0.3 * sin(t * TAU * 2.0)
+    k.use(SAVANNA_SKIN, hide)
+    let tail = o.add(v3(sw, 1.0, -2.0))
+    k.bough([o.add(v3(0.0, 2.35, -1.7)), o.add(v3(sw * 0.4, 1.7, -1.98)), tail], 0.08, 0.04, 6)
+    k.use(SAVANNA_FUR, SAVANNA_BLACK)
+    k.ball(tail.add(v3(0.0, -0.1, 0.0)), v3(0.07, 0.16, 0.07), 6)
+
+    let up = if bathe { between_(t, 0.12, 0.94, 0.14) } else if calf { 0.35 + 0.45 * to_and_fro(t) } else { 0.0 }
+    let hb = k.put(savanna_at(o.add(v3(0.0, 2.45, 1.55))).then(turn_y(if walk { 0.06 * w } else { 0.12 * w })).then(turn_x(-0.28 * up + 0.04 * sin(t * TAU * 2.0))).then(sized(if calf { 1.18 } else { 1.0 })))
+    k.use(SAVANNA_SKIN, hide)
+    let from = k.tris.len()
+    k.ball(v3(0.0, 0.15, 0.25), v3(0.62, 0.70, 0.66), 18)
+    k.ball(v3(0.0, 0.55, 0.30), v3(0.48, 0.40, 0.48), 14)
+    k.ball(v3(0.0, -0.25, 0.55), v3(0.42, 0.45, 0.45), 14)
+    k.savanna_merge(from)
+    let flap = if bathe { 0.25 + 0.6 * up * (0.55 + 0.45 * sin(t * TAU * 4.0)) } else { 0.25 + 0.6 * to_and_fro(t * (if walk { 1.0 } else { 2.0 })) }
+    for m in [1.0f32, -1.0] {
+        let e = k.put(shift(0.56 * m, 0.32, -0.05))
+        k.savanna_ear(m, flap, hide)
+        k.at = e
+        k.savanna_eye(v3(0.47 * m, 0.08, 0.66), 0.055)
+        k.mark([v3(0.50 * m, 0.20, 0.56), v3(0.50 * m, 0.22, 0.68), v3(0.44 * m, 0.18, 0.78)], 2.2, 12)
+        if !calf {
+            k.use(SAVANNA_FUR, SAVANNA_CREAM)
+            k.bough([v3(0.28 * m, -0.45, 0.75), v3(0.42 * m, -0.90, 1.05), v3(0.48 * m, -1.0, 1.50), v3(0.42 * m, -0.80, 1.85)], 0.12, 0.025, 8)
+        }
+    }
+    let low: [V3; 6] = [v3(0.0, -0.15, 0.75), v3(0.0, -0.65, 1.05), v3(0.05 * w, -1.25, 1.15), v3(0.12 * w, -1.80, 1.15), v3(0.2 * w, -2.20, 1.30), v3(0.25 * w, -2.35, 1.55)]
+    let high: [V3; 6] = [v3(0.0, -0.15, 0.75), v3(0.0, -0.45, 1.25), v3(0.0, -0.30, 1.80), v3(0.0, 0.25, 2.10), v3(0.0, 0.85, 2.05), v3(0.0, 1.25, 1.80)]
+    let short: f32 = if calf { 0.8 } else { 1.0 }
+    let keys = [low[0].add(low[i].lerp(high[i], up).sub(low[0]).mul(short)) for i in 0..6]
+    let trunk = savanna_body(keys, [v2(0.32, 0.34), v2(0.25, 0.26), v2(0.19, 0.19), v2(0.15, 0.15), v2(0.12, 0.12), v2(0.10, 0.10)], 4)
+    k.use(SAVANNA_SKIN, hide)
+    k.savanna_loft(trunk, 12)
+    k.ball(keys[5], v3(0.10, 0.10, 0.10), 8)
+    for j in 0..8 {
+        let v = 0.2 + 0.09 * f(j)
+        k.faint_mark([trunk.at(0.3 + 0.1 * f(q), v, 0.015) for q in 0..5], 1.8, 12, 0.6)
+    }
+    let tip = k.at.point(keys[5])
+    k.at = hb
+    k.at = back
+    if bathe { k.savanna_shower(tip, t, s) }
+}
+
+fn Kit.savanna_shower(mut k: Kit, tip: V3, t: f32, s: f32) {
+    let on = between_(t, 0.22, 0.86, 0.05)
+    if on < 0.05 { return }
+    let was = k.at
+    k.at = Xf {}
+    let fwd = was.dir(v3(0.0, 0.0, 1.0)).norm()
+    let side = was.dir(v3(1.0, 0.0, 0.0)).norm()
+    let reach_ = sat((t - 0.22) / 0.10)
+    k.use(SAVANNA_JET, 0)
+    let core = min(reach_, 0.16)
+    k.tube([savanna_arc(tip, fwd.mul(-0.8), 3.2 * s, 2.6 * s, 3.2 * s, core * f(j) / 4.0) for j in 0..5], [(0.07 - 0.012 * f(j)) * s * on + 0.01 for j in 0..5], 8)
+    for i in 0..12 {
+        let g = (f(i) - 5.5) / 5.5
+        let h = hash(i.to_u32() + 21)
+        let way = fwd.mul(-0.8 + 0.35 * sway(h)).go(side, g * 0.6)
+        let rise = (2.6 - 0.6 * abs(g) + 0.25 * sway(hash(h))) * s
+        let span_ = (3.2 + 0.5 * sway(hash(h + 1))) * s
+        let fall = 3.2 * s
+        if i % 2 == 0 && reach_ > 0.3 {
+            let e1 = min(reach_, 0.85)
+            k.faint_mark([savanna_arc(tip, way, span_, rise, fall, mix(0.02, e1, f(j) / 10.0)) for j in 0..11], 5.0 * on + 1.0, if i % 4 == 0 { 1 } else { hard(P_AQUA) }, 0.85)
+        }
+        for j in 0..6 {
+            let u = 0.2 + 0.8 * (f(j) + fract(t * 8.0 + f(i) * 0.37)) / 6.0
+            if u > reach_ { continue }
+            let u2 = min(u + 0.08, 1.0)
+            let jit = side.mul(0.3 * u * sway(hash2(i.to_u32(), j.to_u32())))
+            let line = [savanna_arc(tip, way, span_, rise, fall, q).add(jit) for q in [u, (u + u2) * 0.5, u2]]
+            k.faint_mark(line, 8.0 * on + 1.0, if (i + j) % 4 == 0 { hard(P_SKY) } else { 1 }, 1.0)
+            if (i + j) % 3 == 0 {
+                k.use(SAVANNA_BEAD, if i % 2 == 0 { SAVANNA_SPRAY } else { WHITE })
+                k.ball(line[1], v3(0.07, 0.09, 0.07).mul(on * s + 0.2), 6)
+            }
+        }
+    }
+    k.at = was
+}
+
+fn savanna_arc(p: V3, way: V3, span_: f32, rise: f32, fall: f32, u: f32) -> V3 {
+    p.go(way, span_ * u).add(v3(0.0, rise * 4.0 * u * (1.0 - u) * 0.8 - fall * u * u, 0.0))
+}

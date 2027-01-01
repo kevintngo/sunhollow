@@ -1,0 +1,223 @@
+namespace city
+
+pub fn summer_leaves() -> Vec<u32> { [LIME, SPRING, GRASS, GRASS, FERN, PINE] }
+
+pub fn Kit.clump(mut k: Kit, c: V3, r: f32, flat: f32, leaf_: f32, colors: [u32]) {
+    let look = k.look
+    let dye = k.dye
+    let e = v3(r, r * flat, r)
+    k.use(HEART, colors[colors.len() - 1])
+    k.ball(c.add(v3(0.0, -r * 0.05, 0.0)), e.mul(0.74), 12)
+    let count = (r * r * (0.55 + flat) * 26.0 / (leaf_ * leaf_) * 0.9).to_u64()
+    k.use(CANOPY, 0)
+    for i in 0..count {
+        let o = k.dice.ball()
+        if o.y < -0.75 || o.dot(EYE) > 0.55 { continue }
+        let out = v3(o.x, o.y / flat, o.z).norm()
+        let deep = k.dice.span(0.80, 1.08)
+        let p = c.add(o.per(e).mul(deep))
+        let t = k.dice.ball()
+        let d = square(t, out).go(out, 0.40).add(v3(0.0, -0.35, 0.0)).norm()
+        let n = square(out.go(t, 0.25).add(v3(0.0, 0.2, 0.0)).norm(), d)
+        let low = 0.50 - 0.42 * o.y - 0.30 * o.dot(v3(-0.52, 0.0, 0.64)) + k.dice.sway(0.22)
+        k.dye = colors[umin((sat(low) * f(colors.len())).to_u64(), colors.len() - 1)]
+        let s = leaf_ * k.dice.span(0.75, 1.3)
+        k.leaf(p.go(d, -s * 0.4), d, n, s, s * 0.62)
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.fruiting(mut k: Kit, c: V3, r: f32, flat: f32, count: u64, size: f32, colors: [u32]) {
+    let look = k.look
+    let dye = k.dye
+    k.look = FRUIT
+    for i in 0..count {
+        let o = k.dice.ball()
+        o = v3(o.x, o.y * 0.8 - 0.1, o.z).norm()
+        if o.dot(EYE) > 0.1 { o = o.go(EYE, -2.0 * o.dot(EYE) - 0.2).norm() }
+        k.dye = k.dice.any(colors)
+        let s = size * k.dice.span(0.85, 1.15)
+        k.ball(c.add(o.per(v3(r, r * flat, r)).mul(1.06)), v3(s, s * 0.95, s), 8)
+    }
+    k.use(look, dye)
+}
+
+pub struct Treeish {
+    pub tall: f32 = 6.0
+    pub wide: f32 = 2.4
+    pub clear: f32 = 2.0
+    pub thick: f32 = 0.22
+    pub colors: Vec<u32> = [LIME, SPRING, GRASS, GRASS, FERN, PINE]
+    pub fruit: Vec<u32> = []
+    pub fruits: u64 = 0
+    pub bark: u32 = 0
+    pub lean: V3 = V3 {}
+    pub seed: u32 = 1
+}
+
+pub fn Kit.broadleaf(mut k: Kit, x: f32, y: f32, z: f32, t: Treeish) -> Vec<(V3, f32)> {
+    let look = k.look
+    let dye = k.dye
+    let d = dice(t.seed)
+    let foot = v3(x, y - 0.1, z)
+    let fork = foot.add(v3(0.0, t.clear, 0.0)).add(t.lean)
+    let crown_h = t.tall - t.clear
+    let mid = fork.add(v3(0.0, crown_h * 0.48, 0.0)).add(t.lean.mul(0.5))
+    k.use(BARK, t.bark)
+    let wob = v3(d.sway(0.5), 0.0, d.sway(0.5)).mul(t.thick + 0.2)
+    k.tube(curve([foot, foot.add(v3(0.0, t.thick * 1.2, 0.0)), foot.lerp(fork, 0.55).add(wob), fork, fork.lerp(mid, 0.6)], 4),
+        [t.thick * (if i < 4 { mix(1.35, 1.0, f(i) / 4.0) } else { mix(1.0, 0.5, f(i - 4) / 12.0) }) for i in 0..17], 12)
+    if t.thick > 0.15 {
+        for i in 0..6 {
+            let o = heading(f(i) * 1.047 + d.sway(0.4))
+            let l = t.thick * d.span(2.2, 3.4)
+            k.bough([foot.add(v3(0.0, t.thick * 1.6, 0.0)).go(o, t.thick * 0.4), foot.add(v3(0.0, t.thick * 0.5, 0.0)).go(o, t.thick * 1.2), foot.go(o, l).add(v3(d.sway(0.2), 0.02, d.sway(0.2)))], t.thick * 0.45, t.thick * 0.08, 7)
+        }
+    }
+    let clumps: Vec<(V3, f32)> = []
+    let n: u64 = 6 + (t.wide * 1.5).to_u64()
+    let spin = d.roll() * TAU
+    let size = t.wide * 0.46
+    clumps.push((mid.add(v3(0.0, crown_h * 0.5 - size * 0.75, 0.0)), size * 1.1))
+    for i in 0..n {
+        let a = spin + f(i) * 2.4
+        let u = (f(i) + 0.5) / f(n)
+        let ring = sqrt(1.0 - (u * 1.5 - 0.55) * (u * 1.5 - 0.55) * 0.8)
+        let out = t.wide * (0.62 + 0.12 * d.roll()) * max(ring, 0.35)
+        let h = mix(-0.30, 0.30, u) * crown_h + d.sway(0.2)
+        clumps.push((mid.add(v3(cos(a) * out, h, sin(a) * out)), size * d.span(0.78, 1.08)))
+    }
+    for i in 1..clumps.len() {
+        let c = clumps[i].0
+        let from = fork.lerp(mid, d.span(0.0, 0.4))
+        k.bough([from, from.lerp(c, 0.5).add(v3(0.0, -0.1, 0.0)), c], t.thick * 0.5, t.thick * 0.15, 7)
+    }
+    let leaf_ = clamp(t.wide * 0.13, 0.17, 0.32)
+    for c in clumps {
+        let rel = c.0.sub(mid)
+        let lit = rel.y / max(crown_h, 0.1) * 1.2 + rel.dot(v3(-0.52, 0.0, 0.64)) / t.wide * 0.5
+        let m = t.colors.len()
+        let lo: u64 = if lit < -0.15 { umin(2, m - 1) } else if lit < 0.1 { umin(1, m - 1) } else { 0 }
+        let hi: u64 = if lit > 0.25 { umax(m - umin(m, 2), 1) } else { m }
+        k.clump(c.0, c.1, 0.82, leaf_, [t.colors[i] for i in lo..hi])
+        if t.fruit.len() > 0 { k.fruiting(c.0, c.1, 0.82, t.fruits, clamp(t.wide * 0.055, 0.07, 0.12), t.fruit) }
+    }
+    k.use(look, dye)
+    clumps
+}
+
+pub fn Kit.spruce(mut k: Kit, x: f32, y: f32, z: f32, tall: f32, r: f32, seed: u32) {
+    let look = k.look
+    let dye = k.dye
+    let d = dice(seed)
+    k.use(BARK, 0)
+    k.tube([v3(x, y - 0.1, z), v3(x, y + tall * 0.9, z)], [r * 0.14, r * 0.03], 8)
+    let tiers = (tall * 1.5).to_u64() + 3
+    for i in 0..tiers {
+        let t = f(i) / f(tiers)
+        let h = y + tall * (0.16 + 0.80 * t)
+        let w = r * power(1.0 - t, 0.85) * d.span(0.9, 1.1) + 0.08
+        let drop = tall / f(tiers) * 1.9
+        k.use(HEART, PINE)
+        k.turned(x, h - drop * 0.55, z, [v2(w * 0.80, 0.0), v2(w * 0.45, drop * 0.6), v2(0.02, drop * 1.25)], 14)
+        let n = (w * 46.0).to_u64() + 10
+        k.look = CANOPY
+        for j in 0..n {
+            let a = d.roll() * TAU
+            let o = heading(a)
+            if o.dot(TOWARD) < -0.5 { continue }
+            let u = d.span(0.25, 1.0)
+            let p = v3(x, h + drop * 0.55 - drop * 1.05 * u, z).go(o, w * u * 0.92)
+            let dir = o.add(v3(d.sway(0.3), -0.55, d.sway(0.3))).norm()
+            let lit = o.dot(v3(-0.63, 0.0, 0.78)) + d.sway(0.6) + (0.6 - u) * 0.8
+            k.dye = if lit > 0.75 { GRASS } else if lit > 0.1 { FERN } else if lit > -0.6 { PINE } else { FOREST }
+            let s = clamp(r * 0.30, 0.2, 0.42) * d.span(0.8, 1.2)
+            k.leaf(p, dir, square(o.add(v3(0.0, 1.0, 0.0)), dir), s, s * 0.5)
+        }
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.birch(mut k: Kit, x: f32, y: f32, z: f32, tall: f32, seed: u32, colors: [u32]) {
+    let look = k.look
+    let dye = k.dye
+    let d = dice(seed)
+    let bend_ = v3(d.sway(0.5), 0.0, d.sway(0.5))
+    let foot = v3(x, y - 0.1, z)
+    let line = curve([foot, foot.add(v3(0.0, tall * 0.35, 0.0)).add(bend_.mul(0.5)), foot.add(v3(0.0, tall * 0.7, 0.0)).add(bend_), foot.add(v3(0.0, tall * 0.92, 0.0)).add(bend_.mul(0.6))], 6)
+    k.use(ENAMEL, BIRCH)
+    k.tube(line, [mix(0.15, 0.03, f(i) / 18.0) * tall / 7.0 for i in 0..19], 10)
+    for i in 0..22 {
+        let u = d.span(0.02, 0.6)
+        let p = through3(line, u)
+        let r = mix(0.15, 0.03, u) * tall / 7.0 + 0.01
+        let a = 0.785 + d.sway(0.9)
+        k.mark([p.go(heading(a + f(j) * 0.3 - 0.45), r) for j in 0..4], d.span(2.0, 4.5), 0)
+    }
+    for i in 0..9 {
+        let u = 0.45 + 0.5 * f(i) / 9.0
+        let p = through3(line, u)
+        let o = heading(f(i) * 2.4 + d.roll())
+        let out = tall * 0.17 * (1.15 - u * 0.7) * d.span(0.7, 1.2)
+        let c = p.go(o, out).add(v3(0.0, tall * 0.08, 0.0))
+        k.use(BARK, WALNUT)
+        k.bough([p, p.lerp(c, 0.5).add(v3(0.0, 0.15, 0.0)), c], 0.05, 0.015, 5)
+        k.puff(c, v3(tall * 0.12, tall * 0.10, tall * 0.12), (tall * 55.0).to_u64(), 0.2, colors)
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.willow(mut k: Kit, x: f32, y: f32, z: f32, tall: f32, r: f32, seed: u32) {
+    let look = k.look
+    let dye = k.dye
+    let d = dice(seed)
+    let foot = v3(x, y - 0.1, z)
+    let top = v3(x + 0.3, y + tall * 0.55, z + 0.1)
+    k.use(BARK, 0)
+    k.bough([foot, foot.lerp(top, 0.5).add(v3(-0.2, 0.0, 0.1)), top], r * 0.16, r * 0.09, 12)
+    for i in 0..6 {
+        let o = heading(f(i) / 6.0 * TAU + d.roll())
+        k.bough([top, top.go(o, r * 0.4).add(v3(0.0, tall * 0.25, 0.0)), top.go(o, r * 0.75).add(v3(0.0, tall * 0.22, 0.0))], r * 0.07, r * 0.02, 7)
+    }
+    let dome = v3(top.x, y + tall * 0.72, top.z)
+    k.clump(dome, r * 0.85, 0.55, 0.24, [LIME, SPRING, SPRING, GRASS, FERN])
+    let n = (r * 70.0).to_u64()
+    for i in 0..n {
+        let a = d.roll() * TAU
+        let o = heading(a)
+        if o.dot(TOWARD) < -0.6 { continue }
+        let out = r * d.span(0.72, 1.05)
+        let start = dome.go(o, out * 0.75).add(v3(0.0, d.span(-0.1, 0.5), 0.0))
+        let long = tall * d.span(0.30, 0.58)
+        let lit = o.dot(v3(-0.63, 0.0, 0.78)) + d.sway(0.5)
+        let steps = (long / 0.16).to_u64()
+        let line: Vec<V3> = []
+        for j in 0..steps {
+            let t = f(j) / f(steps)
+            let p = start.go(o, out * 0.28 * sqrt(min(t * 4.0, 1.0))).add(v3(0.05 * sin(t * 5.0 + a), -long * t, 0.0))
+            line.push(p)
+            k.use(CANOPY, if lit - t * 0.8 > 0.5 { LIME } else if lit - t * 0.8 > -0.1 { SPRING } else if lit - t > -0.8 { GRASS } else { FERN })
+            let dir = v3(d.sway(0.35), -1.0, d.sway(0.35)).go(o, 0.2).norm()
+            k.leaf(p, dir, square(o.add(v3(0.0, 0.5, 0.0)), dir), 0.26, 0.09)
+        }
+        k.faint_mark(line, 1.4, 6, 0.6)
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.shrub(mut k: Kit, x: f32, y: f32, z: f32, r: f32, colors: [u32], flower: u32, flowers: u64) {
+    let c = v3(x, y + r * 0.55, z)
+    let leaf_ = clamp(r * 0.32, 0.13, 0.24)
+    k.clump(c, r, 0.8, leaf_, colors)
+    for i in 0..3 {
+        let o = heading(k.dice.roll() * TAU)
+        k.clump(c.go(o, r * 0.6).add(v3(0.0, -r * 0.2, 0.0)), r * 0.6, 0.8, leaf_, colors)
+    }
+    if flower == 0 { return }
+    for i in 0..flowers {
+        let o = k.dice.ball()
+        o = v3(o.x, abs(o.y) * 0.9, o.z).norm()
+        if o.dot(TOWARD) < -0.3 { o = v3(-o.x, o.y, -o.z) }
+        k.bloom(c.add(o.per(v3(r * 1.12, r * 0.9, r * 1.12))), o.add(v3(0.0, 0.6, 0.0)).norm(), k.dice.span(0.16, 0.26), flower, if flower == WHITE || flower == BLUSH { SUNFLOWER } else { MARIGOLD }, 5)
+    }
+}

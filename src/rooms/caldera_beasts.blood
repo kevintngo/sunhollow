@@ -1,0 +1,107 @@
+namespace city
+
+fn Kit.caldera_splash(mut k: Kit, c: V3, s: f32, v: f32) {
+    if v < 0.0 || v > 1.0 { return }
+    for i in 0..14 {
+        let g = f(i) * 2.4
+        let r = s * (0.15 + 0.06 * f(i % 5)) * (0.5 + 1.3 * v)
+        let up = s * (0.6 + 0.15 * f(i % 4)) * 4.0 * v * (1.0 - v)
+        let p = c.add(v3(cos(g) * r, up + 0.04, sin(g) * r))
+        k.mark([p, p.add(v3(cos(g) * 0.06, if v < 0.5 { 0.16 } else { -0.16 }, sin(g) * 0.06))], 4.0 * (1.0 - 0.5 * v), 1)
+    }
+    if v < 0.6 {
+        k.use(CALDERA_SPRAY, 0)
+        let from = k.tris.len()
+        for i in 0..6 {
+            let g = f(i) * 1.047
+            let q = s * 0.16 * sin(v / 0.6 * PI)
+            if q > 0.02 { k.ball(c.add(v3(cos(g) * s * 0.25, q * 0.6, sin(g) * s * 0.25)), v3(q, q * 1.3, q), 8) }
+        }
+        k.caldera_merge(from)
+    }
+    for m in 0..2 {
+        let r = s * (0.3 + 0.8 * v + 0.25 * f(m))
+        k.faint_mark([c.add(v3(cos(f(j) / 16.0 * TAU) * r, 0.03, sin(f(j) / 16.0 * TAU) * r)) for j in 0..17], 3.0, 1, 1.0 - 0.8 * v)
+    }
+}
+
+fn Kit.caldera_donkey(mut k: Kit, t: f32) {
+    let bob = 0.02 * sin(t * TAU * 2.0)
+    k.use(CALDERA_FUR, CALDERA_DONKEY)
+    k.four_legs(0.14, 0.38, -0.38, 0.78, 0.055, 0.2, t, true, CHARCOAL)
+    k.tube(curve([v3(0.0, 0.95 + bob, -0.62), v3(0.0, 0.95 + bob, -0.45), v3(0.0, 0.92 + bob, 0.0), v3(0.0, 0.95 + bob, 0.42), v3(0.0, 0.98 + bob, 0.58)], 3), [0.08, 0.18, 0.23, 0.25, 0.25, 0.26, 0.26, 0.26, 0.25, 0.24, 0.22, 0.17, 0.08], 14)
+    k.use(CALDERA_FUR, CALDERA_GREY)
+    k.ball(v3(0.0, 0.74 + bob, 0.0), v3(0.18, 0.1, 0.4), 10)
+    k.use(CALDERA_FUR, CALDERA_DONKEY2)
+    let sw = 0.12 * sin(t * TAU * 2.0)
+    k.bough([v3(0.0, 1.05 + bob, -0.58), v3(sw * 0.5, 0.85, -0.7), v3(sw, 0.5, -0.7)], 0.03, 0.04, 5)
+    let nod = 0.04 * sin(t * TAU * 2.0)
+    let head = v3(0.0, 1.38 + nod + bob, 0.85)
+    let neck = v3(0.0, 1.0 + bob, 0.42)
+    k.use(CALDERA_FUR, CALDERA_DONKEY)
+    k.tube([neck, neck.lerp(head, 0.5), head], [0.19, 0.14, 0.11], 10)
+    k.use(CALDERA_FUR, CALDERA_DONKEY2)
+    k.tube([neck.add(v3(0.0, 0.2, -0.05)), head.add(v3(0.0, 0.13, -0.06))], [0.04, 0.04], 5)
+    let h = k.put(shift(head.x, head.y, head.z).then(turn_x(0.75)))
+    k.use(CALDERA_FUR, CALDERA_DONKEY)
+    k.tube([v3(0.0, 0.0, -0.1), v3(0.0, 0.0, 0.05), v3(0.0, 0.0, 0.36)], [0.1, 0.12, 0.085], 10)
+    k.use(CALDERA_FUR, CALDERA_CREAM)
+    k.ball(v3(0.0, 0.0, 0.40), v3(0.09, 0.09, 0.09), 10)
+    for m in [1.0f32, -1.0] {
+        k.use(CALDERA_FUR, CALDERA_DONKEY)
+        let flick = 0.06 * max(sin(t * TAU * 2.0 + m), 0.0)
+        k.tube([v3(0.06 * m, 0.06, -0.06), v3((0.13 + flick) * m, 0.25, -0.16), v3((0.17 + flick) * m, 0.38, -0.24)], [0.04, 0.05, 0.01], 6)
+        k.mark([v3(0.115 * m, 0.04, 0.08), v3(0.118 * m, 0.035, 0.1)], 3.0, 0)
+    }
+    k.use(CALDERA_PAINT, CALDERA_RED)
+    k.tube([v3(0.0, 0.0, 0.28), v3(0.0, 0.0, 0.32)], [0.1, 0.1], 10)
+    k.at = h
+    k.cloth(10, 2, 1.0, 0, { u, _ => (CALDERA_CLOTH, if (u * 5.0).to_u64() % 2 == 0 { CALDERA_RED } else { CALDERA_GOLD }) }, { u, v =>
+        let a = mix(-0.3, PI + 0.3, u)
+        v3(cos(a) * 0.28, 0.93 + bob + sin(a) * 0.28, mix(-0.25, 0.25, v))
+    })
+    for m in [1.0f32, -1.0] {
+        k.use(WICKER, 0)
+        k.turned(m * 0.42, 0.62 + bob, 0.0, [v2(0.0, 0.0), v2(0.14, 0.0), v2(0.19, 0.32), v2(0.0, 0.3)], 14)
+        k.use(FRUIT, CALDERA_LEMON)
+        for i in 0..6 { let a = f(i) * 1.2; k.ball(v3(m * 0.42 + cos(a) * 0.09 * (if i == 5 { 0.0 } else { 1.0 }), 0.95 + bob + (if i == 5 { 0.06 } else { 0.0 }), sin(a) * 0.09), v3(0.06, 0.055, 0.07), 7) }
+    }
+}
+
+fn Kit.caldera_gull(mut k: Kit, s: f32, flap: f32) {
+    let b = k.put(sized(s).then(turn_z(0.15)))
+    k.use(CALDERA_FUR, CALDERA_WHITE)
+    k.ball(V3 {}, v3(0.08, 0.075, 0.24), 10)
+    k.ball(v3(0.0, 0.035, 0.23), v3(0.056, 0.055, 0.075), 8)
+    k.flat([v3(0.0, 0.0, -0.15), v3(0.1, 0.0, -0.36), v3(-0.1, 0.0, -0.36)])
+    for m in [1.0f32, -1.0] {
+        k.cloth(10, 2, 1.0, 0, { u, _ => (CALDERA_FUR, if u > 0.75 { CALDERA_NAVY } else { CALDERA_GULLGREY }) }, { u, v =>
+            let chord = 0.2 * (1.0 - 0.7 * u * u)
+            let lift_ = if u < 0.45 { 0.36 * u / 0.45 * sin(flap) } else { 0.36 * sin(flap) + 0.5 * (u - 0.45) / 0.55 * sin(flap * 0.4 - 0.25) }
+            v3(m * (0.05 + 0.85 * u), 0.03 + lift_, 0.1 - 0.25 * u * u - v * chord)
+        })
+    }
+    k.at = b
+}
+
+fn Kit.caldera_handcart(mut k: Kit, t: f32) {
+    k.use(TIMBER, CALDERA_WOOD)
+    for m in [1.0f32, -1.0] { k.rod(v3(m * 0.3, 0.95, -0.75), v3(m * 0.36, 0.62, 0.6), 0.03, 6) }
+    k.use(CALDERA_PAINT, CALDERA_COBALT)
+    k.box(-0.42, 0.6, -0.3, 0.42, 0.66, 0.9)
+    for m in [1.0f32, -1.0] { k.box(m * 0.42 - 0.03, 0.6, -0.3, m * 0.42 + 0.03, 0.9, 0.9) }
+    for z in [-0.3f32, 0.9] { k.box(-0.44, 0.6, z - 0.03, 0.44, 0.9, z + 0.03) }
+    k.use(CALDERA_PAINT, CALDERA_LEMON)
+    for m in [1.0f32, -1.0] { k.box(m * 0.455 - 0.005, 0.72, -0.25, m * 0.455 + 0.005, 0.8, 0.85) }
+    k.use(CALDERA_PAINT, CALDERA_RED)
+    for m in [1.0f32, -1.0] {
+        let w = k.put(shift(m * 0.52, 0.42, 0.35).then(turn_y(PI * 0.5)).then(turn_z(t * TAU / 4.0)))
+        k.cart_wheel(0.0, 0.0, 0.0, 0.42, 8)
+        k.at = w
+    }
+    k.use(FRUIT, CALDERA_LEMON)
+    for i in 0..18 { k.ball(v3(-0.27 + 0.18 * f(i % 4), 0.92 + 0.1 * unit(hash(i.to_u32())), -0.18 + 0.16 * f(i / 4)), v3(0.09, 0.08, 0.1), 8) }
+    k.use(FRUIT, CALDERA_LEAF3)
+    for m in [1.0f32, -1.0] { k.ball(v3(m * 0.18, 1.02, 0.68), v3(0.18, 0.16, 0.2), 10) }
+    k.caldera_heap(v3(0.0, 1.0, 0.2), 0.2, CALDERA_ORANGE, 0.09)
+}

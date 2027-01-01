@@ -1,0 +1,24 @@
+namespace city
+
+pub fn geyser() -> Room {
+    let k = Kit.new(66)
+    let pools = geyser_pools()
+    k.geyser_below()
+    k.geyser_floor(pools)
+    let perches = k.geyser_organ(pools)
+    k.geyser_terraces(pools)
+    k.geyser_bathhouse()
+    k.geyser_works()
+    k.geyser_grounds(pools, perches)
+    k.geyser_decks()
+    k.geyser_breath(pools)
+    k.geyser_touches(pools)
+    k.geyser_rigging()
+
+    let looks = geyser_looks()
+    let paints = geyser_paints()
+    let day = Daylight { sun: v3(-0.50, 0.66, 0.56).norm(), sunlight: v3(2.7, 2.6, 2.5), skylight: v3(0.56, 0.56, 0.66), lamps: k.lamps.clone(), soft: 0.01 }
+    let tint = Tint { shade: v3(0.30, 0.28, 0.22), deep: v3(0.40, 0.37, 0.30), sun: v3(0.0, 0.02, 0.08), rich: 1.12, own: 1.14, lamp: 0.0,
+        dusk: v3(0.01, 0.01, 0.0), lift: 1.0, halo: 0.35, snug: true, walkers: 0.5, stayers: 0.7 }
+    Room { kit: k, looks, paints, day, hand: Hand { lines: 0.7, cross: hard(P_SLATE) }, tint, left: 19.0, right: 19.0, top: 25.0, bottom: 14.0 }
+}

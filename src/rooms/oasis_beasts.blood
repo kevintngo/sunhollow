@@ -1,0 +1,112 @@
+namespace city
+
+fn Kit.oasis_camel_neck(mut k: Kit, c: V3, head: V3, coat: u32, t: f32, nod: f32) {
+    k.use(FABRIC, coat)
+    let line = curve([c, c.add(v3(0.0, -0.12, 0.38)), c.lerp(head, 0.62).add(v3(0.0, -0.16, 0.12)), head.add(v3(0.0, -0.06, -0.06))], 5)
+    k.tube(line, [mix(0.24, 0.10, power(f(i) / 15.0, 0.7)) for i in 0..16], 12)
+    let nk = line[4]
+    let nd = line[5].sub(line[3]).norm()
+    k.use(FABRIC, WALNUT)
+    k.tube([nk, nk.go(nd, 0.06)], [0.215, 0.21], 12)
+    let h = k.put(shift(head.x, head.y, head.z).then(turn_y(0.25 * sin(t * TAU))).then(turn_x(nod)))
+    k.use(FABRIC, coat)
+    k.ball(v3(0.0, 0.0, 0.0), v3(0.12, 0.13, 0.16), 12)
+    k.tube([v3(0.0, 0.0, 0.05), v3(0.0, -0.01, 0.25), v3(0.0, -0.05, 0.40)], [0.10, 0.08, 0.075], 10)
+    k.ball(v3(0.0, -0.05, 0.41), v3(0.08, 0.075, 0.07), 10)
+    let chew = 0.025 * sin(t * TAU * 4.0)
+    k.ball(v3(chew, -0.12, 0.33), v3(0.06, 0.04, 0.11), 8)
+    k.use(FABRIC, OASIS_CAMEL2)
+    k.ball(v3(0.0, 0.12, -0.04), v3(0.08, 0.05, 0.09), 8)
+    for m in [1.0f32, -1.0] {
+        k.use(FABRIC, coat)
+        k.ball(v3(0.11 * m, 0.10, -0.10), v3(0.035, 0.06, 0.03), 6)
+        k.mark([v3(0.115 * m, 0.04, 0.08), v3(0.118 * m, 0.035, 0.11)], 3.2, 0)
+        k.mark([v3(0.12 * m, 0.07, 0.06), v3(0.125 * m, 0.075, 0.12)], 1.6, 7)
+    }
+    k.use(FABRIC, WALNUT)
+    k.tube([v3(0.0, -0.03, 0.28), v3(0.0, -0.035, 0.32)], [0.09, 0.088], 10)
+    k.at = h
+}
+
+fn Kit.oasis_saddle(mut k: Kit, c: V3, one: u32, two: u32, load: bool) {
+    let cl = OasisCloth { c }
+    k.cloth(20, 12, 1.0, 0, { u, v =>
+        let edge = u < 0.1 || u > 0.9 || v < 0.09 || v > 0.91
+        let band = (u > 0.15 && u < 0.2) || (u > 0.8 && u < 0.85)
+        let q = abs(fract(u * 4.0) - 0.5) * 1.2 + abs(v - 0.5)
+        (FABRIC, if edge || band || q < 0.2 { two } else { one })
+    }, { u, v => cl.at(u, v) })
+    for m in [0.0f32, 1.0] {
+        for i in 0..6 {
+            k.use(FABRIC, if i % 2 == 0 { two } else { one })
+            k.orb(cl.at(m, f(i) / 5.0).add(v3(0.0, -0.06, 0.0)), 0.04)
+        }
+    }
+    if load {
+        for m in [1.0f32, -1.0] {
+            let o = c.add(v3(m * 0.52, -0.02, 0.0))
+            k.use(FABRIC, KHAKI)
+            k.tube([o.add(v3(0.0, 0.0, -0.36)), o.add(v3(0.0, 0.0, -0.3)), o.add(v3(0.0, 0.0, 0.3)), o.add(v3(0.0, 0.0, 0.36))], [0.08, 0.15, 0.15, 0.08], 10)
+            k.use(FABRIC, one)
+            for z in [-0.16f32, 0.16] { k.rod(o.add(v3(0.0, 0.0, z - 0.03)), o.add(v3(0.0, 0.0, z + 0.03)), 0.16, 10) }
+        }
+    } else {
+        k.use(TIMBER, WALNUT)
+        for z in [-0.36f32, 0.38] { k.rod(c.add(v3(0.0, 0.4, z)), c.add(v3(0.0, 0.95, z * 1.1)), 0.035, 6) }
+    }
+}
+
+@derive(Copy)
+struct OasisCloth { c: V3 }
+
+fn OasisCloth.at(q: OasisCloth, u: f32, v: f32) -> V3 {
+    let a = (u - 0.5) * 3.9
+    let z = (v - 0.5) * 1.05
+    let zb = z - 0.05
+    let body = sqrt(max(1.0 - sq(zb / 0.78), 0.2))
+    let b = clamp(a, -1.5, 1.5)
+    let x = sin(b) * (0.38 * body + 0.03)
+    let y = cos(b) * (0.40 * body + 0.02)
+    let hump = 1.0 - sq(x / 0.31) - sq(z / 0.46)
+    if hump > 0.0 { y = max(y, 0.28 + 0.37 * sqrt(hump)) }
+    let hang_ = max(abs(a) - 1.5, 0.0)
+    q.c.add(v3(x + (if a > 0.0 { 0.03 } else { -0.03 }) * hang_, y - hang_ * 0.5, z))
+}
+
+fn Kit.oasis_camel_body(mut k: Kit, c: V3, coat: u32, t: f32) {
+    k.use(FABRIC, coat)
+    k.ball(c, v3(0.36, 0.38, 0.78), 18)
+    k.ball(c.add(v3(0.0, 0.30, -0.05)), v3(0.27, 0.34, 0.42), 16)
+    k.ball(c.add(v3(0.0, -0.05, 0.5)), v3(0.30, 0.34, 0.32), 12)
+    let sw = 0.12 * sin(t * TAU * 2.0)
+    k.bough([c.add(v3(0.0, 0.1, -0.72)), c.add(v3(sw * 0.5, -0.2, -0.86)), c.add(v3(sw, -0.55, -0.84))], 0.04, 0.025, 6)
+    k.use(FABRIC, OASIS_CAMEL2)
+    k.ball(c.add(v3(sw, -0.6, -0.84)), v3(0.05, 0.1, 0.05), 6)
+}
+
+fn Kit.oasis_camel(mut k: Kit, t: f32, walking: bool, coat: u32, one: u32, load: bool) {
+    let bob = if walking { 0.03 * sin(t * TAU * 2.0) } else { 0.0 }
+    let roll = if walking { 0.03 * sin(t * TAU) } else { 0.0 }
+    let c = v3(roll, 1.45 + bob, 0.0)
+    for i in 0..4 {
+        let m: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
+        let front = i < 2
+        let z: f32 = if front { 0.52 } else { -0.55 }
+        let ph = t * TAU + (if m > 0.0 { 0.0 } else { PI }) + (if front { 0.5 } else { 0.0 })
+        let sw = if walking { 0.32 * sin(ph) } else { 0.04 * m }
+        let up = if walking { 0.14 * max(cos(ph), 0.0) } else { 0.0 }
+        let hip = c.add(v3(0.2 * m, -0.1, z))
+        let foot = v3(0.2 * m, 0.06 + up, z + sw)
+        let knee = hip.lerp(foot, 0.52).add(v3(0.0, 0.0, if front { 0.04 + up * 0.6 } else { -0.10 }))
+        k.use(FABRIC, coat)
+        k.tube([hip, hip.lerp(knee, 0.5), knee], [0.17, 0.12, 0.08], 8)
+        k.orb(knee, 0.09)
+        k.tube([knee, foot], [0.07, 0.06], 8)
+        k.use(FABRIC, OASIS_CAMEL2)
+        k.ball(foot.add(v3(0.0, -0.02, 0.04)), v3(0.10, 0.05, 0.12), 8)
+    }
+    k.oasis_camel_body(c, coat, t)
+    k.oasis_saddle(c.add(v3(0.0, 0.02, -0.05)), one, OASIS_CREAM, load)
+    let nod = if walking { 0.06 * sin(t * TAU * 2.0 + 1.0) } else { 0.05 * sin(t * TAU) }
+    k.oasis_camel_neck(c.add(v3(0.0, 0.0, 0.62)), c.add(v3(0.0, 0.72 + nod, 1.35)), coat, t, 0.1 + nod)
+}

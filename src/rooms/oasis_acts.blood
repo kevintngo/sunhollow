@@ -1,0 +1,146 @@
+namespace city
+
+fn oasis_wader(n: u32, top: u32, legs: u32, child: bool) -> (Body, Wear) {
+    let (b, w) = if child { kid(n, top, legs) } else { casual(n, top, legs) }
+    let skin = nth([BRONZE, HONEY, EBONY], n.to_u64())
+    (b, Wear { garb: .Shirt, under: top, main: top, legs, arms: 4, shorts: true, bib: false, band: 0, skin, shoes: skin, hose: 0, hair: RAVEN, ..w })
+}
+
+fn Kit.oasis_submerge(mut k: Kit, from: u64, dots: u64, y: f32) {
+    let n = from
+    for i in from..k.tris.len() {
+        let q = k.tris[i]
+        if q.a.y < y && q.b.y < y && q.c.y < y { continue }
+        k.tris[n] = Tri { a: v3(q.a.x, max(q.a.y, y), q.a.z), b: v3(q.b.x, max(q.b.y, y), q.b.z), c: v3(q.c.x, max(q.c.y, y), q.c.z), ..q }
+        n += 1
+    }
+    k.tris.truncate(n)
+    for i in dots..k.dots.len() { if k.dots[i].y < y { k.dots[i] = v3(k.dots[i].x, y, k.dots[i].z) } }
+}
+
+fn Kit.oasis_rings(mut k: Kit, c: V3, r: f32, t: f32) {
+    for i in 0..2 {
+        let u = fract(t + f(i) * 0.5)
+        let rr = r * (0.8 + 0.9 * u)
+        for q in 0..3 {
+            let a0 = f(q) * 2.1 + f(i)
+            k.faint_mark([c.add(v3(cos(a0 + f(j) * 0.25) * rr, 0.02, sin(a0 + f(j) * 0.25) * rr)) for j in 0..7], 3.0 * (1.0 - 0.5 * u), 1, 0.95 * (1.0 - 0.7 * u))
+        }
+    }
+}
+
+fn Kit.oasis_spray(mut k: Kit, a: V3, b: V3, arc: f32, u: f32, n: u64, seed: u32) {
+    for i in 0..n {
+        let h = hash2(seed, i.to_u32())
+        let q = u * 1.3 - unit(h) * 0.3
+        if q < 0.0 || q > 1.0 { continue }
+        let off = v3(sway(hash(h)) * 0.35, 0.0, sway(hash(h + 1)) * 0.35)
+        let lift_ = arc * (0.7 + 0.6 * unit(hash(h + 2)))
+        let p0 = a.lerp(b.add(off), q).add(v3(0.0, lift_ * 4.0 * q * (1.0 - q), 0.0))
+        let q1 = max(q - 0.12, 0.0)
+        let p1 = a.lerp(b.add(off), q1).add(v3(0.0, lift_ * 4.0 * q1 * (1.0 - q1), 0.0))
+        k.faint_mark([p0, p0.lerp(p1, 0.5), p1], 5.0, if i % 3 == 0 { 14 } else { 1 }, 1.0)
+        if i % 3 == 0 { k.use(OASIS_SPLASH, 0); k.ball(p0, v3(0.05, 0.05, 0.05), 6) }
+    }
+}
+
+fn Kit.oasis_pose(mut k: Kit, stage: Stage, who: u32, p: Pose, place: Xf) -> (Bones, Xf) {
+    let f_ = stage.folk[who.to_u64()]
+    let q = k.person(f_, p, place)
+    (q, place.then(sized(f_.body.tall / 1.75)))
+}
+
+fn Kit.oasis_splashing(mut k: Kit, stage: Stage, a: u32, b: u32, t: f32) {
+    let gap: f32 = 0.8
+    for i in 0..2 {
+        let who = if i == 0 { a } else { b }
+        let ph = fract(t + 0.5 * f(i))
+        let m: f32 = if i == 0 { -1.0 } else { 1.0 }
+        let big = stage.folk[who.to_u64()].body.tall / 1.75
+        let go = between_(ph, 0.05, 0.5, 0.15)
+        let flinch = between_(ph, 0.6, 0.95, 0.1)
+        let hy = mix(0.75, 1.35, go) + 0.2 * flinch
+        let hz = mix(0.35, 0.6, go) - 0.1 * flinch
+        let pose = Pose { chest: v3(0.0, mix(0.35, -0.05, go) - 0.3 * flinch, 0.0), head: v3(0.5 * flinch, -0.1, 0.0), ..stand(ph, 1.0).arms(arm_to(0.2, hy, hz, 2), arm_to(-0.2, hy, hz, 2)) }
+        let from = k.tris.len()
+        let dots = k.dots.len()
+        let _ = k.oasis_pose(stage, who, pose, spot(m * gap, -0.62 * big + 0.05 * go, 0.0, -m * PI * 0.5))
+        k.oasis_submerge(from, dots, k.at.o.y)
+        k.oasis_rings(v3(m * gap, 0.0, 0.0), 0.3, ph)
+        if ph > 0.1 && ph < 0.6 { k.oasis_spray(v3(m * (gap - 0.3), 0.1, 0.0), v3(-m * (gap - 0.2), 0.5, 0.0), 0.6, (ph - 0.1) / 0.45, 24, who + 3) }
+    }
+}
+
+fn Kit.oasis_treading(mut k: Kit, stage: Stage, who: u32, t: f32) {
+    let w = sin(t * TAU)
+    let big = stage.folk[who.to_u64()].body.tall / 1.75
+    let from = k.tris.len()
+    let dots = k.dots.len()
+    let _ = k.oasis_pose(stage, who, Pose { left: arm_to(0.5, 1.22 + 0.04 * w, 0.2 + 0.1 * w, 2), ..waving(t, 1.0) }, shift(0.0, -1.15 * big + 0.04 * w, 0.0))
+    k.oasis_submerge(from, dots, k.at.o.y)
+    k.oasis_rings(V3 {}, 0.4, t)
+}
+
+fn Kit.oasis_wading(mut k: Kit, stage: Stage, who: u32, t: f32) {
+    let w = sin(t * TAU)
+    let big = stage.folk[who.to_u64()].body.tall / 1.75
+    let from = k.tris.len()
+    let dots = k.dots.len()
+    let _ = k.oasis_pose(stage, who, stroll(t, 0.7).arms(arm_to(0.55, 1.15 + 0.08 * w, 0.1, 2), arm_to(-0.55, 1.15 - 0.08 * w, 0.1, 2)), shift(0.0, -0.5 * big, 0.0))
+    k.oasis_submerge(from, dots, k.at.o.y)
+    k.oasis_rings(V3 {}, 0.35, t)
+}
+
+fn Kit.oasis_held_jar(mut k: Kit, c: V3, s: f32, tip: f32, color: u32) {
+    let b = k.put(shift(c.x, c.y, c.z).then(turn_x(tip)).then(shift(0.0, -0.4 * s, 0.0)))
+    k.oasis_jar(V3 {}, s, color)
+    k.at = b
+}
+
+fn Kit.oasis_filling(mut k: Kit, stage: Stage, who: u32, t: f32, drop: f32) {
+    let big = stage.folk[who.to_u64()].body.tall / 1.75
+    let up = between_(t, 0.3, 0.9, 0.2)
+    let low = 0.25 - drop / big
+    let y = mix(max(low, -0.05), 0.85, up)
+    let z = mix(0.62, 0.42, up)
+    let pose = Pose { chest: v3(0.0, mix(0.75, 0.15, up), 0.0), head: v3(0.0, 0.2, 0.0), ..crouching(t).arms(arm_to(0.17, y, z, 1), arm_to(-0.17, y, z, 1)) }
+    let (q, body) = k.oasis_pose(stage, who, pose, Xf {})
+    let c = body.point(grip_at(q, 0).lerp(grip_at(q, 1), 0.5))
+    k.oasis_held_jar(c.add(v3(0.0, 0.0, 0.06)), 0.5, mix(1.3, 0.1, up), OASIS_CLAY)
+    if up > 0.2 && up < 0.95 {
+        for i in 0..3 { let x = (f(i) - 1.0) * 0.07; k.faint_mark([c.add(v3(x, -0.15, 0.08)), c.add(v3(x, -0.3, 0.08)), v3(c.x + x, -drop, c.z + 0.1)], 3.0, 1, 0.9) }
+    }
+    k.oasis_rings(v3(0.0, -drop, 0.7), 0.3, t)
+}
+
+fn Kit.oasis_carrying(mut k: Kit, stage: Stage, who: u32, t: f32) {
+    let pose = Pose { right: reach(v3(-0.2, 1.86, 0.02), v3(1.0, 0.0, 0.0), v3(0.3, 1.0, 0.0), v3(1.0, 0.0, 0.0), 2), head: V3 {}, ..stroll(t, 0.8) }
+    let (q, body) = k.oasis_pose(stage, who, pose, Xf {})
+    let top = body.point(q.head.point(v3(0.0, 0.13, 0.0)))
+    k.use(OASIS_WEAVE, OASIS_BRICK)
+    k.hoop_level(top, 0.08, 0.035)
+    k.oasis_jar(top, 0.42, OASIS_CLAY)
+}
+
+fn Kit.oasis_weaving(mut k: Kit, stage: Stage, who: u32, t: f32) {
+    let big = stage.folk[who.to_u64()].body.tall / 1.75
+    let seat: f32 = 0.62
+    let pass_ = sin(t * TAU)
+    let beat_ = max(sin(t * TAU * 4.0), 0.0)
+    let y = OASIS_FELL / big
+    let z = 0.36 / big
+    let x = 0.2 * pass_
+    let pose = Pose { chest: v3(0.25 * pass_, 0.15, 0.0), head: v3(0.3 * pass_, 0.05, 0.0), ..seated(t, seat / big).arms(
+        arm_to(0.18 + x * 0.5, y - 0.05 + 0.1 * beat_, z, 1), arm_to(-0.16 + x, y - 0.02, z, 1)) }
+    k.use(TIMBER, CEDAR)
+    k.box(-0.4, seat - 0.06, -0.2, 0.4, seat, 0.2)
+    for m in [-0.33f32, 0.33] { k.box(m - 0.04, 0.0, -0.16, m + 0.04, seat - 0.06, 0.16) }
+    let (q, body) = k.oasis_pose(stage, who, pose, Xf {})
+    let r = body.point(grip_at(q, 1))
+    let l = body.point(grip_at(q, 0))
+    k.use(OASIS_WEAVE, OASIS_CREAM)
+    k.orb(r.add(v3(0.0, 0.0, 0.06)), 0.08)
+    k.wire([r, v3(1.1, OASIS_FELL, 0.48)], 2.5, hard(P_CREAM), 1.0)
+    k.use(TIMBER, WALNUT)
+    k.box(l.x - 0.1, l.y - 0.08, l.z, l.x + 0.1, l.y + 0.02, l.z + 0.06)
+}

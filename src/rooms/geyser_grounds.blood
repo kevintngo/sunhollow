@@ -1,0 +1,274 @@
+namespace city
+
+const GEYSER_WALK_Y: f32 = 0.35
+const GEYSER_RAIL_Y: f32 = 0.55
+
+fn geyser_rail_a() -> V3 { v3(11.0, GEYSER_RAIL_Y, -6.6) }
+fn geyser_rail_b() -> V3 { v3(11.0, GEYSER_RAIL_Y, 8.4) }
+
+fn geyser_walk(i: u64) -> Vec<V2> {
+    let s = geyser_from(geyser_bath_at(), -1.6, 4.7)
+    if i == 0 { return path2([s, v2(-10.0, 3.8), v2(-10.0, 5.2), v2(-9.0, 6.7), v2(-7.6, 7.9), v2(-6.6, 8.8)], 8) }
+    path2([v2(3.6, 8.0), v2(5.0, 7.3), v2(6.4, 6.4), v2(7.6, 5.4)], 8)
+}
+
+fn geyser_on_walk(i: u64, u: f32) -> V3 { along_line([vat(q.x, GEYSER_WALK_Y, q.y) for q in geyser_walk(i)], u) }
+
+fn Kit.geyser_boardwalk(mut k: Kit, line: [V2], half: f32, rail: f32) {
+    let pts = [vat(q.x, GEYSER_WALK_Y, q.y) for q in line]
+    let long: f32 = 0.0
+    for i in 1..pts.len() { long += pts[i].sub(pts[i - 1]).len() }
+    let n = (long / 0.3).to_u64()
+    let edge: Vec<V3> = []
+    for i in 0..n {
+        let u = (f(i) + 0.5) / f(n)
+        let p = along_line(pts, u)
+        let d = along_line(pts, u + 0.01).sub(along_line(pts, u - 0.01)).norm()
+        let b = k.put(spot(p.x, p.y, p.z, std.f32.atan2(d.x, d.z)))
+        k.use(GEYSER_TIMBER, if i % 4 == 0 { CEDAR } else { HONEYWOOD })
+        k.box(-half, -0.07, -0.135, half, 0.0, 0.135)
+        if i % 6 == 0 {
+            k.use(GEYSER_TIMBER, 0)
+            for m in [-1.0f32, 1.0] { k.block(m * (half - 0.08), -0.5, 0.0, 0.12, 0.45, 0.12) }
+        }
+        if i % 4 == 0 || i + 1 == n { edge.push(k.at.point(v3(rail * (half - 0.05), 0.0, 0.0))) }
+        k.at = b
+    }
+    if rail != 0.0 {
+        k.use(GEYSER_TIMBER, 0)
+        for p in edge { k.block(p.x, p.y - 0.3, p.z, 0.1, 1.15, 0.1) }
+        k.use(GEYSER_METAL, 0)
+        k.tube([p.add(v3(0.0, 0.85, 0.0)) for p in edge], [0.04], 6)
+        for i in 1..edge.len() { k.wire([slung(edge[i - 1].add(v3(0.0, 0.6, 0.0)), edge[i].add(v3(0.0, 0.6, 0.0)), 0.15, f(j) / 6.0) for j in 0..7], 2.4, 7, 0.9) }
+    }
+}
+
+fn Kit.geyser_lookout(mut k: Kit, c: V3, r: f32) {
+    k.use(GEYSER_DECK, 0)
+    k.slab(ring2(c.x, c.z, r, 8), c.y - 0.12, c.y)
+    k.use(GEYSER_TIMBER, 0)
+    for i in 0..8 { let o = heading(f(i) / 8.0 * TAU).mul(r * 0.9); k.block(c.x + o.x, -0.2, c.z + o.z, 0.14, c.y + 0.1, 0.14) }
+}
+
+fn Kit.geyser_railway(mut k: Kit) {
+    let a = geyser_rail_a()
+    let b = geyser_rail_b()
+    let len = b.z - a.z
+    let n = (len / 0.5).to_u64()
+    for i in 0..n + 1 {
+        let z = a.z + f(i) * len / f(n)
+        k.use(GEYSER_TIMBER, GEYSER_WOOD)
+        k.box(a.x - 0.65, a.y - 0.2, z - 0.1, a.x + 0.65, a.y - 0.1, z + 0.1)
+        if i % 4 == 0 {
+            k.use(GEYSER_TIMBER, 0)
+            for m in [-1.0f32, 1.0] { k.beam(v3(a.x + m * 0.7, -0.1, z), v3(a.x + m * 0.5, a.y - 0.25, z), 0.14, 0.14) }
+            k.beam(v3(a.x - 0.7, a.y - 0.32, z), v3(a.x + 0.7, a.y - 0.32, z), 0.14, 0.14)
+        }
+    }
+    for m in [-1.0f32, 1.0] {
+        k.use(GEYSER_TIMBER, 0)
+        k.box(a.x + m * 0.4 - 0.07, a.y - 0.34, a.z - 0.2, a.x + m * 0.4 + 0.07, a.y - 0.2, b.z + 0.2)
+        k.use(GEYSER_METAL, GEYSER_STEEL)
+        k.box(a.x + m * 0.4 - 0.04, a.y - 0.1, a.z - 0.2, a.x + m * 0.4 + 0.04, a.y, b.z + 0.2)
+    }
+    for e in [a.add(v3(0.0, 0.0, -0.3)), b.add(v3(0.0, 0.0, 0.3))] {
+        k.use(GEYSER_TIMBER, 0)
+        for m in [-1.0f32, 1.0] { k.block(e.x + m * 0.4, 0.0, e.z, 0.16, a.y + 0.6, 0.16) }
+        k.use(ENAMEL, GEYSER_RUST)
+        k.box(e.x - 0.6, a.y + 0.35, e.z - 0.1, e.x + 0.6, a.y + 0.6, e.z + 0.1)
+    }
+}
+
+fn Kit.geyser_stair(mut k: Kit, a: V3, b: V3, wide: f32) {
+    let d = b.sub(a)
+    let n = umax((abs(d.y) / 0.22).to_u64(), 2)
+    let flat_ = v3(d.x, 0.0, d.z)
+    let len = flat_.len()
+    let back = k.put(spot(a.x, 0.0, a.z, std.f32.atan2(d.x, d.z)))
+    for i in 0..n {
+        let u = (f(i) + 0.5) / f(n)
+        let y = mix(a.y, b.y, u)
+        k.use(GEYSER_TIMBER, HONEYWOOD)
+        k.box(-wide * 0.5, y - 0.07, len * f(i) / f(n), wide * 0.5, y, len * f(i + 1) / f(n) + 0.03)
+    }
+    for m in [-1.0f32, 1.0] {
+        let x = m * wide * 0.5
+        k.use(GEYSER_TIMBER, 0)
+        k.beam(v3(x, a.y - 0.1, 0.0), v3(x, b.y - 0.1, len), 0.1, 0.2)
+        k.block(x, a.y - 0.2, 0.0, 0.1, 1.1, 0.1)
+        k.block(x, b.y - 0.2, len, 0.1, 1.1, 0.1)
+        k.use(GEYSER_METAL, 0)
+        k.rod(v3(x, a.y + 0.9, 0.0), v3(x, b.y + 0.9, len), 0.04, 6)
+    }
+    k.at = back
+}
+
+fn geyser_stair_works() -> (V3, V3) { (vat(10.0, GEYSER_PLINTH, -0.9), vat(10.3, 0.0, 2.0)) }
+
+fn geyser_perch(perches: [V3], v: V2) -> V3 {
+    let best = V3 {}
+    let far: f32 = 1.0e9
+    for p in perches { let d = in_view(p.x, p.z).sub(v).len(); if d < far && geyser_in(in_view(p.x, p.z), 0.5) { far = d; best = p } }
+    best
+}
+
+fn Kit.geyser_grounds(mut k: Kit, pools: [GeyserPool], perches: [V3]) {
+    k.geyser_railway()
+    k.geyser_boardwalk(geyser_walk(0), 0.6, -1.0)
+    k.geyser_boardwalk(geyser_walk(1), 0.6, 0.0)
+    k.geyser_lookout(vat(-6.4, GEYSER_WALK_Y + 0.01, 9.1), 1.25)
+    k.geyser_lookout(vat(3.5, GEYSER_WALK_Y + 0.01, 8.1), 1.2)
+    let bm = geyser_bath_at()
+    k.geyser_stair(bm.point(v3(-1.6, GEYSER_DECK_Y, 3.1)), bm.point(v3(-1.6, GEYSER_WALK_Y - GEYSER_BATH_Y, 5.0)), 1.2)
+    let (sa, sb) = geyser_stair_works()
+    k.geyser_stair(sa, sb, 1.2)
+
+    k.geyser_mudpot(vat(GEYSER_MUDPOT.x, 0.0, GEYSER_MUDPOT.y), 1.1, GEYSER_MUD, GEYSER_MUD3, 5)
+    k.geyser_mudpot(vat(-0.1, 0.0, 14.8), 0.75, GEYSER_MUD, GEYSER_MUD3, 11)
+
+    k.geyser_crack(v2(14.8, 1.2), v2(13.3, 2.5), 0.14, 32)
+
+    k.geyser_fumarole(vat(-12.4, 0.0, 3.0), 0.9)
+    k.geyser_fumarole(vat(7.7, 0.0, 0.6), 0.6)
+    let vents: [(f32, f32, f32); 3] = [(-6.3, -9.6, 0.9), (0.3, -9.6, 1.0), (5.2, -8.0, 0.9)]
+    for q in vents {
+        let p = geyser_perch(perches, v2(q.0, q.1))
+        k.geyser_crystals(p, 0.6, GEYSER_SULFUR)
+        k.geyser_crystals(p.go(RIGHT, 0.3), 0.4, GEYSER_AMBER)
+        k.moving(GEYSER_M_BILLOW, shift(p.x, p.y + 0.2, p.z), 0.5 * q.2, 3.6 * q.2, 0, 0, 16, 2, 50.0)
+        k.stands_on(p.y)
+    }
+
+    let t0 = vat(-14.2, 0.0, 1.6)
+    let t1 = vat(-12.2, 0.0, 1.9)
+    k.use(GEYSER_TIMBER, 0)
+    for p in [t0, t1] { k.post(p.x, 0.0, p.z, 0.06, 2.0) }
+    k.wire([t0.add(v3(0.0, 1.9, 0.0)), t1.add(v3(0.0, 1.9, 0.0))], 2.0, 11, 1.0)
+    let td = t1.sub(t0)
+    k.moving(GEYSER_M_TOWELS, spot(t0.x, 1.9, t0.z, std.f32.atan2(-td.z, td.x)), td.len(), 1.0, 0, 0, 12, 2, 80.0)
+
+    k.geyser_planting(pools, perches)
+}
+
+fn geyser_free(pools: [GeyserPool], v: V2, walks: [Vec<V2>]) -> bool {
+    if !geyser_in(v, 0.5) { return false }
+    for q in pools { if q.inside(v) > -1.0 { return false } }
+    if geyser_spring_out(v) < 1.6 { return false }
+    if geyser_crag(pools, v) > 0.0 { return false }
+    let w = ground_at(v.x, v.y)
+    if abs(w.x - 11.0) < 1.3 && w.z > -7.6 && w.z < 9.4 { return false }
+    for i in 0..walks.len() { if off_path(walks[i], v.x, v.y) < 1.1 { return false } }
+    let en = geyser_local(geyser_engine_at(), w)
+    if abs(en.x) < 2.4 && abs(en.z) < 1.3 { return false }
+    let keep: [(f32, f32, f32); 11] = [(8.1, 3.0, 2.0), (7.7, 0.6, 1.0), (0.0, 14.8, 1.6), (-6.4, 9.1, 1.8), (3.5, 8.1, 1.8), (-12.4, 3.0, 1.3), (10.2, 1.5, 1.8), (12.4, 1.6, 0.9), (-13.2, 1.8, 1.5), (12.0, 1.5, 0.6), (14.0, 1.9, 1.3)]
+    for q in keep { if v.sub(v2(q.0, q.1)).len() < q.2 { return false } }
+    true
+}
+
+fn Kit.geyser_planting(mut k: Kit, pools: [GeyserPool], perches: [V3]) {
+    let walks: Vec<Vec<V2>> = [geyser_walk(0), geyser_walk(1)]
+    let d = dice(808)
+    let firs: [(f32, f32, f32); 6] = [(5.6, -10.6, 4.0), (6.7, -9.6, 3.0), (14.2, -1.4, 3.6), (15.0, -0.6, 2.4), (-7.4, -8.8, 3.8), (-9.6, -6.6, 3.0)]
+    for i in 0..firs.len() {
+        let q = firs[i]
+        let top = geyser_perch(perches, v2(q.0, q.1))
+        k.spruce(top.x, top.y, top.z, q.2, q.2 * 0.3, 50 + i.to_u32())
+    }
+    for i in 0..perches.len() {
+        let p = perches[i]
+        let v = in_view(p.x, p.z)
+        if p.y < 0.5 || !geyser_in(v, 0.6) || abs(v.x - geyser_cleft(v.y)) < 2.2 && v.y < -6.0 { continue }
+        let roll = d.roll()
+        if roll < 0.16 { k.geyser_moss(p, d.span(0.3, 0.5), if roll < 0.05 { 1u64 } else { 0 }) }
+        else if roll < 0.19 { k.geyser_crystals(p, d.span(0.4, 0.7), GEYSER_SULFUR) }
+    }
+    let tp = ground_at(-14.6, 0.2)
+    let _ = k.broadleaf(tp.x, 0.0, tp.z, Treeish { tall: 5.0, wide: 2.0, clear: 1.8, thick: 0.2, colors: geyser_fire_leaves(), lean: RIGHT.mul(-0.3), seed: 7 })
+
+    for i in 0..900 {
+        let v = v2(d.span(-16.0, 16.0), d.span(-8.0, 16.0))
+        if !geyser_free(pools, v, walks) { continue }
+        let p = ground_at(v.x, v.y)
+        let n = noise2(v.x * 0.4, v.y * 0.4, 77)
+        let roll = d.roll()
+        if roll < 0.10 { k.geyser_boulder(p, d.span(0.2, 0.5)) }
+        else if roll < 0.22 && n > 0.0 { k.geyser_moss(p, d.span(0.35, 0.7), if n > 0.3 { 1u64 } else { 0 }) }
+        else if roll < 0.27 { k.geyser_fern(p, d.span(0.6, 1.0)) }
+        else if roll < 0.30 { k.geyser_crystals(p, d.span(0.4, 0.8), if d.roll() < 0.7 { GEYSER_SULFUR } else { GEYSER_AMBER }) }
+        else if roll < 0.36 && n > 0.1 { for j in 0..3 { k.spike(p.go(heading(f(j) * 2.1), 0.2), d.span(0.6, 1.0), 0.09, [GEYSER_RUST, GEYSER_COPPER, GEYSER_APRICOT]) } }
+    }
+}
+
+fn geyser_deck(i: u64) -> Xf {
+    match i {
+        0 => vspot(-5.4, 3.3, -2.4, 0.3)
+        1 => vspot(-1.5, 1.75, 3.5, 0.0)
+        2 => vspot(4.4, 2.7, -3.3, -0.5)
+        _ => vspot(3.4, 4.2, -5.0, 0.0)
+    }
+}
+
+fn Kit.geyser_decks(mut k: Kit) {
+    for i in 0..4 {
+        let m = geyser_deck(i)
+        let r: f32 = if i == 3 { 1.45 } else { 1.15 }
+        k.use(GEYSER_DECK, 0)
+        k.slab(ring2(m.o.x, m.o.z, r, 8), m.o.y - 0.14, m.o.y)
+        k.use(GEYSER_TIMBER, 0)
+        k.hoop_level(m.o.add(v3(0.0, -0.16, 0.0)), r * 0.97, 0.06)
+        for j in 0..6 { let o = heading(f(j) / 6.0 * TAU).mul(r * 0.8); k.block(m.o.x + o.x, m.o.y - 2.5, m.o.z + o.z, 0.13, 2.4, 0.13) }
+        if i == 2 { k.geyser_bench(m, 1.6) }
+    }
+    let b = k.put(geyser_valve_at())
+    k.use(GEYSER_ROCK, GEYSER_BASALT2)
+    k.slab(ring2(0.35, 0.05, 1.0, 6), -2.5, -0.02)
+    k.use(GEYSER_CAP, GEYSER_SLATE)
+    k.slab(ring2(0.35, 0.05, 1.04, 6), -0.12, 0.0)
+    k.geyser_pipe([v3(0.0, -0.2, -0.4), v3(0.0, 0.8, -0.4), v3(0.0, 1.15, -0.3), v3(0.0, 1.15, -0.1)], 0.16, 6)
+    k.use(GEYSER_METAL, GEYSER_GOLD)
+    k.rod(v3(0.0, 1.15, -0.3), v3(0.0, 1.15, 0.0), 0.06, 6)
+    k.at = b
+    let e = k.put(geyser_anvil_at())
+    k.use(GEYSER_TIMBER, GEYSER_WOOD)
+    k.drum(0.0, 0.0, 0.45, 0.25, 0.7)
+    k.use(GEYSER_METAL, GEYSER_IRON)
+    k.block(0.0, 0.7, 0.45, 0.5, 0.2, 0.22)
+    k.at = e
+}
+
+fn geyser_anvil_at() -> Xf { vspot(12.5, 0.0, 1.6, -1.9) }
+
+fn Kit.geyser_breath(mut k: Kit, pools: [GeyserPool]) {
+    let c = vat(GEYSER_SPRING.x, 0.08, GEYSER_SPRING.y)
+    k.moving(GEYSER_M_BOIL, shift(c.x, c.y, c.z), 1.1, 1.3, 0, 0, 16, 2, 60.0)
+    let wisps: [(u64, f32, f32); 4] = [(3, -2.8, -3.1), (4, 2.6, -1.6), (6, 0.8, 1.2), (5, -4.8, 0.4)]
+    for w in wisps {
+        let y = pools[w.0].y
+        let p = vat(w.1, y, w.2)
+        k.moving(GEYSER_M_WISP, shift(p.x, y, p.z), 1.3, 2.8, 0, 0, 16, 3, 50.0)
+        k.stands_on(y)
+    }
+    k.moving(GEYSER_M_FLOW, Xf {}, 1.0, 0.0, 0, 0, 12, 2, 50.0)
+    k.stands_on(6.0)
+    let y1 = pools[1].y - 0.04
+    k.moving(GEYSER_M_SPOUTER, vspot(-4.0, y1, -4.7, 0.0), 0.95, 1.9, 0, 0, 12, 2, 70.0)
+    k.stands_on(y1)
+    let monkeys: [(u64, f32, f32, f32, f32); 4] = [(11, -3.3, 4.3, 0.4, 0.0), (12, -0.2, 4.8, -0.5, 1.0), (10, 5.6, 1.3, -0.3, 1.0), (9, 5.3, -5.2, -0.2, 0.0)]
+    for q in monkeys {
+        let y = pools[q.0].y - 0.04
+        k.moving(GEYSER_M_MACAQUE, vspot(q.1, y, q.2, q.3), 1.35, q.4, 0, 0, 12, 3, 100.0)
+        k.stands_on(y)
+    }
+}
+
+fn Kit.geyser_touches(mut k: Kit, pools: [GeyserPool]) {
+    let spots: [(f32, f32, u64); 10] = [(-9.3, 2.6, 0), (-5.0, 6.3, 1), (6.4, 5.0, 0), (-13.6, 2.6, 2), (-8.6, 1.6, 1), (-14.8, 1.0, 0), (-11.6, 1.0, 2), (1.6, 6.3, 1), (-4.6, 5.6, 0), (9.4, 1.2, 1)]
+    for q in spots {
+        let v = v2(q.0, q.1)
+        let y = max(geyser_terrace(pools, v), 0.0)
+        if y > 0.0 { continue }
+        let p = ground_at(q.0, q.1)
+        k.geyser_fern(p, 0.9)
+        k.geyser_moss(p.go(RIGHT, 0.5).go(TOWARD, 0.2), 0.45, q.2)
+    }
+}

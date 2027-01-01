@@ -1,0 +1,205 @@
+namespace city
+
+fn Kit.oasis_canopy(mut k: Kit, a: V3, b: V3, c: V3, d: V3, sag: f32, one: u32, two: u32) {
+    let n = umax((b.sub(a).len() / 0.4).to_u64(), 3)
+    k.cloth(n * 2, 8, 1.0, 0, { u, v => (OASIS_SILK, if v < 0.13 || v > 0.87 { two } else { one }) }, { u, v =>
+        a.lerp(b, u).lerp(d.lerp(c, u), v).add(v3(0.0, -sag * (sin(u * PI) * 0.6 + sin(v * PI) * 0.6 + sin(u * PI) * sin(v * PI) * 0.6), 0.0))
+    })
+    k.cloth(n * 2, 1, 1.0, 0, { u, _ => (OASIS_SILK, if (u * f(n * 2)).to_u64() % 2 == 0 { two } else { one }) }, { u, v =>
+        d.lerp(c, u).add(v3(0.0, -sag * 0.6 * sin(u * PI) + 0.015 - v * (0.12 + 0.14 * sin(fract(u * f(n * 2)) * PI)), 0.0))
+    })
+    k.cloth(n * 4, 2, 1.0, 0, { u, v => (OASIS_SILK, if ((u * f(n * 4)).to_u64() + (v * 2.0).to_u64()) % 2 == 0 { two } else { one }) }, { u, v =>
+        let w = 0.44 + 0.12 * v
+        a.lerp(b, u).lerp(d.lerp(c, u), w).add(v3(0.0, 0.02 - sag * (sin(u * PI) * 0.6 + sin(w * PI) * 0.6 + sin(u * PI) * sin(w * PI) * 0.6), 0.0))
+    })
+}
+
+fn Kit.oasis_rug(mut k: Kit, c: V3, w: f32, d: f32, turn: f32, one: u32, two: u32) {
+    let b = k.put(spot(c.x, c.y, c.z, turn))
+    let a = w * 0.5
+    let e = d * 0.5
+    k.use(INLAY, two); k.ground(-a, -e, a, e, 0.0)
+    k.use(INLAY, one); k.ground(-a + 0.12, -e + 0.12, a - 0.12, e - 0.12, 0.008)
+    let n = umax((w / d + 0.5).to_u64(), 1)
+    for i in 0..n {
+        let x = mix(-a, a, (f(i) + 0.5) / f(n))
+        let rx = (a - 0.15) / f(n) * 0.9
+        let rz = e * 0.7
+        k.use(INLAY, two); k.floor([v2(x - rx, 0.0), v2(x, -rz), v2(x + rx, 0.0), v2(x, rz)], 0.016)
+        k.use(INLAY, one); k.floor([v2(x - rx * 0.65, 0.0), v2(x, -rz * 0.65), v2(x + rx * 0.65, 0.0), v2(x, rz * 0.65)], 0.024)
+        k.use(INLAY, two); k.floor(star_plan(v2(x, 0.0), rz * 0.35, rz * 0.18, 8), 0.032)
+    }
+    for i in 0..(d / 0.12).to_u64() {
+        let z = -e + 0.06 + f(i) * 0.12
+        for m in [1.0f32, -1.0] { k.faint_mark([v3(m * a, 0.01, z), v3(m * (a + 0.14), 0.01, z)], 1.5, hard(P_SAND), 0.9) }
+    }
+    k.at = b
+}
+
+fn Kit.oasis_hanging(mut k: Kit, x: f32, y: f32, z: f32, w: f32, h: f32, one: u32, two: u32) {
+    k.cloth(10, 14, 1.0, 0, { u, v =>
+        let q = abs(u - 0.5) * 2.0 + abs(fract(v * 2.0) - 0.5) * 2.0
+        (OASIS_SILK, if u < 0.1 || u > 0.9 || v > 0.92 { two } else if q < 0.35 { one } else if q < 0.75 { two } else { one })
+    }, { u, v => v3(x + (u - 0.5) * w, y - v * h, z + 0.03 * sin(u * 12.0) * v) })
+}
+
+fn Kit.oasis_jar(mut k: Kit, p: V3, s: f32, color: u32) {
+    k.use(ENAMEL, color)
+    k.turned(p.x, p.y, p.z, [v2(0.16 * s, 0.0), v2(0.30 * s, 0.25 * s), v2(0.34 * s, 0.45 * s), v2(0.26 * s, 0.65 * s), v2(0.15 * s, 0.74 * s), v2(0.19 * s, 0.82 * s), v2(0.14 * s, 0.82 * s), v2(0.0, 0.74 * s)], 18)
+    k.use(ENAMEL, OASIS_CREAM)
+    k.turned(p.x, p.y, p.z, [v2(0.345 * s, 0.40 * s), v2(0.35 * s, 0.46 * s), v2(0.335 * s, 0.52 * s)], 18)
+}
+
+fn Kit.oasis_pot(mut k: Kit, p: V3, s: f32, color: u32, flower: u32) {
+    k.use(ENAMEL, color)
+    k.turned(p.x, p.y, p.z, [v2(0.2 * s, 0.0), v2(0.32 * s, 0.3 * s), v2(0.34 * s, 0.45 * s), v2(0.0, 0.42 * s)], 16)
+    let top = p.add(v3(0.0, 0.42 * s, 0.0))
+    k.oasis_shrub(top.add(v3(0.0, -0.1, 0.0)), 0.38 * s, flower)
+}
+
+fn Kit.oasis_spice(mut k: Kit, p: V3, r: f32, color: u32) {
+    k.use(WICKER, 0)
+    k.turned(p.x, p.y, p.z, [v2(r * 0.6, 0.0), v2(r, r * 0.45), v2(r * 0.95, r * 0.5)], 16)
+    k.use(FRUIT, color)
+    k.turned(p.x, p.y + r * 0.45, p.z, [v2(r * 0.95, 0.0), v2(r * 0.6, r * 0.4), v2(r * 0.15, r * 0.95), v2(0.0, r)], 16)
+}
+
+fn Kit.oasis_counter(mut k: Kit, w: f32, kind: u64) {
+    let a = w * 0.5
+    k.use(OASIS_MUD, OASIS_ADOBE2)
+    k.box(-a, -0.2, -0.4, a, 0.7, 0.4)
+    k.use(OASIS_TILE, 0)
+    k.box(-a + 0.15, 0.15, 0.4, a - 0.15, 0.58, 0.42)
+    k.use(TIMBER, HONEYWOOD)
+    k.box(-a - 0.06, 0.7, -0.46, a + 0.06, 0.78, 0.46)
+    let n = (w / 0.55).to_u64()
+    for i in 0..n {
+        let x = -a + (f(i) + 0.5) * w / f(n)
+        match kind {
+            0 => { k.oasis_spice(v3(x, 0.78, 0.15), 0.22, nth([OASIS_CRUST, OASIS_RUST, OASIS_CLAY, OASIS_BRICK, OASIS_CRUST, OASIS_CORAL], i)); k.oasis_spice(v3(x + 0.1, 0.78, -0.22), 0.16, nth([OASIS_CAMEL2, OASIS_CRUST, TERRACOTTA, OASIS_BRICK], i)) }
+            1 => {
+                let sets: [[u32; 2]; 4] = [[OASIS_BRICK, OASIS_RUST], [ORANGE, OASIS_CLAY], [OASIS_PALM0, OASIS_PALM1], [OASIS_CAMEL2, OASIS_UMBER]]
+                k.fruit_tray(x, 0.84, 0.0, 0.5, 0.6, 0.2, 0.07, sets[i % 4], i.to_u32() + 3)
+            }
+            2 => k.pot(x, 0.78, k.dice.sway(0.15), k.dice.span(1.0, 1.5), i % 4, nth([OASIS_GLAZE, OASIS_JADE3, TERRACOTTA, OASIS_CLAY], i), OASIS_CREAM)
+            _ => {
+                for j in 0..3 + i % 3 {
+                    k.use(OASIS_SILK, nth([OASIS_GLAZE, OASIS_CREAM, OASIS_BRICK, OASIS_CREAM, OASIS_JADE3, OASIS_RUST], i + j * 2))
+                    k.box(x - 0.22, 0.78 + 0.09 * f(j), -0.25, x + 0.22, 0.86 + 0.09 * f(j), 0.25)
+                }
+            }
+        }
+    }
+}
+
+fn Kit.oasis_skeins(mut k: Kit, p: V3, seed: u64) {
+    for i in 0..3 {
+        let c = p.add(v3((f(i) - 1.0) * 0.16, 0.0, 0.0))
+        let l = 0.5 + 0.12 * f((i + seed) % 3)
+        k.use(OASIS_WEAVE, nth([OASIS_RUST, OASIS_CREAM, OASIS_BRICK], i + seed))
+        k.tube([c.add(v3(0.06 * sin(f(j) / 12.0 * TAU), -l * 0.5 + l * 0.5 * cos(f(j) / 12.0 * TAU), 0.0)) for j in 0..13], [0.045], 6)
+    }
+}
+
+fn Kit.oasis_pouf(mut k: Kit, p: V3, color: u32) {
+    k.use(OASIS_SILK, color)
+    k.turned(p.x, p.y, p.z, [v2(0.26, 0.0), v2(0.32, 0.12), v2(0.30, 0.26), v2(0.2, 0.32), v2(0.0, 0.33)], 16)
+    k.use(OASIS_SILK, OASIS_CREAM)
+    k.hoop_level(p.add(v3(0.0, 0.27, 0.0)), 0.29, 0.025)
+}
+
+fn Kit.oasis_wool(mut k: Kit, p: V3) {
+    k.hamper(p.x, p.y, p.z, 0.36, [OASIS_BRICK, OASIS_CREAM, OASIS_RUST, OASIS_CREAM, OASIS_BRICK])
+}
+
+fn Kit.oasis_cooker(mut k: Kit, p: V3) {
+    k.use(TIMBER, CEDAR)
+    for i in 0..3 { k.rod(p.go(heading(f(i) * 2.1), 0.5), p.add(v3(0.0, 0.6, 0.0)), 0.035, 5) }
+    let n = v3(-0.3, 1.0, 0.6).norm()
+    let b = k.put(along_y(p.add(v3(0.0, 0.55, 0.0)), p.add(v3(0.0, 0.55, 0.0)).add(n)))
+    k.cloth(24, 5, 1.0, 0, { u, _ => (OASIS_GLASS, if (u * 12.0).to_u64() % 2 == 0 { 0 } else { OASIS_MIRROR }) }, { u, v =>
+        let r = 0.1 + 0.75 * v
+        v3(cos(u * TAU) * r, 0.55 * r * r, sin(u * TAU) * r)
+    })
+    k.use(METAL, BRASS)
+    k.hoop_level(v3(0.0, 0.40, 0.0), 0.85, 0.03)
+    let focus = k.at.point(v3(0.0, 0.5, 0.0))
+    k.at = b
+    let o = focus.sub(k.at.o)
+    let q = v3(o.dot(k.at.x), o.dot(k.at.y), o.dot(k.at.z))
+    k.use(METAL, CHARCOAL)
+    k.rod(p.add(v3(0.0, 0.6, 0.0)), q, 0.02, 5)
+    k.use(METAL, COPPER)
+    k.turned(q.x, q.y, q.z, [v2(0.0, 0.0), v2(0.16, 0.0), v2(0.2, 0.12), v2(0.17, 0.22), v2(0.05, 0.26), v2(0.0, 0.3)], 14)
+}
+
+fn Kit.oasis_tent(mut k: Kit, w: f32, d: f32, h: f32, one: u32, two: u32) {
+    let t = OasisTent { a: w * 0.5, b: d * 0.5, h }
+    let rows: u64 = 20
+    k.cloth(50, rows, 1.0, 0, { u, v =>
+        let j = (v * f(rows)).to_u64()
+        let i = (u * 50.0).to_u64()
+        let tooth = if (i / 2 + j) % 2 == 0 { OASIS_CREAM } else { two }
+        (OASIS_WEAVE, if j == 18 || j == 2 { two } else if j == 17 { OASIS_CREAM } else if j == 13 || j == 14 { tooth } else if j == 12 { two } else { one })
+    }, { u, v => t.roof(u, v) })
+    k.cloth(24, 4, 1.0, 0, { _, v => (OASIS_WEAVE, if v > 0.5 && v < 0.75 { two } else { one }) }, { u, v => let p = t.roof(u, 0.0); v3(p.x * (1.0 + 0.06 * (1.0 - v)), p.y * v - 0.05, p.z - 0.35 * (1.0 - v)) })
+    for m in [0.0f32, 1.0] {
+        let sg: f32 = if m > 0.5 { 1.0 } else { -1.0 }
+        k.cloth(10, 4, 1.0, 0, { _, v => (OASIS_WEAVE, if v > 0.5 && v < 0.75 { two } else { one }) }, { u, v => let p = t.roof(m, u * 0.6); v3(p.x + sg * 0.2 * (1.0 - v), p.y * v - 0.05, p.z) })
+    }
+    k.cloth(24, 6, 1.0, 0, { u, v =>
+        let q = abs(fract(u * 6.0) - 0.5) * 2.0 + abs(v - 0.5) * 2.0
+        (OASIS_WEAVE, if v < 0.17 || v > 0.83 { OASIS_CREAM } else if q < 0.6 { OASIS_CREAM } else { two })
+    }, { u, v => let p = t.roof(0.06 + 0.88 * u, 0.04); v3(p.x, mix(0.0, p.y - 0.05, v), p.z + 0.04) })
+    k.cloth(36, 2, 1.0, 0, { u, v => (OASIS_WEAVE, if v < 0.5 { two } else if (u * 36.0).to_u64() % 2 == 0 { two } else { OASIS_CREAM }) }, { u, v => t.roof(u, 1.0).add(v3(0.0, 0.01 - v * 0.2, 0.01)) })
+    for i in 0..13 {
+        k.use(OASIS_WEAVE, if i % 2 == 0 { OASIS_CREAM } else { two })
+        k.ball(t.roof(f(i) / 12.0, 1.0).add(v3(0.0, -0.27, 0.01)), v3(0.045, 0.08, 0.045), 6)
+    }
+    for u in [0.0f32, 0.28, 0.72, 1.0] {
+        let p = t.roof(u, 1.0)
+        k.use(TIMBER, WALNUT)
+        k.post(p.x, -0.1, p.z, 0.045, p.y + 0.3)
+        let peg = v3(p.x * 1.25, 0.0, p.z + 0.9)
+        k.wire([p.add(v3(0.0, 0.1, 0.0)), peg], 1.3, 7, 0.85)
+        k.post(peg.x, -0.05, peg.z, 0.03, 0.2)
+    }
+    for u in [0.28f32, 0.72] {
+        let p = t.roof(u, 0.5)
+        k.use(TIMBER, WALNUT)
+        k.post(p.x, 0.0, p.z, 0.05, p.y + 0.25)
+        k.use(METAL, BRASS)
+        k.orb(p.add(v3(0.0, 0.28, 0.0)), 0.08)
+    }
+    for m in [0.0f32, 1.0] {
+        let sg: f32 = if m > 0.5 { 1.0 } else { -1.0 }
+        let p = t.roof(m, 0.5)
+        k.wire([p, v3(p.x + sg * 0.8, 0.0, p.z)], 1.3, 7, 0.85)
+    }
+}
+
+@derive(Copy)
+struct OasisTent { a: f32, b: f32, h: f32 }
+
+fn OasisTent.roof(t: OasisTent, u: f32, v: f32) -> V3 {
+    let bay = if u < 0.28 { u / 0.28 } else if u < 0.72 { (u - 0.28) / 0.44 } else { (u - 0.72) / 0.28 }
+    let sag = sin(sat(bay) * PI)
+    let inner = if u < 0.28 { u / 0.28 } else if u > 0.72 { (1.0 - u) / 0.28 } else { 1.0 }
+    let ease = power(inner, 0.8)
+    let ridge = mix(t.h * 0.50, t.h, ease) - 0.28 * sag * (if inner >= 1.0 { 1.0 } else { 0.4 })
+    let back_ = mix(t.h * 0.30, t.h * 0.50, ease) - 0.08 * sag
+    let front = mix(t.h * 0.62, t.h * 0.86, ease) - 0.16 * sag
+    let y = if v < 0.5 { mix(back_, ridge, power(v / 0.5, 1.25)) } else { mix(ridge, front, 1.0 - power(1.0 - (v - 0.5) / 0.5, 1.25)) }
+    let x = mix(-t.a, t.a, u) * (1.0 - 0.04 * sin(v * PI))
+    v3(x, y, mix(-t.b, t.b, v) - 0.12 * sag * step(0.7, 1.0, v))
+}
+
+fn Kit.oasis_rolls(mut k: Kit, p: V3) {
+    for i in 0..3 {
+        let c = p.add(v3(0.0, if i == 2 { 0.40 } else { 0.15 }, if i == 2 { 0.0 } else { (f(i) - 0.5) * 0.32 }))
+        k.use(OASIS_WEAVE, nth([OASIS_BRICK, OASIS_GLAZE, OASIS_RUST], i))
+        k.rod(c.add(v3(-0.6, 0.0, 0.0)), c.add(v3(0.6, 0.0, 0.0)), 0.15, 10)
+        k.use(OASIS_WEAVE, OASIS_CREAM)
+        for x in [-0.35f32, 0.35] { k.rod(c.add(v3(x - 0.04, 0.0, 0.0)), c.add(v3(x + 0.04, 0.0, 0.0)), 0.16, 10) }
+    }
+}

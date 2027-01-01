@@ -1,0 +1,30 @@
+namespace city
+
+const COURTS_M_FLAG: u32 = 1000
+const COURTS_M_ROTOR: u32 = 1001
+const COURTS_M_FEATHER: u32 = 1002
+
+fn Kit.courts_spun(mut k: Kit, m: Mover, t: f32) {
+    match m.what {
+        COURTS_M_FLAG => k.courts_flag(m.s, m.more, m.one, m.two, t + unit(m.seed))
+        COURTS_M_ROTOR => k.courts_rotor(m.s, -t * TAU / 3.0)
+        COURTS_M_FEATHER => {
+            let way = v3(0.94, 0.0, -0.34)
+            let side = UPWARD.cross(way)
+            k.cloth(4, 12, 1.0, 0, { u, v => (COURTS_CLOTH, if fract(v * 2.0 + u * 0.5) < 0.3 { m.two } else { m.one }) }, { u, v =>
+                let w = 0.75 * sqrt(sat(v * 4.0)) * (1.0 - 0.3 * v)
+                way.mul(w * u).go(side, 0.18 * u * sin(v * 6.0 - t * TAU)).add(v3(0.0, -m.s * v, 0.0))
+            })
+        }
+        _ => {}
+    }
+}
+
+fn Kit.courts_flag(mut k: Kit, long: f32, tall: f32, one: u32, two: u32, t: f32) {
+    let way = v3(0.94, 0.0, -0.34)
+    let side = UPWARD.cross(way)
+    k.cloth(12, 6, 1.0, 0, { u, v => (COURTS_CLOTH, if abs(v - 0.5) < 0.5 * (1.0 - u * 2.2) || v > 0.83 { two } else { one }) }, { u, v =>
+        let ph = u * 7.0 - t * TAU
+        way.mul(long * u).go(side, 0.16 * long * u * sin(ph)).add(v3(0.0, -tall * v - 0.08 * long * u + 0.05 * long * u * sin(ph + 1.0), 0.0))
+    })
+}

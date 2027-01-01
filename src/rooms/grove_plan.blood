@@ -1,0 +1,106 @@
+namespace city
+
+const GROVE_LIT: V3 = V3 { x: -0.60, y: 0.0, z: 0.80 }
+const GROVE_DECKY: f32 = 0.6
+
+fn grove_hall() -> Xf { vspot(2.4, 0.0, -5.8, -0.25) }
+fn grove_in_hall(x: f32, y: f32, z: f32) -> V3 { grove_hall().point(v3(x, y, z)) }
+fn grove_local(m: Xf, p: V3) -> V3 { let d = p.sub(m.o); v3(d.dot(m.x), d.dot(m.y), d.dot(m.z)) }
+fn grove_works() -> Xf { vspot(-0.6, 0.0, 3.4, 0.10) }
+fn grove_in_works(x: f32, y: f32, z: f32) -> V3 { grove_works().point(v3(x, y, z)) }
+
+const GROVE_FLUME0: f32 = 6.0
+const GROVE_FLUME1: f32 = 0.2
+const GROVE_BELT0: f32 = -0.8
+const GROVE_BELT1: f32 = -6.2
+const GROVE_FLUMEW: f32 = 1.05
+const GROVE_WATERY: f32 = 0.80
+const GROVE_BELTY: f32 = 0.95
+
+fn grove_tower() -> Xf { vspot(11.4, 0.0, -1.6, -0.35) }
+fn grove_in_tower(x: f32, y: f32, z: f32) -> V3 { grove_tower().point(v3(x, y, z)) }
+
+const GROVE_TOWERY: f32 = 6.4
+
+fn grove_tree_foot() -> V3 { grove_on(-8.6, -5.4) }
+
+fn grove_h(x: f32, z: f32) -> f32 {
+    let v = in_view(x, z)
+    let back = step(0.5, -10.0, v.y - 0.3 * max(-v.x - 4.0, 0.0))
+    let hill = 2.6 * back * (0.75 + 0.25 * step(4.0, -8.0, v.x))
+    let q = grove_local(grove_hall(), v3(x, 0.0, z))
+    let out = max(max(abs(q.x) - 6.2, 0.0), max(max(q.z - 5.4, -3.6 - q.z), 0.0))
+    let t = grove_local(grove_tower(), v3(x, 0.0, z))
+    let out2 = max(max(abs(t.x) - 2.4, abs(t.z) - 1.8), 0.0)
+    let keep = step(0.0, 4.0, out) * step(0.0, 3.0, out2)
+    hill * keep + 0.12 * noise2(x * 0.3, z * 0.3, 5) * keep * back
+}
+
+fn grove_on(r: f32, t: f32) -> V3 { let g = ground_at(r, t); v3(g.x, grove_h(g.x, g.z), g.z) }
+
+struct GroveRun { pts: Vec<V3>, marks: Vec<f32> }
+
+fn grove_run(p: [V3], fine: u64) -> GroveRun {
+    let pts = curve(p, fine)
+    let marks: Vec<f32> = [0.0]
+    for i in 1..pts.len() { marks.push(marks[i - 1] + pts[i].sub(pts[i - 1]).len()) }
+    GroveRun { pts, marks }
+}
+
+fn GroveRun.long(r: GroveRun) -> f32 { r.marks[r.marks.len() - 1] }
+fn GroveRun.at(r: GroveRun, u: f32) -> V3 { along(r.pts, r.marks, sat(u) * r.long()) }
+fn GroveRun.way(r: GroveRun, u: f32) -> V3 { r.at(u + 0.01).sub(r.at(u - 0.01)).norm() }
+fn GroveRun.side(r: GroveRun, u: f32) -> V3 { let w = r.way(u); v3(w.z, 0.0, -w.x).norm() }
+
+fn grove_legs(p: [V3]) -> GroveRun {
+    let pts: Vec<V3> = [p[0]]
+    for i in 1..p.len() - 1 {
+        let a = p[i].lerp(p[i - 1], min(0.7 / p[i].sub(p[i - 1]).len(), 0.4))
+        let b = p[i].lerp(p[i + 1], min(0.7 / p[i].sub(p[i + 1]).len(), 0.4))
+        for j in 0..5 { let u = f(j) / 4.0; pts.push(a.lerp(p[i], u).lerp(p[i].lerp(b, u), u)) }
+    }
+    pts.push(p[p.len() - 1])
+    let marks: Vec<f32> = [0.0]
+    for i in 1..pts.len() { marks.push(marks[i - 1] + pts[i].sub(pts[i - 1]).len()) }
+    GroveRun { pts, marks }
+}
+
+fn grove_chute_pts() -> Vec<V3> {
+    [grove_in_tower(-0.4, GROVE_TOWERY + 0.7, 1.0), vat(7.4, 5.4, 1.0), vat(11.4, 3.6, 3.4), vat(8.6, 2.1, 4.0), grove_in_works(GROVE_FLUME0 - 0.3, 1.12, 0.3)]
+}
+
+fn grove_chute() -> GroveRun { grove_legs(grove_chute_pts()) }
+
+const GROVE_CABLE: f32 = 3.4
+
+fn grove_cable_pt(r: f32, t: f32) -> V3 { let g = grove_on(r, t); v3(g.x, max(g.y, 0.0) * 0.6 + GROVE_CABLE, g.z) }
+
+fn grove_cable() -> GroveRun {
+    grove_run([grove_cable_pt(-14.6, -0.2), grove_cable_pt(-12.4, 0.6), grove_cable_pt(-9.8, 0.7), grove_cable_pt(-7.4, 0.0), grove_cable_pt(-5.6, -1.4),
+        grove_in_hall(-5.6, GROVE_CABLE + 0.3, 4.0), grove_in_hall(-4.0, GROVE_CABLE + 0.3, 3.8), grove_in_hall(-2.2, GROVE_CABLE + 0.3, 3.8)], 8)
+}
+
+fn grove_lane() -> GroveRun { grove_run([vat(-7.0, 0.0, 7.2), vat(-3.0, 0.0, 8.0), vat(1.5, 0.0, 7.9), vat(6.4, 0.0, 6.8)], 10) }
+fn grove_stall() -> Xf { spot(-4.4, 0.0, 9.5, PI * 0.5 - 0.12) }
+fn grove_in_field(x: f32, z: f32) -> bool { x > 7.9 && x < 11.7 && z > 7.3 && z < 11.7 && x + z > 16.4 }
+
+fn grove_off(r: GroveRun, x: f32, z: f32) -> f32 {
+    let best: f32 = 99.0
+    for i in 0..r.pts.len() { let p = r.pts[i]; best = min(best, sq(p.x - x) + sq(p.z - z)) }
+    sqrt(best)
+}
+
+fn grove_floor(p: V3) -> f32 {
+    let h = grove_local(grove_hall(), p)
+    if abs(h.x) < 5.9 && h.z > -3.4 && h.z < 4.7 { return GROVE_DECKY }
+    if abs(h.x) < 2.0 && h.z >= 4.7 && h.z < 5.4 { return GROVE_DECKY * (1.0 - (h.z - 4.7) / 0.7) }
+    max(grove_h(p.x, p.z), 0.0)
+}
+
+fn grove_young() -> V3 { grove_on(-12.6, -2.2) }
+
+fn grove_ladder(u: f32) -> V3 {
+    let c = grove_young()
+    let m: f32 = 1.0
+    seen_from(c, m * 1.9, 0.0, 1.0).lerp(seen_from(c, m * 0.9, 2.8, 0.6), u)
+}

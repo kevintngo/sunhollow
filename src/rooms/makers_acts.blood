@@ -1,0 +1,116 @@
+namespace city
+
+fn Kit.makers_potter(mut k: Kit, who: Who, t: f32) {
+    let s = 1.75 / who.body.tall
+    let g = to_and_fro(t)
+    let zc: f32 = 0.62
+    let top: f32 = 0.62
+    let h = mix(0.20, 0.46, g)
+    let r = mix(0.17, 0.12, g)
+    let hy = top + h * 0.6
+    let pose = Pose { chest: v3(0.0, 0.32 - 0.1 * g, 0.0), head: v3(0.0, 0.25, 0.0), foot_l: v3(0.28, 0.085, 0.45), foot_r: v3(-0.28, 0.085, 0.45), knees: v3(0.8, 0.6, 0.7), ..seated(t, 0.45 * s).arms(
+        arm_so((r + 0.06) * s, hy * s, (zc - 0.08) * s, v3(-0.3, 0.1, 1.0), v3(-1.0, 0.0, 0.0), 2),
+        arm_so(-(r + 0.06) * s, hy * s, (zc - 0.08) * s, v3(0.3, 0.1, 1.0), v3(1.0, 0.0, 0.0), 2)) }
+    let _ = k.person(who, pose, Xf {})
+    k.makers_stool(0.0, 0.0, 0.45, MAKERS_TEAL)
+    k.use(MAKERS_INSIDE, MAKERS_PETROL)
+    k.turned(0.0, 0.0, zc, [v2(0.3, 0.0), v2(0.26, 0.4), v2(0.4, 0.5), v2(0.42, 0.6), v2(0.36, 0.6), v2(0.0, 0.52)], 20)
+    let b = k.put(shift(0.0, top - 0.04, zc).then(turn_y(t * TAU * 2.0)))
+    k.use(MAKERS_INSIDE, MAKERS_STEEL)
+    k.drum(0.0, 0.0, 0.0, 0.27, 0.04)
+    k.use(MAKERS_INFLAT, MAKERS_BRICKRED)
+    for i in 0..3 { let o = heading(f(i) * 2.094).mul(0.22); k.block(o.x, 0.04, o.z, 0.06, 0.01, 0.06) }
+    k.cloth(18, 8, 1.0, 0, { u, v => (MAKERS_INSIDE, if fract(u * 3.0) < 0.2 && v > 0.3 && v < 0.8 { MAKERS_CREAM } else { MAKERS_TERRA }) }, { u, v =>
+        let a = u * TAU
+        let q = r * through([v2(0.0, 0.8), v2(0.4, 1.15), v2(0.75, mix(1.0, 0.7, g)), v2(1.0, mix(1.05, 0.85, g))], v)
+        v3(cos(a) * q, 0.04 + h * v, -sin(a) * q)
+    })
+    k.use(MAKERS_INFLAT, MAKERS_UMBER)
+    k.drum(0.0, 0.04 + h - 0.03, 0.0, r * 0.7, 0.02)
+    k.at = b
+}
+
+fn Kit.makers_weaver(mut k: Kit, who: Who, t: f32) {
+    let s = 1.75 / who.body.tall
+    let w = sin(t * TAU)
+    let beat = max(cos(t * TAU * 2.0), 0.0)
+    let zl: f32 = 0.62
+    let sx = 0.45 * w
+    let y = 1.12 - 0.08 * beat
+    let pose = Pose { hips: v3(sx * 0.3 * s, -0.03, 0.0), chest: v3(sx * 0.5, 0.15, 0.0), head: v3(sx * 0.6, 0.1, 0.0), beat: t * TAU,
+        foot_l: v3(0.16, 0.085, 0.05), foot_r: v3(-0.16, 0.085, -0.05),
+        left: arm_to((sx + 0.18) * s, y * s, (zl - 0.14) * s, 1), right: arm_to((sx - 0.18) * s, y * s, (zl - 0.14) * s, 1) }
+    let _ = k.person(who, pose, Xf {})
+    let b = k.put(shift(0.0, 0.0, zl))
+    k.use(MAKERS_INWOOD, MAKERS_OAK)
+    for m in [-0.85f32, 0.85] {
+        k.block(m, 0.0, 0.0, 0.1, 2.1, 0.1)
+        k.block(m, 0.0, 0.0, 0.12, 0.1, 0.8)
+    }
+    k.makers_roll(v3(-0.95, 2.0, 0.0), v3(0.95, 2.0, 0.0), 0.07)
+    k.makers_roll(v3(-0.95, 0.35, 0.0), v3(0.95, 0.35, 0.0), 0.08)
+    for i in 0..17 { let x = -0.72 + 0.09 * f(i); k.wire([v3(x, 1.05, 0.0), v3(x, 1.95, 0.0)], 1.3, 7, 0.7) }
+    k.cloth(16, 10, 1.0, 0, { u, v =>
+        let zig = abs(fract(u * 4.0) - 0.5)
+        let band = ((v + zig * 0.25) * 8.0).to_u64()
+        (MAKERS_INCLOTH, nth([MAKERS_MUSTARD, MAKERS_CREAM, MAKERS_TERRA, MAKERS_CREAM, MAKERS_OCHRE], band))
+    }, { u, v => v3(mix(-0.76, 0.76, u), mix(0.38, 1.06, v), 0.01) })
+    k.use(MAKERS_INWOOD, MAKERS_HONEY)
+    k.box(-0.8, y + 0.18, -0.06, 0.8, y + 0.26, -0.01)
+    k.use(MAKERS_INSIDE, MAKERS_BRICKRED)
+    k.ball(v3(sx * 1.4, 1.12, 0.04), v3(0.18, 0.05, 0.05), 10)
+    k.use(MAKERS_INCLOTH, MAKERS_GOLD)
+    k.ball(v3(sx * 1.4, 1.15, 0.06), v3(0.09, 0.04, 0.04), 8)
+    k.at = b
+}
+
+fn Kit.makers_sawyer(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let g = sin(t * TAU * 2.0)
+    let hand = v3(-0.12, 1.02 - 0.08 * g, 0.36 + 0.16 * g)
+    let pose = Pose { hips: v3(0.0, -0.06, 0.04 * g), chest: v3(-0.15, 0.38 + 0.06 * g, 0.0), head: v3(0.1, 0.2, 0.0), beat: t * TAU,
+        foot_l: v3(0.14, 0.085, 0.22), foot_r: v3(-0.14, 0.085, -0.25),
+        left: arm_so(0.22, 0.86, 0.5, v3(0.0, -0.2, 1.0), v3(0.0, -1.0, 0.0), 2), right: arm_to(hand.x, hand.y, hand.z, 1) }
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    let r = grip_at(q, 1)
+    let m = k.put(shift(r.x, r.y, r.z).then(turn_y(-PI * 0.5)).then(turn_z(-0.45)))
+    k.use(MAKERS_INSIDE, MAKERS_STEEL)
+    k.prism([v2(0.05, 0.04), v2(0.7, 0.0), v2(0.7, -0.06), v2(0.05, -0.14)], -0.008, 0.008)
+    k.use(MAKERS_INSIDE, MAKERS_BRICKRED)
+    k.box(-0.08, -0.1, -0.025, 0.08, 0.06, 0.025)
+    k.at = m
+    k.use(TIMBER, MAKERS_OAK)
+    for x in [0.15f32, 1.3] { for z in [-1.0f32, 1.0] { k.beam(v3(x, 0.0, 0.68 + z * 0.3), v3(x, 0.72, 0.68), 0.07, 0.07) } }
+    k.box(0.05, 0.68, 0.62, 1.4, 0.76, 0.74)
+    k.use(TIMBER, MAKERS_PLY)
+    k.box(-0.7, 0.76, 0.55, 1.7, 0.82, 0.82)
+    for i in 0..6 {
+        let u = fract(t * 2.0 + f(i) / 6.0)
+        let p = v3(-0.12 + sway(hash(i.to_u32())) * 0.15, 0.75 * (1.0 - u), 0.7 + sway(hash(i.to_u32() + 9)) * 0.15)
+        k.faint_mark([p, p.add(v3(0.02, -0.05, 0.0))], 3.5, hard(P_OCHRE), 1.0)
+    }
+    k.at = b
+}
+
+fn Kit.makers_flipper(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let flick = between_(t, 0.0, 0.25, 0.1)
+    let u = sat((t - 0.1) / 0.7)
+    let up = 4.0 * u * (1.0 - u)
+    let pose = stand(t, 1.0).lean(v3(0.0, -0.05 * up, 0.0), v3(-0.1, 0.15 - 0.5 * up, 0.0)).arms(
+        arm_so(0.2, 1.0, 0.1, v3(-0.5, -0.3, 0.6), v3(0.0, 0.2, 1.0), 0),
+        arm_to(-0.15, 1.05 + 0.15 * flick, 0.38, 1))
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    let r = grip_at(q, 1)
+    let c = r.add(v3(0.05, 0.0, 0.38))
+    k.use(MAKERS_INSIDE, MAKERS_IRON)
+    k.rod(r, c, 0.02, 5)
+    k.turned(c.x, c.y - 0.03, c.z, [v2(0.0, 0.0), v2(0.18, 0.0), v2(0.22, 0.06), v2(0.0, 0.03)], 16)
+    let m = k.put(shift(c.x, c.y + 0.04 + 1.1 * up, c.z).then(turn_x(u * TAU)))
+    k.use(MAKERS_INSIDE, MAKERS_GOLD)
+    k.drum(0.0, -0.02, 0.0, 0.17, 0.04)
+    k.at = m
+    k.at = b
+}

@@ -1,0 +1,173 @@
+namespace city
+
+fn Kit.four_legs(mut k: Kit, w: f32, front: f32, back_: f32, hip: f32, r: f32, stride: f32, t: f32, walking: bool, hoof: u32) {
+    let coat = k.dye
+    let look = k.look
+    for i in 0..4 {
+        let m: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
+        let z = if i < 2 { front } else { back_ }
+        let ph = t * TAU + if i == 0 || i == 3 { 0.0 } else { PI }
+        let sw = if walking { sin(ph) * stride } else { 0.0 }
+        let up = if walking { max(cos(ph), 0.0) * stride * 0.5 } else { 0.0 }
+        let top = v3(w * m, hip, z)
+        let foot = v3(w * m, r * 0.6 + up, z + sw)
+        k.use(look, coat)
+        k.tube([top, top.lerp(foot, 0.5).add(v3(0.0, 0.0, 0.02)), foot], [r * 1.3, r, r * 0.8], 8)
+        k.use(ENAMEL, hoof)
+        k.ball(foot.add(v3(0.0, -r * 0.1, 0.01)), v3(r * 0.9, r * 0.6, r), 7)
+    }
+    k.use(look, coat)
+}
+
+fn grazing(t: f32) -> f32 { 0.85 - 0.85 * between_(t, 0.62, 0.92, 0.10) }
+
+fn Kit.sheep(mut k: Kit, d: Doing, t: f32) {
+    let walking = d.gait > 0.0
+    let s = if d.high != 0.45 { d.high } else { 1.0 }
+    let back = k.put(sized(s))
+    let down = if walking { 0.15 } else { grazing(t) }
+    let bob = if walking { 0.015 * sin(t * TAU * 2.0) } else { 0.0 }
+    let face = if d.side < 0.0 { FLEECE } else { CHARCOAL }
+    k.use(FABRIC, face)
+    k.four_legs(0.13, 0.24, -0.24, 0.42, 0.04, 0.13, t, walking, CHARCOAL)
+    k.use(FLEECEY, d.dye)
+    let c = v3(0.0, 0.60 + bob, 0.0)
+    k.ball(c, v3(0.27, 0.25, 0.42), 16)
+    for i in 0..16 {
+        let a = f(i) * 2.4
+        let zz = (f(i) / 15.0 - 0.5) * 0.72
+        let ring = sqrt(max(1.0 - sq(zz / 0.46), 0.1))
+        k.orb(c.add(v3(cos(a) * 0.22 * ring, abs(sin(a)) * 0.20 * ring - 0.04, zz)), 0.13)
+    }
+    k.orb(c.add(v3(0.03 * sin(t * TAU * 3.0), 0.02, -0.46)), 0.09)
+    let chew = 0.02 * sin(t * TAU * 6.0) * down
+    let head = v3(0.04 * sin(t * TAU) * (1.0 - down), mix(0.78, 0.26, down) + chew, mix(0.54, 0.66, down))
+    k.tube([c.add(v3(0.0, 0.05, 0.28)), head.add(v3(0.0, 0.02, -0.06))], [0.16, 0.10], 10)
+    k.orb(head.add(v3(0.0, 0.09, -0.03)), 0.10)
+    let h = k.put(shift(head.x, head.y, head.z).then(turn_x(0.35 + 0.7 * down)))
+    k.use(FABRIC, face)
+    k.ball(v3(0.0, 0.0, 0.06), v3(0.085, 0.095, 0.16), 12)
+    for m in [1.0f32, -1.0] {
+        k.ball(v3(0.13 * m, 0.04, -0.02), v3(0.08, 0.025, 0.04), 8)
+        k.mark([v3(0.075 * m, 0.03, 0.08), v3(0.078 * m, 0.025, 0.09)], 2.6, if face == CHARCOAL { 1 } else { 0 })
+    }
+    k.at = h
+    k.at = back
+}
+
+fn Kit.goat(mut k: Kit, d: Doing, t: f32) {
+    let walking = d.gait > 0.0
+    let down = if walking { 0.1 } else { grazing(t) }
+    k.use(FABRIC, d.dye)
+    k.four_legs(0.10, 0.26, -0.26, 0.50, 0.035, 0.15, t, walking, CHARCOAL)
+    k.tube(curve([v3(0.0, 0.62, -0.40), v3(0.0, 0.62, -0.25), v3(0.0, 0.60, 0.0), v3(0.0, 0.63, 0.25), v3(0.0, 0.66, 0.36)], 3), [0.06, 0.13, 0.16, 0.17, 0.17, 0.175, 0.175, 0.17, 0.165, 0.16, 0.15, 0.12, 0.07], 14)
+    k.use(FABRIC, if d.dye == CHALK { FLEECE } else { CHALK })
+    k.ball(v3(0.0, 0.66, -0.12), v3(0.178, 0.15, 0.14), 12)
+    k.use(FABRIC, d.dye)
+    k.tube([v3(0.0, 0.70, -0.38), v3(0.04 * sin(t * TAU * 4.0), 0.84, -0.44)], [0.04, 0.015], 6)
+    let head = v3(0.0, mix(0.95, 0.30, down) + 0.015 * sin(t * TAU * 6.0), mix(0.52, 0.72, down))
+    k.tube([v3(0.0, 0.66, 0.28), head], [0.11, 0.065], 10)
+    let h = k.put(shift(head.x, head.y, head.z).then(turn_x(0.5 + 0.6 * down)))
+    k.tube([v3(0.0, 0.0, -0.05), v3(0.0, 0.0, 0.05), v3(0.0, -0.01, 0.20)], [0.07, 0.075, 0.04], 10)
+    k.ball(v3(0.0, -0.01, 0.20), v3(0.04, 0.04, 0.03), 8)
+    for m in [1.0f32, -1.0] {
+        k.use(FABRIC, d.dye)
+        k.ball(v3(0.12 * m, 0.0, -0.02), v3(0.08, 0.02, 0.035), 8)
+        k.use(ENAMEL, KHAKI)
+        k.bough([v3(0.04 * m, 0.05, 0.0), v3(0.06 * m, 0.17, -0.06), v3(0.08 * m, 0.20, -0.18)], 0.022, 0.006, 6)
+        k.mark([v3(0.07 * m, 0.02, 0.06), v3(0.072 * m, 0.015, 0.07)], 2.4, 0)
+    }
+    k.use(FABRIC, CHALK)
+    k.tube([v3(0.0, -0.04, 0.15), v3(0.0, -0.15, 0.13)], [0.025, 0.005], 6)
+    k.at = h
+}
+
+fn Kit.cow(mut k: Kit, d: Doing, t: f32) {
+    let walking = d.gait > 0.0
+    let down = if walking { 0.2 } else { grazing(t) * 0.9 }
+    k.use(FABRIC, CHALK)
+    k.four_legs(0.20, 0.52, -0.55, 0.85, 0.085, 0.25, t, walking, CHARCOAL)
+    let patch_ = d.dye
+    k.cloth(28, 18, 1.0, 0, { u, v => (FABRIC, if noise2(u * 5.0, v * 3.0, 31 + patch_) > 0.12 { patch_ } else { CHALK }) }, { u, v =>
+        let a = u * TAU
+        let r = through([v2(0.0, 0.02), v2(0.08, 0.30), v2(0.25, 0.38), v2(0.55, 0.40), v2(0.85, 0.36), v2(1.0, 0.05)], v)
+        v3(cos(a) * r * 0.85, 1.05 + sin(a) * r, mix(-0.85, 0.80, v))
+    })
+    k.use(FABRIC, BLUSH)
+    k.ball(v3(0.0, 0.68, -0.35), v3(0.13, 0.10, 0.15), 10)
+    k.use(FABRIC, CHALK)
+    let sw = 0.18 * sin(t * TAU * 2.0)
+    k.bough([v3(0.0, 1.30, -0.78), v3(sw * 0.4, 1.0, -0.90), v3(sw, 0.55, -0.90)], 0.03, 0.02, 6)
+    k.use(FABRIC, patch_)
+    k.ball(v3(sw, 0.50, -0.90), v3(0.05, 0.10, 0.05), 8)
+    let head = v3(0.06 * sin(t * TAU), mix(1.28, 0.62, down), mix(1.12, 1.25, down))
+    k.use(FABRIC, CHALK)
+    k.tube([v3(0.0, 1.10, 0.60), head], [0.27, 0.16], 12)
+    k.use(LEATHER, POPPY)
+    let nk = v3(0.0, 1.10, 0.60).lerp(head, 0.6)
+    let nd = head.sub(v3(0.0, 1.10, 0.60)).norm()
+    k.tube([nk, nk.go(nd, 0.06)], [0.215, 0.205], 12)
+    k.use(METAL, BRASS)
+    k.orb(nk.add(v3(0.0, -0.22, 0.05)), 0.06)
+    let h = k.put(shift(head.x, head.y, head.z).then(turn_x(0.75 + 0.4 * down)))
+    k.use(FABRIC, patch_)
+    k.tube([v3(0.0, 0.0, -0.10), v3(0.0, 0.0, 0.05), v3(0.0, 0.0, 0.32)], [0.13, 0.15, 0.10], 12)
+    k.use(FABRIC, BLUSH)
+    k.ball(v3(0.0, 0.0, 0.36), v3(0.12, 0.10, 0.09), 10)
+    for m in [1.0f32, -1.0] {
+        k.use(FABRIC, patch_)
+        k.ball(v3(0.22 * m, 0.02, -0.04), v3(0.11, 0.03, 0.06), 8)
+        k.use(ENAMEL, LINEN)
+        k.bough([v3(0.10 * m, 0.10, -0.06), v3(0.20 * m, 0.16, -0.06), v3(0.22 * m, 0.24, -0.02)], 0.03, 0.01, 6)
+        k.mark([v3(0.14 * m, 0.05, 0.10), v3(0.142 * m, 0.04, 0.11)], 3.0, 0)
+    }
+    k.at = h
+}
+
+fn Kit.hen(mut k: Kit, d: Doing, t: f32) {
+    let walking = d.gait > 0.0
+    let back = k.put(sized(1.25))
+    let peck = if walking { 0.0 } else { max(sin(t * TAU * 3.0), 0.0) * between_(t, 0.0, 0.7, 0.05) }
+    for m in [1.0f32, -1.0] {
+        let sw = if walking { 0.07 * sin(t * TAU) * m } else { 0.0 }
+        k.wire([v3(0.05 * m, 0.16, 0.0), v3(0.05 * m, 0.0, sw), v3(0.05 * m, 0.0, sw + 0.06)], 2.2, hard(P_ORANGE), 1.0)
+    }
+    let b = k.put(shift(0.0, 0.24, 0.0).then(turn_x(0.6 * peck)))
+    k.use(FABRIC, d.dye)
+    k.ball(V3 {}, v3(0.12, 0.12, 0.17), 12)
+    k.use(FABRIC, if d.dye == CHALK { LINEN } else { WALNUT })
+    for i in 0..3 { k.tube([v3(0.0, 0.04, -0.12), v3((f(i) - 1.0) * 0.05, 0.20, -0.24)], [0.06, 0.015], 6) }
+    for m in [1.0f32, -1.0] { k.ball(v3(0.10 * m, 0.0, -0.02), v3(0.035, 0.07, 0.12), 8) }
+    k.use(FABRIC, d.dye)
+    let nod = if walking { 0.03 * sin(t * TAU * 2.0) } else { 0.0 }
+    let head = v3(0.0, 0.17, 0.15 + nod)
+    k.tube([v3(0.0, 0.03, 0.09), head], [0.08, 0.05], 8)
+    k.orb(head, 0.058)
+    k.use(FRUIT, POPPY)
+    k.ball(head.add(v3(0.0, 0.06, 0.0)), v3(0.015, 0.03, 0.045), 6)
+    k.ball(head.add(v3(0.0, -0.05, 0.05)), v3(0.015, 0.025, 0.015), 6)
+    k.use(FRUIT, MARIGOLD)
+    k.tube([head.add(v3(0.0, 0.0, 0.05)), head.add(v3(0.0, -0.01, 0.10))], [0.02, 0.003], 5)
+    k.at = b
+    k.at = back
+}
+
+fn Kit.flyer(mut k: Kit, d: Doing, t: f32) {
+    let s = if d.high != 0.45 { d.high } else { 1.0 }
+    let back = k.put(turn_x(-0.15).then(sized(s)))
+    let flap = 0.8 * sin(t * TAU)
+    k.use(FABRIC, d.dye)
+    k.ball(V3 {}, v3(0.07, 0.07, 0.17), 10)
+    k.orb(v3(0.0, 0.03, 0.17), 0.06)
+    k.use(FRUIT, MARIGOLD)
+    k.tube([v3(0.0, 0.03, 0.22), v3(0.0, 0.01, 0.29)], [0.025, 0.004], 5)
+    let wing = if d.side < 0.0 { CERULEAN } else if d.dye == POPPY { SUNFLOWER } else { d.dye }
+    k.use(FABRIC, wing)
+    k.sheet(2, 3, { u, v => v3((u - 0.5) * (0.06 + 0.06 * v), 0.0, -0.12 - (0.18 + d.far) * v) })
+    for m in [1.0f32, -1.0] {
+        k.cloth(6, 2, 1.0, 0, { u, _ => (FABRIC, if u > 0.6 { wing } else { d.dye }) }, { u, v =>
+            v3(m * (0.04 + cos(flap) * u * 0.40), 0.02 + sin(flap) * u * 0.40, 0.08 - 0.12 * u * u - v * 0.17 * (1.0 - 0.6 * u))
+        })
+    }
+    k.at = back
+}

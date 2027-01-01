@@ -1,0 +1,377 @@
+namespace city
+
+fn Kit.grove_merge(mut k: Kit, from: u64) {
+    let part = k.fresh()
+    for i in from..k.tris.len() { k.tris[i] = Tri { part, ..k.tris[i] } }
+}
+
+fn Kit.grove_clump(mut k: Kit, c: V3, r: f32, flat: f32, leaf_: f32, colors: [u32]) {
+    let e = v3(r, r * flat, r)
+    k.use(GROVE_HEART, colors[colors.len() - 1])
+    k.ball(c.add(v3(0.0, -r * 0.06, 0.0)), e.mul(0.78), 12)
+    let count = (r * r * (0.6 + flat) * 14.0 / (leaf_ * leaf_)).to_u64()
+    k.use(GROVE_LEAVES, 0)
+    for i in 0..count {
+        let o = k.dice.ball()
+        if o.y < -0.8 || o.dot(EYE) > 0.5 { continue }
+        let out = v3(o.x, o.y / flat, o.z).norm()
+        let p = c.add(o.per(e).mul(k.dice.span(0.82, 1.08)))
+        let t = k.dice.ball()
+        let d = square(t, out).go(out, 0.5).add(v3(0.0, -0.6, 0.0)).norm()
+        let n = square(out.go(t, 0.25).add(v3(0.0, 0.3, 0.0)).norm(), d)
+        let low = 0.50 - 0.55 * o.y - 0.28 * o.dot(GROVE_LIT) + k.dice.sway(0.16)
+        k.dye = colors[umin((sat(low) * f(colors.len())).to_u64(), colors.len() - 1)]
+        let s = leaf_ * k.dice.span(0.8, 1.35)
+        k.leaf(p.go(d, -s * 0.4), d, n, s * 1.15, s * 0.5)
+    }
+}
+
+fn Kit.grove_mango(mut k: Kit, p: V3, s: f32, c: u32) {
+    k.use(GROVE_FRUIT, c)
+    k.ball(p, v3(s * 0.82, s, s * 0.78), 8)
+}
+
+fn Kit.grove_ripe(mut k: Kit, p: V3, s: f32, i: u64) {
+    let c = nth([GROVE_MANGO, GROVE_GOLD, GROVE_TANGER, GROVE_MANGO], i)
+    k.use(GROVE_FRUIT, c)
+    k.ball(p, v3(s * 0.85, s, s * 0.8), 10)
+    if i % 3 != 1 {
+        k.use(GROVE_FRUIT, if i % 2 == 0 { GROVE_TANGER } else { GROVE_AMBER })
+        k.ball(p.add(v3(-s * 0.12, s * 0.28, s * 0.22)), v3(s * 0.66, s * 0.66, s * 0.66), 8)
+    }
+}
+
+fn Kit.grove_hang(mut k: Kit, c: V3, r: f32, flat: f32, n: u64, s: f32) {
+    for i in 0..n {
+        let a = k.dice.span(-1.9, 1.9)
+        let y = k.dice.span(-0.75, 0.55)
+        let w = sqrt(1.0 - y * y)
+        let o = TOWARD.mul(cos(a)).go(RIGHT, sin(a))
+        let p = c.go(o, r * w * 1.08).add(v3(0.0, r * flat * y * 1.05 - s, 0.0))
+        let m = 1 + k.dice.among(3)
+        for j in 0..m {
+            let q = p.go(RIGHT, (f(j) - f(m - 1) * 0.5) * s * 1.5).add(v3(0.0, -s * 0.8 * f(j % 2), 0.0))
+            k.grove_mango(q, s * k.dice.span(0.85, 1.15), k.dice.pick([GROVE_MANGO, GROVE_GOLD, GROVE_TANGER, GROVE_MANGO, GROVE_AMBER]))
+        }
+    }
+}
+
+fn Kit.grove_dome(mut k: Kit, c: V3, r: f32, tall: f32, kind: u64, fruit: u64, seed: u32) {
+    let d = dice(seed)
+    let colors = grove_crown(kind)
+    let size = clamp(r * 0.40, 0.7, 1.6)
+    let leaf_ = clamp(size * 0.30, 0.26, 0.44)
+    let fs = clamp(r * 0.06, 0.13, 0.21)
+    let spin = d.roll() * TAU
+    k.use(GROVE_HEART, colors[5])
+    k.ball(c.add(v3(0.0, tall * 0.25, 0.0)), v3(r * 0.74, tall * 0.55 + size * 0.35, r * 0.74), 16)
+    let n = (r * r / (size * size) * 1.7).to_u64() + 5
+    for i in 0..n {
+        let u = (f(i) + 0.5) / f(n)
+        let a = spin + f(i) * 2.4
+        let q = sqrt(u)
+        let o = heading(a)
+        let out = (r - size * 0.7) * q * (1.0 + 0.10 * sin(a * 3.0 + spin))
+        let p = c.go(o, out).add(v3(0.0, tall * sqrt(max(1.0 - q * q, 0.0)) * 0.95 + d.sway(0.25), 0.0))
+        let lit = (1.0 - q) * 0.9 + o.dot(GROVE_LIT) * 0.55 * q + d.sway(0.15)
+        let lo: u64 = if lit < 0.0 { 2 } else if lit < 0.4 { 1 } else { 0 }
+        let hi: u64 = if lit > 0.6 { 4 } else if lit > 0.3 { 5 } else { 6 }
+        let s = size * d.span(0.85, 1.15)
+        k.grove_clump(p, s, 0.75, leaf_, [colors[j] for j in lo..hi])
+        if o.dot(TOWARD) > -0.3 || q < 0.4 { k.grove_hang(p, s, 0.75, fruit, fs) }
+    }
+    let m = (r * 2.2).to_u64() + 3
+    for i in 0..m {
+        let o = heading(spin + f(i) / f(m) * TAU + d.sway(0.2))
+        if o.dot(TOWARD) < -0.5 { continue }
+        let p = c.go(o, (r - size * 0.6) * d.span(0.65, 0.95)).add(v3(0.0, -size * d.span(0.4, 0.65), 0.0))
+        k.grove_clump(p, size * d.span(0.7, 0.9), 0.7, leaf_, [colors[j] for j in 3..6])
+        k.grove_hang(p, size * 0.8, 0.7, fruit, fs)
+    }
+}
+
+fn Kit.grove_mango_tree(mut k: Kit, foot: V3, tall: f32, wide: f32, kind: u64, seed: u32) {
+    let d = dice(seed)
+    let thick = 0.10 + tall * 0.035
+    let fork = foot.add(v3(d.sway(0.3), tall * 0.42, d.sway(0.3)))
+    k.use(GROVE_BARK, 0)
+    k.bough([foot.add(v3(0.0, -0.3, 0.0)), foot.lerp(fork, 0.5).add(v3(d.sway(0.2), 0.0, d.sway(0.2))), fork], thick * 1.3, thick * 0.8, 9)
+    let c = fork.add(v3(0.0, tall * 0.14, 0.0))
+    for i in 0..5 {
+        let o = heading(f(i) * 1.257 + d.roll())
+        let e = c.go(o, wide * 0.6).add(v3(0.0, 0.3, 0.0))
+        k.bough([fork.add(v3(0.0, -0.2, 0.0)), fork.lerp(e, 0.5), e], thick * 0.6, thick * 0.2, 6)
+    }
+    k.grove_dome(c, wide, tall * 0.36, kind, 3, seed)
+}
+
+fn Kit.grove_giant(mut k: Kit) {
+    let foot = grove_tree_foot()
+    let d = dice(91)
+    let fork = foot.add(v3(0.0, 4.0, 0.0)).go(RIGHT, -0.3)
+    k.use(GROVE_BARK, 0)
+    let from = k.tris.len()
+    k.skin(36, 16, { _, _ => (GROVE_BARK, 0) }, { u, v => v2(u * 7.0, v * 6.0) }, { u, v =>
+        let a = u * TAU
+        let r = (1.0 + 0.8 * power(1.0 - v, 4.0) + 0.3 * power(v, 3.0)) * (1.0 + 0.10 * cos(a * 7.0 + v * 1.5))
+        foot.lerp(fork, v).add(v3(cos(a) * r, -0.5 + 0.8 * v, -sin(a) * r))
+    })
+    for i in 0..7 {
+        let a = f(i) / 7.0 * TAU
+        let o = v3(cos(a), 0.0, -sin(a))
+        let e = foot.go(o, d.span(2.3, 3.0))
+        let e2 = v3(clamp(e.x, -11.8, 11.8), 0.0, clamp(e.z, -11.8, 11.8))
+        k.bough([foot.go(o, 0.6).add(v3(0.0, 1.6, 0.0)), foot.go(o, 1.5).add(v3(0.0, 0.45, 0.0)), v3(e2.x, grove_h(e2.x, e2.z) - 0.1, e2.z)], 0.5, 0.1, 8)
+    }
+    k.grove_merge(from)
+    let c = seen_from(foot, -1.3, 8.4, -0.4)
+    let rx: f32 = 7.0
+    let rz: f32 = 5.2
+    let tall: f32 = 9.0
+    for i in 0..7 {
+        let a = f(i) / 7.0 * TAU + 0.3
+        let to = c.go(RIGHT, cos(a) * rx * 0.62).go(TOWARD, sin(a) * rz * 0.62).add(v3(0.0, 1.2 + 1.5 * f(i % 2), 0.0))
+        let flat = v3(to.x - fork.x, 0.0, to.z - fork.z)
+        let line = curve([fork.add(v3(0.0, -0.8, 0.0)), fork.go(flat, 0.2).add(v3(0.0, 1.6, 0.0)), fork.go(flat, 0.6).add(v3(0.0, (to.y - fork.y) * 0.72, 0.0)), to], 5)
+        k.use(GROVE_BARK, 0)
+        k.tube(line, [mix(0.68, 0.18, f(j) / 15.0) for j in 0..16], 10)
+        for j in 0..2 {
+            let e = to.go(heading(a + f(j) * 2.5), 1.8).add(v3(0.0, -0.6, 0.0))
+            k.bough([line[9 + j * 2], line[9 + j * 2].lerp(e, 0.5), e], 0.2, 0.06, 6)
+        }
+    }
+    k.use(GROVE_BARK, 0)
+    k.bough([fork, fork.lerp(c, 0.6), c.add(v3(0.0, 3.0, 0.0))], 0.7, 0.25, 10)
+    let b = k.put(Xf { o: c, x: RIGHT, y: UPWARD, z: TOWARD })
+    k.use(GROVE_HEART, GROVE_ABYSS)
+    k.ball(v3(0.0, tall * 0.36, 0.0), v3(rx * 0.80, tall * 0.52, rz * 0.78), 20)
+    k.at = b
+    let n: u64 = 84
+    for i in 0..n {
+        let u = (f(i) + 0.5) / f(n)
+        let el = mix(1.45, -0.28, power(u, 0.8))
+        let a = f(i) * 2.4
+        let lobe = 1.0 + 0.10 * sin(a * 3.0 + 1.0) + 0.07 * sin(a * 5.0 + el * 3.0)
+        let o = v3(cos(a) * cos(el), sin(el), sin(a) * cos(el))
+        let w = RIGHT.mul(o.x).go(TOWARD, o.z)
+        if w.dot(TOWARD) < -0.55 && el < 0.9 { continue }
+        let p = c.go(RIGHT, o.x * rx * 0.86 * lobe).go(TOWARD, o.z * rz * 0.86 * lobe).add(v3(0.0, 1.0 + o.y * tall * 0.85 * (1.0 + 0.08 * sin(a * 2.0)) - 0.5 * o.x, 0.0))
+        let lit = o.y * 0.9 + w.dot(GROVE_LIT) * 0.6 + d.sway(0.18)
+        let colors = grove_crown(if (i / 5) % 3 == 0 { 1 } else { 0 })
+        let lo: u64 = if lit < -0.1 { 3 } else if lit < 0.25 { 2 } else if lit < 0.6 { 1 } else { 0 }
+        let hi: u64 = if lit > 0.7 { 4 } else if lit > 0.35 { 5 } else { 6 }
+        let s = d.span(1.4, 2.0)
+        k.grove_clump(p, s, 0.78, 0.46, [colors[j] for j in lo..hi])
+        if w.dot(TOWARD) > -0.2 || el > 0.8 { k.grove_hang(p, s, 0.78, 4, 0.2) }
+    }
+}
+
+@derive(Copy)
+struct GroveBlade { p: V3, o: V3, side: V3, up: V3, long: f32, wide: f32, bend: f32 }
+
+fn GroveBlade.spine(b: GroveBlade, v: f32) -> V3 { b.p.go(b.o, b.long * v).go(b.up, -b.bend * b.long * v * v) }
+
+fn GroveBlade.at(b: GroveBlade, s: f32, v: f32) -> V3 {
+    let w = b.wide * max(power(sin(PI * (0.08 + 0.92 * v)), 0.55), 0.02)
+    b.spine(v).go(b.side, s * w).go(b.up, abs(s) * w * 0.22 - 0.3 * w * s * s)
+}
+
+fn grove_blade(p: V3, o: V3, face: V3, long: f32, wide: f32, bend: f32) -> GroveBlade {
+    let e = o.norm()
+    let up = square(face, e)
+    GroveBlade { p, o: e, side: e.cross(up).norm(), up, long, wide, bend }
+}
+
+fn Kit.grove_paddle(mut k: Kit, b: GroveBlade, color: u32, veins: bool) {
+    k.use(GROVE_BIG, color)
+    k.sheet(4, 7, { u, v => b.at(u * 2.0 - 1.0, v) })
+    k.faint_mark([b.at(0.0, f(i) / 6.0).go(b.up, 0.02) for i in 0..7], 1.8, hard(P_LIME), 0.75)
+    if veins {
+        for i in 1..6 { for m in [1.0f32, -1.0] {
+            let v = f(i) / 7.0
+            k.faint_mark([b.at(0.0, v).go(b.up, 0.02), b.at(m * 0.9, v + 0.08).go(b.up, 0.02)], 1.2, 6, 0.5)
+        } }
+    }
+}
+
+fn Kit.grove_bunch(mut k: Kit, top: V3, s: f32, c: u32, flower: bool) {
+    k.use(GROVE_BIG, GROVE_OLIVE)
+    k.rod(top, top.add(v3(0.0, -1.05 * s, 0.0)), 0.035 * s, 5)
+    let hands: u64 = 5
+    let deep = if c == GROVE_BANANA { GROVE_GOLD } else { GROVE_LIME }
+    k.use(GROVE_FRUIT, deep)
+    k.ball(top.add(v3(0.0, -0.55 * s, 0.0)), v3(0.15 * s, 0.42 * s, 0.15 * s), 8)
+    for h in 0..hands {
+        let y = -0.26 - 0.16 * f(h)
+        let g = 1.0 - 0.08 * f(h)
+        k.use(GROVE_FRUIT, if h % 2 == 1 { deep } else { c })
+        let n: u64 = 8
+        for i in 0..n {
+            let o = heading(f(i) / f(n) * TAU + f(h) * 0.4)
+            let a = top.add(v3(0.0, y * s, 0.0)).go(o, 0.06 * s)
+            k.tube([a, a.go(o, 0.14 * s * g).add(v3(0.0, 0.0, 0.0)), a.go(o, 0.19 * s * g).add(v3(0.0, 0.13 * s, 0.0))], [0.035 * s, 0.058 * s, 0.03 * s], 5)
+        }
+    }
+    if flower {
+        k.use(GROVE_BIG, GROVE_OLIVE)
+        k.rod(top.add(v3(0.0, -1.0 * s, 0.0)), top.add(v3(0.0, -1.25 * s, 0.0)), 0.025 * s, 4)
+        k.use(GROVE_FRUIT, GROVE_BRICK)
+        k.turned(top.x, top.y - 1.55 * s, top.z, [v2(0.0, 0.0), v2(0.09 * s, 0.16 * s), v2(0.08 * s, 0.28 * s), v2(0.0, 0.34 * s)], 10)
+    }
+}
+
+fn Kit.grove_banana_crown(mut k: Kit, top: V3, h: f32, spin: f32, sway: f32, n: u64) {
+    for i in 0..n {
+        let o = heading(spin + f(i) * 2.4)
+        let up = f(i) / f(n)
+        let nod = 0.14 * sin(sway + f(i) * 1.1)
+        let rise = 0.7 + 1.6 * up + nod
+        let way = o.go(WIND, 0.25 * sin(sway) + 0.1).add(v3(0.0, rise, 0.0))
+        let color = if up > 0.7 { GROVE_LIME } else { nth([GROVE_EMERALD, GROVE_LEAFY, GROVE_EMERALD2, GROVE_LEAFY, GROVE_LIME], i) }
+        k.grove_paddle(grove_blade(top, way, UPWARD.go(o, 0.9), h * (0.62 - 0.12 * up), h * 0.12, 0.62 - 0.3 * up + nod * 0.5), color, true)
+    }
+}
+
+fn Kit.grove_banana(mut k: Kit, p: V3, h: f32, fruit: u64, crown: bool) {
+    let lean = if crown { v3(k.dice.sway(0.15), 0.0, k.dice.sway(0.15)) } else { V3 {} }
+    let top = p.add(lean).add(v3(0.0, h * 0.66, 0.0))
+    k.use(GROVE_BIG, GROVE_OLIVE)
+    k.tube([p.add(v3(0.0, -0.2, 0.0)), p.lerp(top, 0.3), top], [h * 0.065, h * 0.05, h * 0.035], 8)
+    k.use(GROVE_BIG, GROVE_OCHRE)
+    k.tube([p.add(v3(0.0, -0.2, 0.0)), p.lerp(top, 0.22)], [h * 0.068, h * 0.052], 8)
+    if crown { k.grove_banana_crown(top, h, k.dice.roll() * TAU, k.dice.roll() * TAU, 8) }
+    if fruit > 0 {
+        let o = TOWARD.go(RIGHT, k.dice.sway(0.8)).norm()
+        let hang_ = top.go(o, 0.6).add(v3(0.0, -0.2, 0.0))
+        k.use(GROVE_BIG, GROVE_OLIVE)
+        k.bough([top, top.go(o, 0.3).add(v3(0.0, 0.2, 0.0)), hang_], 0.05, 0.04, 5)
+        k.grove_bunch(hang_, h * 0.30, if fruit == 1 { GROVE_BANANA } else { GROVE_CHART }, true)
+    }
+}
+
+fn Kit.grove_frond(mut k: Kit, root: V3, way: V3, long: f32, rise: f32, droop: f32, one: u32, two: u32, n: u64, broad: f32) {
+    let o = v3(way.x, 0.0, way.z).norm()
+    let side = v3(-o.z, 0.0, o.x)
+    let line = [root.go(o, long * f(i) / f(n)).add(v3(0.0, long * (rise * f(i) / f(n) - droop * sq(f(i) / f(n))), 0.0)) for i in 0..n + 1]
+    k.wire(line, 2.0, 6, 0.85)
+    k.look = GROVE_LEAVES
+    for i in 1..n {
+        let t = f(i) / f(n)
+        let d = line[i + 1].sub(line[i - 1]).norm()
+        let l = long * broad * power(sin(PI * (0.1 + 0.88 * t)), 0.7) + 0.05
+        for m in [1.0f32, -1.0] {
+            let e = side.mul(m * 0.9).go(d, 0.6).add(v3(0.0, -0.2 - 0.25 * t, 0.0)).norm()
+            k.dye = if m > 0.0 { one } else { two }
+            k.leaf(line[i], e, square(UPWARD.go(side, m * 0.4), e), l, max(long / f(n) * 1.25, 0.07))
+        }
+    }
+}
+
+fn grove_palm_top(foot: V3, tall: f32, lean: V3) -> V3 { foot.add(lean).add(v3(0.0, tall, 0.0)) }
+
+fn Kit.grove_palm_crown(mut k: Kit, top: V3, long: f32, spin: f32, sway: f32) {
+    for i in 0..11 {
+        let o = heading(spin + f(i) * 2.4)
+        let up = f(i) / 11.0
+        let nod = 0.14 * sin(sway + f(i) * 0.9)
+        k.grove_frond(top, o.go(WIND, 0.15 * sin(sway)), long * (1.0 - 0.25 * up), 0.3 + 1.05 * up + nod, 1.05, if up > 0.4 { GROVE_LIME } else { GROVE_LEAFY }, if up > 0.4 { GROVE_LEAFY } else { GROVE_EMERALD }, 13, 0.28)
+    }
+}
+
+fn Kit.grove_palm(mut k: Kit, foot: V3, tall: f32, lean: V3, crown: bool) {
+    let top = grove_palm_top(foot, tall, lean)
+    let line = curve([foot.add(v3(0.0, -0.3, 0.0)), foot.go(lean, 0.15).add(v3(0.0, tall * 0.4, 0.0)), foot.go(lean, 0.6).add(v3(0.0, tall * 0.75, 0.0)), top], 5)
+    let r = 0.10 + tall * 0.02
+    k.use(GROVE_BARK, GROVE_TAUPE)
+    k.tube(line, [r * (mix(1.35, 0.8, f(i) / 15.0) + if i % 2 == 0 { 0.1 } else { 0.0 }) for i in 0..16], 8)
+    for i in 0..6 {
+        k.use(GROVE_FRUIT, if i % 2 == 0 { GROVE_GOLD } else { GROVE_LIME })
+        k.orb(top.go(heading(f(i) * 1.05), r + 0.12).add(v3(0.0, -0.3 - 0.15 * f(i % 2), 0.0)), 0.17)
+    }
+    if crown { k.grove_palm_crown(top, 1.2 + tall * 0.22, k.dice.roll() * TAU, 0.0) }
+}
+
+fn Kit.grove_papaya(mut k: Kit, p: V3, h: f32) {
+    let lean = v3(k.dice.sway(0.3), 0.0, k.dice.sway(0.3))
+    let top = p.add(lean).add(v3(0.0, h, 0.0))
+    k.use(GROVE_BARK, GROVE_TAUPE)
+    k.tube([p.add(v3(0.0, -0.2, 0.0)), p.lerp(top, 0.5), top], [0.17, 0.13, 0.10], 8)
+    for i in 0..9 {
+        let o = heading(f(i) * 2.4)
+        let y = -0.35 - 0.11 * f(i)
+        k.use(GROVE_FRUIT, if i < 3 { GROVE_LIME } else if i < 5 { GROVE_GOLD } else if i % 2 == 0 { GROVE_TANGER } else { GROVE_MANGO })
+        k.ball(p.lerp(top, 1.0 + y / h).go(o, 0.24), v3(0.14, 0.22, 0.14), 8)
+    }
+    let spin = k.dice.roll() * TAU
+    for i in 0..10 {
+        let o = heading(spin + f(i) * 2.4)
+        let up = f(i) / 10.0
+        let tip = top.go(o, 1.15 - 0.5 * up).add(v3(0.0, 0.1 + 0.7 * up, 0.0))
+        k.wire([top, top.lerp(tip, 0.5).add(v3(0.0, 0.15, 0.0)), tip], 2.4, 6, 0.9)
+        let face = UPWARD.go(o, 0.5).norm()
+        for j in 0..7 {
+            let a = (f(j) - 3.0) * 0.62
+            let side = v3(-o.z, 0.0, o.x)
+            let e = o.mul(cos(a)).go(side, sin(a)).add(v3(0.0, -0.25 + 0.2 * up, 0.0)).norm()
+            k.use(GROVE_LEAVES, if up > 0.5 { GROVE_LIME } else if j % 2 == 0 { GROVE_LEAFY } else { GROVE_EMERALD })
+            k.leaf(tip, e, square(face, e), 0.75 - 0.08 * abs(f(j) - 3.0), 0.26)
+        }
+    }
+}
+
+fn Kit.grove_pineapple(mut k: Kit, p: V3, s: f32, c: u32) {
+    k.use(GROVE_FRUIT, c)
+    k.ball(p.add(v3(0.0, 0.2 * s, 0.0)), v3(0.14 * s, 0.2 * s, 0.14 * s), 8)
+    for i in 0..6 {
+        let o = heading(f(i) * 1.05)
+        let e = o.mul(0.6).add(v3(0.0, 1.0, 0.0)).norm()
+        k.use(GROVE_LEAVES, if i % 2 == 0 { GROVE_LEAFY } else { GROVE_JADE2 })
+        k.leaf(p.add(v3(0.0, 0.36 * s, 0.0)), e, square(o, e), 0.26 * s, 0.08 * s)
+    }
+}
+
+fn Kit.grove_pine_plant(mut k: Kit, p: V3, s: f32, ripe: bool) {
+    let spin = k.dice.roll() * TAU
+    for i in 0..11 {
+        let o = heading(spin + f(i) * 2.4)
+        let up = f(i) / 11.0
+        let e = o.add(v3(0.0, 0.5 + 1.3 * up, 0.0)).norm()
+        k.use(GROVE_LEAVES, nth([GROVE_JADE2, GROVE_EMERALD, GROVE_JADE, GROVE_LEAFY], i))
+        k.leaf(p, e, square(UPWARD.go(o, 0.5), e), s * (0.62 - 0.15 * up), s * 0.13)
+    }
+    if ripe { k.grove_pineapple(p.add(v3(0.0, 0.28 * s, 0.0)), s * 1.25, k.dice.pick([GROVE_GOLD, GROVE_MANGO, GROVE_GOLD, GROVE_OCHRE])) }
+}
+
+fn Kit.grove_bush(mut k: Kit, p: V3, r: f32, kind: u64, flower: u32) {
+    let colors = grove_crown(kind)
+    let c = p.add(v3(0.0, r * 0.5, 0.0))
+    let leaf_ = clamp(r * 0.36, 0.18, 0.30)
+    k.grove_clump(c, r, 0.8, leaf_, colors)
+    for i in 0..2 { k.grove_clump(c.go(RIGHT, (f(i) * 2.0 - 1.0) * r * 0.75).go(TOWARD, 0.2 * r).add(v3(0.0, -r * 0.2, 0.0)), r * 0.65, 0.8, leaf_, colors) }
+    if flower == 0 { return }
+    for i in 0..(r * 10.0).to_u64() + 3 {
+        let o = k.dice.ball()
+        o = v3(o.x, abs(o.y) * 0.9, o.z).norm()
+        if o.dot(TOWARD) < -0.2 { o = v3(-o.x, o.y, -o.z) }
+        k.bloom(c.add(o.per(v3(r * 1.15, r * 0.92, r * 1.15))), o.add(v3(0.0, 0.6, 0.0)).norm(), k.dice.span(0.26, 0.36), flower, GROVE_GOLD, 5)
+    }
+}
+
+fn Kit.grove_ginger(mut k: Kit, p: V3, s: f32, c: u32) {
+    let spin = k.dice.roll() * TAU
+    for i in 0..7 {
+        let o = heading(spin + f(i) * 2.4)
+        k.grove_paddle(grove_blade(p, o.mul(0.6).add(v3(0.0, 1.2, 0.0)), UPWARD.go(o, 1.0), s * k.dice.span(0.8, 1.1), s * 0.14, 0.45), nth([GROVE_EMERALD, GROVE_LEAFY, GROVE_EMERALD2], i), false)
+    }
+    for i in 0..3 {
+        let o = heading(spin + f(i) * 2.1)
+        let top = p.go(o, 0.25 * s).add(v3(0.0, s * (0.9 + 0.15 * f(i)), 0.0))
+        k.wire([p, top], 2.0, 6, 1.0)
+        k.use(GROVE_PETAL, c)
+        for j in 0..5 {
+            let m: f32 = if j % 2 == 0 { 1.0 } else { -1.0 }
+            let e = RIGHT.mul(m).add(v3(0.0, 0.8, 0.0)).norm()
+            k.leaf(top.add(v3(0.0, f(j) * 0.07 * s, 0.0)), e, square(EYE.mul(-1.0), e), 0.24 * s * (1.0 - 0.12 * f(j)), 0.12 * s)
+        }
+    }
+}

@@ -1,0 +1,21 @@
+namespace city
+
+pub fn altiplano() -> Room {
+    let k = Kit.new(505)
+    k.altiplano_land()
+    k.altiplano_crag()
+    k.altiplano_fields()
+    k.altiplano_harvest()
+    k.altiplano_gate()
+    k.altiplano_stair()
+    k.altiplano_rill()
+    for h in altiplano_houses() { k.altiplano_house(h) }
+    k.altiplano_cableway()
+    k.altiplano_square()
+    for i in 0..3 { k.altiplano_stall(i) }
+    k.altiplano_spread()
+    k.altiplano_grounds()
+    let day = Daylight { sun: v3(-0.40, 0.72, 0.58).norm(), sunlight: v3(2.9, 2.8, 2.65), skylight: v3(0.56, 0.62, 0.84) }
+    let tint = Tint { shade: v3(0.32, 0.32, 0.10), deep: v3(0.40, 0.42, 0.18), sun: v3(0.0, 0.015, 0.05), rich: 1.06 }
+    Room { kit: k, looks: altiplano_looks(), paints: altiplano_paints(), day, hand: Hand {}, tint, left: 19.0, right: 19.0, top: 27.0, bottom: 14.0 }
+}

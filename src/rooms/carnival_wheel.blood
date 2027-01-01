@@ -1,0 +1,200 @@
+namespace city
+
+const CARNIVAL_TERRACE: f32 = 1.3
+const CARNIVAL_HUB: f32 = 10.6
+const CARNIVAL_RIM: f32 = 6.9
+const CARNIVAL_OUT: f32 = 1.1
+const CARNIVAL_HANG: f32 = 2.05
+const CARNIVAL_CARS: u64 = 10
+const CARNIVAL_TENTH: u64 = 24
+
+fn carnival_wheel_at() -> Xf { vspot(-3.4, CARNIVAL_TERRACE, -9.4, -0.20) }
+
+fn carnival_car_at(u: f32) -> V3 {
+    let a = u * TAU
+    carnival_wheel_at().point(v3(cos(a) * CARNIVAL_RIM, CARNIVAL_HUB + sin(a) * CARNIVAL_RIM - CARNIVAL_HANG, CARNIVAL_OUT))
+}
+
+fn Kit.carnival_wheel(mut k: Kit, spin: f32) {
+    let back = k.put(turn_z(spin))
+    let R = CARNIVAL_RIM
+    let body: f32 = 5.6
+    k.use(CARNIVAL_PAINT, CARNIVAL_RED)
+    k.carnival_ring(body, 0.17, 0.0, 0.14, 100)
+    k.use(CARNIVAL_GILT, 0)
+    k.carnival_ring(body - 0.75, 0.09, 0.0, 0.09, 100)
+    k.use(CARNIVAL_WOOD, CARNIVAL_OAK)
+    k.carnival_ring(R, 0.10, -0.05, 0.09, 110)
+    k.carnival_ring(R, 0.08, -0.75, 0.07, 90)
+    k.carnival_ring(body, 0.10, -0.75, 0.08, 80)
+    k.use(CARNIVAL_PAINT, CARNIVAL_OXBLOOD)
+    k.carnival_ring(3.75, 0.13, 0.02, 0.11, 72)
+    k.use(CARNIVAL_WOOD, CARNIVAL_OAK)
+    k.carnival_ring(3.75, 0.08, -0.75, 0.07, 60)
+
+    for i in 0..CARNIVAL_CARS {
+        let b = k.put(turn_z(f(i) / f(CARNIVAL_CARS) * TAU))
+        let h = TAU / f(CARNIVAL_CARS) * 0.5
+        k.use(CARNIVAL_WOOD, CARNIVAL_CHESTNUT)
+        k.rod(v3(1.0, 0.0, -0.75), v3(R, 0.0, -0.75), 0.09, 6)
+        k.rod(v3(R, 0.0, -0.75), v3(R, 0.0, 0.0), 0.07, 5)
+        k.rod(v3(body, 0.0, -0.75), v3(body, 0.0, 0.0), 0.07, 5)
+        for j in 0..2 {
+            let a = h * f(j)
+            k.use(CARNIVAL_GILT, CARNIVAL_GOLD)
+            k.prism(carnival_almond(a + h * 0.5, 2.0, 3.75, 0.40), -0.22, -0.10)
+            k.use(CARNIVAL_GILT, CARNIVAL_SUN)
+            k.prism(carnival_almond(a, 2.0, 3.55, 0.40), -0.05, 0.10)
+            k.use(CARNIVAL_GILT, CARNIVAL_BUTTER)
+            k.prism(carnival_almond(a, 2.4, 3.25, 0.13), 0.10, 0.14)
+        }
+        k.use(CARNIVAL_PAINT, CARNIVAL_CREAM)
+        k.rod(v3(3.7, 0.0, 0.02), v3(R, 0.0, 0.02), 0.11, 8)
+        k.use(CARNIVAL_GILT, 0)
+        k.prism(carnival_almond(h, 3.8, body - 0.7, 0.40), -0.06, 0.04)
+        k.use(SOLAR_LEAF, 0)
+        k.prism(carnival_almond(h, 3.95, body - 0.85, 0.27), 0.04, 0.08)
+        k.use(CARNIVAL_WOOD, CARNIVAL_OAK)
+        for m in [0.0f32, 1.0] {
+            k.rod(carnival_polar(3.8, h * m + h * 0.12, -0.05), carnival_polar(body - 0.75, h * m + h * 0.88, -0.05), 0.045, 5)
+            k.rod(carnival_polar(3.8, h * m + h * 0.88, -0.05), carnival_polar(body - 0.75, h * m + h * 0.12, -0.05), 0.045, 5)
+        }
+        for j in 0..4 {
+            let a0 = f(j) * h * 0.5
+            let a1 = a0 + h * 0.5
+            let flip = j % 2 == 0
+            k.rod(carnival_polar(if flip { body } else { body - 0.75 }, a0, 0.0), carnival_polar(if flip { body - 0.75 } else { body }, a1, 0.0), 0.05, 5)
+        }
+        k.use(CARNIVAL_GILT, CARNIVAL_GOLD)
+        k.prism(carnival_ray(h, body - 0.1, R + 2.3, 0.85, 0.0), -0.30, -0.16)
+        k.use(CARNIVAL_GILT, CARNIVAL_SUN)
+        k.prism(carnival_ray(h, body + 0.1, R + 1.6, 0.52, 0.0), -0.16, -0.12)
+        k.use(CARNIVAL_GILT, CARNIVAL_BUTTER)
+        k.prism(carnival_ray(h, body + 0.2, R + 0.7, 0.20, 0.0), -0.12, -0.10)
+        k.use(CARNIVAL_PAINT, CARNIVAL_RED)
+        k.prism(carnival_ray(0.0, body - 0.1, R + 1.6, 0.62, 0.5), -0.50, -0.40)
+        k.use(CARNIVAL_PAINT, CARNIVAL_FLAME)
+        k.prism(carnival_ray(0.0, body + 0.1, R + 1.0, 0.28, 0.38), -0.40, -0.35)
+        k.use(CARNIVAL_WOOD, CARNIVAL_OAK)
+        for m in [1.0f32, -1.0] { k.rod(carnival_polar(body, m * h * 0.5, 0.0), v3(R - 0.1, 0.0, 0.0), 0.05, 5) }
+        for j in 0..2 {
+            let cb = k.put(turn_z((f(j) + 0.5) * h))
+            k.use(CARNIVAL_PAINT, CARNIVAL_CREAM)
+            k.prism([v2(body - 0.13, -0.5), v2(body + 0.13, -0.3), v2(body + 0.13, 0.3), v2(body - 0.13, 0.5)], 0.14, 0.17)
+            k.at = cb
+        }
+        k.use(CARNIVAL_GILT, 0)
+        k.carnival_disc(v3(R, 0.0, 0.08), 0.28, 0.16, 14)
+        k.rod(v3(R, 0.0, 0.1), v3(R, 0.0, CARNIVAL_OUT), 0.07, 6)
+        k.at = b
+    }
+    k.at = back
+}
+
+fn Kit.carnival_car(mut k: Kit, one: u32, two: u32, stage: Stage, who: u32, wave: bool) {
+    let r: f32 = 0.74
+    k.use(CARNIVAL_PAINT, CARNIVAL_CREAM)
+    k.lathe([v2(0.0, 0.10), v2(0.40, 0.12), v2(0.64, 0.36), v2(r, 0.80), v2(r - 0.06, 0.80), v2(0.56, 0.40), v2(0.0, 0.30)], 20)
+    for i in 0..7 {
+        let a = f(i) / 7.0 * TAU + PI / 7.0
+        let front = cos(a)
+        let top = mix(1.30, 0.92, sat(front * 0.8 + 0.4))
+        k.carnival_petal(CarnivalPetal { a, r0: 0.26, r1: r + 0.26, y0: 0.06, y1: top, w: 0.40, bulge: 0.24 }, CARNIVAL_PAINT, one, two)
+    }
+    for i in 0..6 {
+        let a = f(i) / 6.0 * TAU
+        k.carnival_petal(CarnivalPetal { a, r0: 0.15, r1: 0.70, y0: 0.0, y1: 0.42, w: 0.20, bulge: 0.20 }, CARNIVAL_PAINT, CARNIVAL_LEAF3, CARNIVAL_LEAF2)
+    }
+    k.use(CARNIVAL_GILT, 0)
+    k.ball(v3(0.0, 0.02, 0.0), v3(0.14, 0.13, 0.14), 10)
+    k.tube(curve([v3(0.0, 0.3, -0.55), v3(0.0, 1.0, -0.86), v3(0.0, 1.75, -0.70), v3(0.0, 2.12, -0.30), v3(0.0, CARNIVAL_HANG, 0.0)], 5), [0.06], 6)
+    k.orb(v3(0.0, CARNIVAL_HANG, 0.0), 0.13)
+    k.use(CARNIVAL_PAINT, CARNIVAL_LEAF2)
+    for m in [1.0f32, -1.0] { k.leaf(v3(0.0, 1.95, -0.55), v3(m, 0.3, 0.1).norm(), v3(0.0, 0.3, 1.0).norm(), 0.5, 0.24) }
+    let big = stage.folk[who.to_u64()].body.tall / 1.75
+    let seat: f32 = if big < 0.9 { 0.72 } else { 0.60 }
+    let p = seated(0.3, seat / big)
+    let o = p.hips.y
+    let pose = if wave { Pose { head: v3(0.15, -0.12, 0.0), right: arm_so(-0.45, 1.70 + o, 0.20, v3(-0.3, 1.0, 0.1), v3(0.0, 0.0, 1.0), 2), left: arm_to(0.25, 1.15 + o, 0.4, 1), ..p } }
+        else { Pose { head: v3(-0.2, -0.1, 0.0), left: arm_so(0.45, 1.62 + o, 0.2, v3(0.3, 1.0, 0.1), v3(0.0, 0.0, 1.0), 2), right: arm_so(-0.45, 1.62 + o, 0.2, v3(-0.3, 1.0, 0.1), v3(0.0, 0.0, 1.0), 2), ..p } }
+    let _ = k.person(stage.folk[who.to_u64()], pose, shift(0.0, 0.0, -0.10))
+}
+
+fn Kit.carnival_tower(mut k: Kit) {
+    let back = k.put(carnival_wheel_at())
+    let H = CARNIVAL_HUB
+    for m in [1.0f32, -1.0] {
+        let foot = if m < 0.0 { v3(-3.4, -0.2, -1.2) } else { v3(4.4, -0.2, -1.6) }
+        k.use(CARNIVAL_WOOD, CARNIVAL_OAK)
+        k.bough([foot, v3(foot.x * 0.55, H * 0.35, -1.5), v3(m * 1.0, H * 0.72, -1.6), v3(m * 0.2, H, -1.5)], 0.38, 0.22, 10)
+        k.use(CARNIVAL_STONE, 0)
+        k.carnival_drum(v3(foot.x, -0.1, foot.z), 0.65, 0.7, 16)
+        k.use(CARNIVAL_WOOD, CARNIVAL_CHESTNUT)
+        for j in 1..5 {
+            let t = f(j) / 5.0
+            let x = mix(foot.x, m * 0.4, t) * (1.0 - 0.15 * sin(t * PI))
+            let x2 = mix(foot.x, m * 0.4, t - 0.2) * (1.0 - 0.15 * sin((t - 0.2) * PI))
+            k.rod(v3(x, H * t, -1.55), v3(0.0, H * t, -1.55), 0.11, 6)
+            k.rod(v3(x2, H * (t - 0.2), -1.55), v3(0.0, H * t, -1.55), 0.08, 6)
+        }
+        for j in 0..2 {
+            let y = 1.6 + 1.8 * f(j)
+            let x = foot.x * (0.86 - 0.22 * f(j))
+            k.broad_leaf(v3(x, y, -1.5), v3(m, 0.0, 0.5 - 0.3 * f(j)), 2.0, 0.65, 0.5, 0.6, if j == 0 { CARNIVAL_LEAF2 } else { CARNIVAL_LEAF1 })
+        }
+    }
+    k.use(CARNIVAL_WOOD, CARNIVAL_OAK)
+    k.bough([v3(1.2, -0.2, -3.2), v3(0.6, H * 0.5, -2.3), v3(0.0, H, -1.5)], 0.32, 0.2, 10)
+    k.use(CARNIVAL_WOOD, CARNIVAL_CHESTNUT)
+    k.carnival_disc(v3(0.0, H, -0.9), 0.45, 2.4, 18)
+    k.use(CARNIVAL_PAINT, CARNIVAL_OXBLOOD)
+    k.carnival_disc(v3(0.0, H, -0.35), 1.5, 1.0, 32)
+    let f0 = k.put(shift(0.0, H, 0.45))
+    k.use(CARNIVAL_PAINT, CARNIVAL_RED)
+    k.carnival_disc(V3 {}, 2.05, 0.2, 40)
+    k.use(CARNIVAL_GILT, CARNIVAL_AMBER)
+    k.carnival_hoop(2.02, 0.1, 0.12, 48)
+    k.carnival_heart(1.66)
+    k.at = f0
+
+    let deck = H - CARNIVAL_RIM - CARNIVAL_HANG - 0.12
+    let z0 = CARNIVAL_OUT - 0.95
+    let z1 = CARNIVAL_OUT + 1.5
+    k.use(CARNIVAL_DECK, 0)
+    k.box(-2.6, deck - 0.18, z0, 2.6, deck, z1)
+    k.use(CARNIVAL_PAINT, CARNIVAL_OXBLOOD)
+    k.box(-2.65, deck - 0.5, z1 - 0.05, 2.65, deck - 0.05, z1 + 0.05)
+    k.use(CARNIVAL_GILT, 0)
+    for i in 0..7 { k.prism(star_plan(v2(-2.25 + 0.75 * f(i), deck - 0.27), 0.17, 0.08, 8), z1 + 0.05, z1 + 0.09) }
+    k.use(CARNIVAL_WOOD, CARNIVAL_CHESTNUT)
+    for x in [-2.4f32, 0.0, 2.4] { for z in [z0 + 0.2, z1 - 0.2] { k.block(x, -0.1, z, 0.22, deck, 0.22) } }
+    k.use(CARNIVAL_DECK, 0)
+    let s = k.put(shift(2.6, 0.0, CARNIVAL_OUT + 0.6).then(turn_y(PI * 0.5)))
+    k.stairs(-0.7, 0.7, deck, 0.0, 0.36, 8)
+    k.at = s
+    k.railing([v3(-2.6, deck, z0), v3(-2.6, deck, z1), v3(2.6, deck, z1), v3(2.6, deck, CARNIVAL_OUT + 1.3)], 0.9, 0.5, CARNIVAL_PAINT, CARNIVAL_CREAM)
+    for x in [-2.6f32, 2.6] { k.use(CARNIVAL_GILT, 0); k.orb(v3(x, deck + 1.0, z1), 0.14) }
+    for i in 0..5 { k.posy(-2.0 + f(i), 0.0, z1 - 0.3, 0.55, CARNIVAL_SUN, CARNIVAL_CHESTNUT) }
+    k.at = back
+}
+
+fn Kit.carnival_heart(mut k: Kit, r: f32) {
+    k.use(CARNIVAL_WOOD, CARNIVAL_CHESTNUT)
+    k.ball(v3(0.0, 0.0, 0.1), v3(r, r, 0.36), 32)
+    for j in 0..5 {
+        let q = 0.36 + 0.135 * f(j)
+        let n: u64 = 10 + 5 * j
+        let z = 0.1 + 0.36 * sqrt(max(1.0 - q * q, 0.0))
+        k.use(CARNIVAL_PAINT, nth([CARNIVAL_BAY, CARNIVAL_AMBER, CARNIVAL_BAY, CARNIVAL_GOLD, CARNIVAL_AMBER], j))
+        for i in 0..n {
+            let a = (f(i) + 0.5 * f(j % 2)) / f(n) * TAU
+            let s = 0.085 + 0.008 * f(j)
+            k.ball(v3(cos(a) * q * r, sin(a) * q * r, z), v3(s, s, 0.07), 8)
+        }
+    }
+    k.use(CARNIVAL_GILT, 0)
+    k.carnival_hoop(r, 0.14, 0.09, 48)
+    k.prism(star_plan(v2(0.0, 0.0), 0.62, 0.36, 12), 0.40, 0.50)
+    k.use(CARNIVAL_PAINT, CARNIVAL_RED)
+    k.ball(v3(0.0, 0.0, 0.52), v3(0.28, 0.28, 0.12), 14)
+}

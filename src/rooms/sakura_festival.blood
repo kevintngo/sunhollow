@@ -1,0 +1,164 @@
+namespace city
+
+fn Kit.sakura_nobori(mut k: Kit, p: V3, tall: f32, turn: f32, one: u32, two: u32) {
+    let m = spot(p.x, p.y, p.z, sakura_face(turn))
+    let back = k.put(m)
+    k.use(STONE, 0)
+    k.block(0.0, -0.1, 0.0, 0.3, 0.3, 0.3)
+    k.use(TIMBER, SAKURA_BAMBOO)
+    k.post(0.0, 0.0, 0.0, 0.04, tall)
+    k.rod(v3(0.0, tall - 0.1, 0.0), v3(0.7, tall - 0.1, 0.0), 0.025, 5)
+    k.moving(SAKURA_M_NOBORI, shift(0.04, tall - 0.12, 0.0), 0.6, tall * 0.62, one, two, 12, 2, 90.0)
+    k.stands_on(p.y)
+    k.at = back
+}
+
+fn Kit.sakura_pinwheels(mut k: Kit, m: Xf, wide: f32, n: u64) {
+    let back = k.put(m)
+    k.use(TIMBER, SAKURA_BAMBOO)
+    for i in 0..n { let p = sakura_pin_at(wide, n, i); k.rod(v3(p.x, -0.1, p.z), p, 0.015, 4) }
+    k.moving(SAKURA_M_PINWHEELS, Xf {}, wide, f(n), 0, 0, 8, 1, 100.0)
+    k.stands_on(m.o.y)
+    k.at = back
+}
+
+fn Kit.sakura_flags(mut k: Kit, a: V3, b: V3, sag: f32, shift_: u32, floor_: f32) {
+    let d = b.sub(a)
+    k.moving(SAKURA_M_FLAGS, spot(a.x, a.y, a.z, std.f32.atan2(-d.z, d.x)), d.len(), sag, shift_, 0, 12, 2, 80.0)
+    k.stands_on(floor_)
+}
+
+fn sakura_cart_at() -> Xf { vspot(2.2, 0.0, 9.9, 1.3) }
+
+const SAKURA_CART_Y: f32 = 0.55
+
+fn sakura_cart_drum() -> Xf { sakura_cart_at().then(shift(0.0, SAKURA_CART_Y, 0.45)) }
+
+fn Kit.sakura_drum_cart(mut k: Kit) {
+    let back = k.put(sakura_cart_at())
+    k.use(SAKURA_DECK, 0)
+    k.box(-0.75, SAKURA_CART_Y - 0.1, -1.1, 0.75, SAKURA_CART_Y, 1.1)
+    k.use(SAKURA_LACQUER, 0)
+    for m in [-1.0f32, 1.0] {
+        k.box(m * 0.75 - 0.04, SAKURA_CART_Y - 0.22, -1.12, m * 0.75 + 0.04, SAKURA_CART_Y - 0.08, 1.12)
+        k.beam(v3(m * 0.5, SAKURA_CART_Y - 0.15, 1.0), v3(m * 0.45, 0.2, 1.45), 0.07, 0.07)
+        for z in [-0.65f32, 0.65] {
+            let b = k.put(spot(m * 0.86, 0.36, z, PI * 0.5))
+            k.use(SAKURA_WOOD, 0)
+            k.prism_ring(0.29, 0.36, -0.04, 0.04, 20)
+            for i in 0..8 { let a = f(i) * 0.785; k.rod(V3 {}, v3(cos(a) * 0.3, sin(a) * 0.3, 0.0), 0.022, 4) }
+            k.use(SAKURA_GILT, 0)
+            k.orb(V3 {}, 0.07)
+            k.at = b
+        }
+        k.use(SAKURA_LACQUER, 0)
+        k.cloth(12, 2, 1.0, 0, { u, v => (SAKURA_SILK, if v > 0.5 && (u * 6.0).to_u64() % 2 == 0 { SAKURA_IVORY } else { SAKURA_INDIGO }) }, { u, v => v3(m * 0.8, SAKURA_CART_Y - 0.3 * v, mix(-1.05, 1.05, u)) })
+        k.use(TIMBER, SAKURA_BAMBOO)
+        if m > 0.0 { k.post(m * 0.68, SAKURA_CART_Y, -1.02, 0.035, 2.6) }
+    }
+    k.use(SAKURA_LACQUER, 0)
+    k.beam(v3(-0.5, 0.24, 1.4), v3(0.5, 0.24, 1.4), 0.06, 0.06)
+    let _ = k.put(shift(0.0, SAKURA_CART_Y, 0.45).then(sized(0.85)))
+    k.sakura_taiko()
+    k.at = back
+    let m = sakura_cart_at()
+    for s in [1.0f32] {
+        let p = m.point(v3(s * 0.68, SAKURA_CART_Y + 2.55, -1.02))
+        k.moving(SAKURA_M_NOBORI, spot(p.x, p.y, p.z, sakura_face(0.1)), 0.45, 1.1, if s < 0.0 { SAKURA_INDIGO } else { SAKURA_VERMILION }, SAKURA_IVORY, 12, 2, 90.0)
+    }
+}
+
+fn Kit.sakura_taiko(mut k: Kit) {
+    k.use(SAKURA_WOOD, 0)
+    for x in [-0.45f32, 0.45] {
+        k.beam(v3(x, 0.0, -0.4), v3(x * 0.8, 0.75, 0.0), 0.08, 0.08)
+        k.beam(v3(x, 0.0, 0.4), v3(x * 0.8, 0.75, 0.0), 0.08, 0.08)
+    }
+    k.beam(v3(-0.45, 0.2, 0.3), v3(0.45, 0.2, 0.3), 0.07, 0.07)
+    let b = k.put(shift(0.0, 1.05, 0.0).then(turn_x(PI * 0.5 - 0.25)))
+    k.use(SAKURA_LACQUER, SAKURA_CEDAR)
+    k.lathe([v2(0.42, -0.4), v2(0.5, -0.15), v2(0.52, 0.0), v2(0.5, 0.15), v2(0.42, 0.4)], 24)
+    k.use(SAKURA_SILK, SAKURA_IVORY)
+    k.turned(0.0, 0.4, 0.0, [v2(0.43, 0.0), v2(0.43, 0.02), v2(0.0, 0.02)], 24)
+    k.turned(0.0, -0.42, 0.0, [v2(0.0, 0.0), v2(0.43, 0.0), v2(0.43, 0.02)], 24)
+    k.use(SAKURA_GILT, 0)
+    k.hoop_level(v3(0.0, 0.36, 0.0), 0.45, 0.03)
+    k.hoop_level(v3(0.0, -0.36, 0.0), 0.45, 0.03)
+    k.use(INLAY, SAKURA_VERMILION)
+    k.floor(star_plan(v2(0.0, 0.0), 0.26, 0.16, 10), 0.43)
+    k.at = b
+}
+
+fn Kit.sakura_koto(mut k: Kit) {
+    k.use(TIMBER, SAKURA_CEDAR)
+    k.box(-0.9, 0.16, -0.15, 0.9, 0.26, 0.15)
+    k.use(SAKURA_WOOD, 0)
+    for x in [-0.7f32, 0.7] { k.block(x, 0.0, 0.0, 0.08, 0.16, 0.26) }
+    k.use(SAKURA_LACQUER, SAKURA_VERMILION)
+    for x in [-0.9f32, 0.9] { k.block(x, 0.15, 0.0, 0.08, 0.12, 0.32) }
+    for i in 0..7 {
+        let z = -0.11 + 0.036 * f(i)
+        k.wire([v3(-0.85, 0.29, z), v3(0.85, 0.29, z)], 1.0, 1, 0.9)
+        k.use(SAKURA_SILK, WHITE)
+        k.block(-0.3 + 0.07 * f(i), 0.26, z, 0.02, 0.04, 0.03)
+    }
+}
+
+fn sakura_on_stage(r: f32, t: f32, turn: f32) -> Xf { vspot(SAKURA_STAGE.x + r, SAKURA_STAGE_Y + 0.03, SAKURA_STAGE.y + t, turn) }
+fn sakura_taiko_at() -> Xf { sakura_on_stage(-0.95, -1.35, 1.35) }
+fn sakura_koto_at() -> Xf { sakura_on_stage(1.15, -1.05, -0.45) }
+
+fn Kit.sakura_heap(mut k: Kit, c: V3, r: f32) {
+    k.use(SAKURA_HEART, SAKURA_P3)
+    k.ball(c, v3(r * 0.85, r * 0.4, r * 0.85), 12)
+    k.use(SAKURA_BLOOM, 0)
+    for i in 0..70 {
+        let o = k.dice.ball()
+        let q = v3(o.x, abs(o.y), o.z)
+        k.dye = nth([SAKURA_P1, SAKURA_P2, SAKURA_P3, SAKURA_P4], i)
+        k.sakura_floret(c.add(q.per(v3(r, r * 0.5, r))), q.add(v3(0.0, 0.5, 0.0)).norm(), 0.13, 0)
+    }
+}
+
+fn sakura_heap_at() -> V3 { sakura_on(SAKURA_PLAY.x + 0.7, SAKURA_PLAY.y - 0.5) }
+
+fn Kit.sakura_festival(mut k: Kit) {
+    let back = k.put(sakura_taiko_at().then(sized(0.85)))
+    k.sakura_taiko()
+    k.at = sakura_koto_at()
+    k.sakura_koto()
+    k.use(SAKURA_SILK, SAKURA_INDIGO)
+    k.block(0.0, 0.0, -0.6, 0.6, 0.06, 0.6)
+    k.at = back
+    k.sakura_heap(sakura_heap_at(), 0.75)
+    k.sakura_drum_cart()
+
+    k.sakura_nobori(sakura_stall_at().point(v3(1.5, 0.0, -0.95)), 3.6, -0.2, SAKURA_INDIGO, SAKURA_IVORY)
+    k.sakura_nobori(ground_at(-12.9, -0.4), 4.2, 0.2, SAKURA_VERMILION, SAKURA_IVORY)
+    k.sakura_nobori(ground_at(8.6, 7.0), 3.4, -0.4, SAKURA_VERMILION, SAKURA_GOLD)
+
+    k.sakura_pinwheels(vspot(-6.0, 0.0, 5.0, 0.3), 1.8, 6)
+
+    let whirls: [(f32, f32, f32, f32, f32); 2] = [(-1.6, 0.4, -5.6, 1.2, 4.0), (13.0, 0.4, 0.6, 1.1, 3.6)]
+    for q in whirls { let p = vat(q.0, q.1, q.2); k.moving(SAKURA_M_SWIRL, shift(p.x, p.y, p.z), q.3, q.4, 0, 0, 16, 2, 60.0) }
+
+    k.moving(SAKURA_M_LEAP, vspot(-3.4, -SAKURA_DROP, 10.8, -1.2), 1.0, 0.0, SAKURA_KOI, 0, 20, 2, 100.0)
+    k.moving(SAKURA_M_LEAP, vspot(1.3, -SAKURA_DROP, -1.6, 0.3), 1.2, 0.0, SAKURA_VERMILION, 0, 20, 2, 100.0)
+    for q in [v3(-1.6, 0.7, 5.4), v3(3.2, 0.6, 3.6)] {
+        let p = vat(q.x, -SAKURA_DROP, q.z)
+        k.moving(SAKURA_M_EDDY, shift(p.x, p.y, p.z), q.y, 0.0, 0, 0, 12, 2, 80.0)
+    }
+    let p = vat(-2.0, -SAKURA_DROP, 2.5)
+    k.moving(M_RINGS, shift(p.x, p.y, p.z), 0.8, 0.0, 0, 0, 12, 2, 80.0)
+
+    let hang_: [(f32, f32, f32); 4] = [(-7.4, 7.9, 2.6), (-4.4, 6.2, 4.3), (-2.2, 9.5, 5.0), (5.6, 6.1, 4.0)]
+    for h in hang_ {
+        let q = sakura_t(h.0, h.1, h.2)
+        k.moving(SAKURA_M_TRESS, shift(q.x, q.y, q.z), 0.8, 2.6, 0, 0, 12, 2, 60.0)
+    }
+
+    let colors: [u32; 3] = [SAKURA_P2, SAKURA_P3, SAKURA_P4]
+    k.petals(vat(-6.0, 0.0, -1.0), 6.0, 7.0, 40, colors)
+    k.petals(vat(10.5, 1.0, -2.0), 3.0, 5.0, 14, colors)
+    k.petals(vat(1.0, 0.0, 6.0), 5.0, 6.0, 20, colors)
+}

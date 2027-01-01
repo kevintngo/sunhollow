@@ -1,0 +1,190 @@
+namespace city
+
+const CARNIVAL_STAGE: f32 = 0.7
+
+fn carnival_band_at() -> Xf { vspot(2.0, 0.0, -3.4, -0.25) }
+fn carnival_dance_at() -> V3 { ground_at(0.2, 0.9) }
+
+const CARNIVAL_DANCE_R: f32 = 2.4
+
+fn carnival_fount_at() -> V3 { ground_at(CARNIVAL_OVAL.x, CARNIVAL_OVAL.y) }
+fn carnival_arch_at() -> Xf { vspot(-1.4, 0.0, 12.5, -0.15) }
+
+const CARNIVAL_GATE: f32 = 1.7
+
+fn Kit.carnival_bandshell(mut k: Kit) {
+    let back = k.put(carnival_band_at())
+    let R: f32 = 2.5
+    let S = CARNIVAL_STAGE
+    let plan_: Vec<V2> = []
+    for i in 0..17 { let a = PI * 0.5 + f(i) / 16.0 * PI; plan_.push(v2(sin(a) * R, cos(a) * R * 0.8)) }
+    for i in 1..12 { let a = -PI * 0.5 + f(i) / 12.0 * PI; plan_.push(v2(sin(a) * R, cos(a) * 1.3)) }
+    k.use(CARNIVAL_WOOD, CARNIVAL_CHESTNUT)
+    k.skirt(plan_, 0.0, S, true)
+    k.use(CARNIVAL_DECK, 0)
+    k.floor(plan_, S)
+    k.use(CARNIVAL_GILT, 0)
+    k.tube([v3(plan_[i % plan_.len()].x, S, plan_[i % plan_.len()].y) for i in 0..plan_.len() + 1], [0.06], 6)
+    for i in 0..6 {
+        let a0 = -PI * 0.5 + f(i) / 6.0 * PI
+        let a1 = a0 + PI / 6.0
+        let p = v3(sin(a0) * (R + 0.04), S - 0.08, cos(a0) * 1.34)
+        let q = v3(sin(a1) * (R + 0.04), S - 0.08, cos(a1) * 1.34)
+        let c = CARNIVAL_CREAM
+        k.cloth(8, 2, 1.0, 0, { _, _ => (CARNIVAL_CLOTH, c) }, { u, v => p.lerp(q, u).add(v3(0.0, -v * (0.08 + 0.36 * sin(u * PI)), 0.02)) })
+    }
+    let rings: u64 = 5
+    for j in 0..rings {
+        let r0 = R * (1.0 - 0.17 * f(j))
+        let r1 = R * (1.0 - 0.17 * f(j + 1)) + 0.12
+        let d0 = -0.2 - 0.30 * f(j)
+        let c = nth([CARNIVAL_AMBER, CARNIVAL_CREAM, CARNIVAL_GOLD, CARNIVAL_CREAM, CARNIVAL_AMBER], j)
+        k.cloth(32, 3, 1.0, 0, { _, _ => (CARNIVAL_INSIDE, c) }, { u, v =>
+            let a = u * PI
+            let r = mix(r0, r1, v)
+            v3(cos(a) * r, S + sin(a) * r * 1.25, d0 - 0.36 * v)
+        })
+    }
+    k.use(CARNIVAL_INSIDE, CARNIVAL_BRONZE)
+    k.decal([v2(cos(f(i) / 16.0 * PI) * 0.8, S + sin(f(i) / 16.0 * PI) * 1.0) for i in 0..17], -1.72)
+    k.use(CARNIVAL_ROOF, 0)
+    k.skin(24, 8, { _, _ => (CARNIVAL_ROOF, 0u32) }, { u, v => v2(u * 8.0, v * 4.0) }, { u, v =>
+        let a = u * PI
+        let e = v * PI * 0.5
+        v3(cos(a) * (R + 0.08) * cos(e), S + sin(a) * (R + 0.08) * 1.25 * cos(e), -0.2 - 1.85 * sin(e))
+    })
+    let f0 = k.put(shift(0.0, S, -0.15).then(scale(1.0, 1.25, 1.0)))
+    k.use(CARNIVAL_GILT, 0)
+    k.tube([carnival_polar(R + 0.05, f(i) / 32.0 * PI, 0.0) for i in 0..33], [0.12], 8)
+    for i in 0..13 {
+        let a = (f(i) + 0.5) / 13.0 * PI
+        if i % 2 == 0 { k.use(CARNIVAL_GILT, CARNIVAL_GOLD); k.prism(carnival_ray(a, R, R + 1.0, 0.26, 0.0), -0.08, 0.04) }
+        else { k.use(CARNIVAL_PAINT, CARNIVAL_AMBER); k.prism(carnival_ray(a, R, R + 0.75, 0.22, 0.12), -0.08, 0.0) }
+    }
+    k.at = f0
+    k.use(CARNIVAL_DECK, 0)
+    let s = k.put(shift(-R + 0.1, 0.0, -0.1).then(turn_y(-PI * 0.5)))
+    k.stairs(-0.5, 0.5, S, 0.0, 0.3, 4)
+    k.at = s
+    k.at = back
+}
+
+fn Kit.carnival_dancefloor(mut k: Kit) {
+    let c = carnival_dance_at()
+    let R = CARNIVAL_DANCE_R
+    let y: f32 = 0.06
+    k.use(CARNIVAL_PAINT, CARNIVAL_BRONZE)
+    k.carnival_drum(c, R + 0.12, y - 0.01, 48)
+    k.use(INLAY, CARNIVAL_CREAM)
+    k.floor(ring2(c.x, c.z, R, 48), y)
+    let m = v2(c.x, c.z)
+    k.use(INLAY, CARNIVAL_SUN)
+    k.floor(star_plan(m, R * 0.95, R * 0.62, 16), y + 0.006)
+    k.use(INLAY, CARNIVAL_AMBER)
+    k.floor([m.add(v2(cos(f(i) / 24.0 * TAU + 0.13), sin(f(i) / 24.0 * TAU + 0.13)).mul(if i % 2 == 0 { R * 0.72 } else { R * 0.46 })) for i in 0..24], y + 0.012)
+    k.use(INLAY, CARNIVAL_CREAM)
+    k.floor(ring2(c.x, c.z, R * 0.42, 36), y + 0.018)
+    k.use(INLAY, CARNIVAL_GOLD)
+    k.floor(ring2(c.x, c.z, R * 0.26, 28), y + 0.024)
+    for i in 0..16 {
+        let a = (f(i) + 0.5) / 16.0 * TAU
+        let p = m.add(v2(cos(a), sin(a)).mul(R * 0.86))
+        k.use(INLAY, CARNIVAL_AMBER)
+        k.floor(ring2(p.x, p.y, 0.13, 10), y + 0.006)
+    }
+}
+
+fn Kit.carnival_fountain(mut k: Kit) {
+    let c = carnival_fount_at()
+    let back = k.put(shift(c.x, 0.0, c.z))
+    let R: f32 = 1.75
+    k.use(CARNIVAL_TILE, 0)
+    k.lathe([v2(R, 0.0), v2(R, 0.5)], 40)
+    k.use(CARNIVAL_STONE, 0)
+    k.lathe([v2(R + 0.02, 0.48), v2(R + 0.12, 0.52), v2(R + 0.12, 0.62), v2(R - 0.22, 0.62), v2(R - 0.22, 0.40)], 40)
+    k.use(WATER, 0)
+    k.lathe([v2(R - 0.2, 0.48), v2(0.0, 0.48)], 32)
+    k.use(CARNIVAL_STONE, 0)
+    k.lathe([v2(0.45, 0.4), v2(0.30, 0.7), v2(0.20, 1.2), v2(0.28, 1.45), v2(0.9, 1.75), v2(1.0, 1.9), v2(0.9, 1.9), v2(0.0, 1.8)], 28)
+    k.lathe([v2(0.16, 1.8), v2(0.12, 2.4), v2(0.5, 2.65), v2(0.55, 2.78), v2(0.0, 2.72)], 20)
+    k.use(WATER, 0)
+    k.lathe([v2(0.92, 1.87), v2(0.0, 1.87)], 24)
+    k.lathe([v2(0.5, 2.76), v2(0.0, 2.76)], 16)
+    k.use(CARNIVAL_GILT, 0)
+    k.carnival_band(v3(0.0, 1.9, 0.0), 1.0, 0.05, 32)
+    k.carnival_band(v3(0.0, 2.78, 0.0), 0.55, 0.04, 20)
+    k.turned(0.0, 2.7, 0.0, [v2(0.12, 0.0), v2(0.06, 0.3), v2(0.14, 0.42), v2(0.0, 0.55)], 12)
+    for i in 0..10 {
+        let a = f(i) / 10.0 * TAU
+        k.strand([carnival_round(1.0 + 0.25 * sqrt(f(j) / 6.0), a, 1.9 - 1.4 * sq(f(j) / 6.0)) for j in 0..7], 4.0, if i % 2 == 0 { 1 } else { hard(P_DOVE) })
+        if i % 2 == 0 { k.strand([carnival_round(0.55 + 0.2 * sqrt(f(j) / 5.0), a + 0.3, 2.78 - 0.9 * sq(f(j) / 5.0)) for j in 0..6], 3.0, 1) }
+        k.splash(carnival_round(1.25, a, 0.5), 0.5)
+    }
+    k.ripples(0.0, 0.48, 0.0, 1.4, 1.4, 14)
+    k.at = back
+    k.moving(CARNIVAL_M_FOUNT, shift(c.x, 0.0, c.z), 1.0, 0.0, 0, 0, 12, 1, 90.0)
+}
+
+fn Kit.carnival_arch(mut k: Kit) {
+    let g = carnival_arch_at()
+    let back = k.put(g)
+    let half = CARNIVAL_GATE
+    let H: f32 = 3.0
+    for m in [1.0f32, -1.0] {
+        let b = k.put(shift(m * half, 0.0, 0.0))
+        k.use(CARNIVAL_STONE, 0)
+        k.carnival_drum(V3 {}, 0.58, 0.5, 16)
+        k.carnival_wall(0.44, 0.36, 0.5, H, 0.0, TAU, 10, CARNIVAL_PAINT, CARNIVAL_RED, CARNIVAL_CREAM)
+        k.use(CARNIVAL_GILT, 0)
+        for y in [0.55f32, 1.8, H] { k.carnival_band(v3(0.0, y, 0.0), 0.44, 0.07, 20) }
+        k.carnival_tent(0.64, H, 0.04, 1.3, 10, 0.8, CARNIVAL_RED, CARNIVAL_RED_DEEP, 0.0)
+        k.carnival_hem(0.64, H + 0.02, 0.22, 10, CARNIVAL_CREAM, CARNIVAL_CREAM, 0.0)
+        k.carnival_flag(v3(0.0, H + 1.2, 0.0), 0.8, 1.1, CARNIVAL_RED, CARNIVAL_CREAM)
+        k.at = b
+        k.planter(m * (half + 0.1), 0.0, -0.95, 0.32, CARNIVAL_BAY, CARNIVAL_SUN)
+    }
+    let S: f32 = 2.5
+    let rise: f32 = 1.0
+    let arc = [v3(cos(f(i) / 24.0 * PI) * half, S + sin(f(i) / 24.0 * PI) * rise, 0.0) for i in 0..25]
+    k.use(CARNIVAL_PAINT, CARNIVAL_OXBLOOD)
+    k.sweep(arc, [v2(-0.28, -0.12), v2(0.28, -0.12), v2(0.28, 0.12), v2(-0.28, 0.12), v2(-0.28, -0.12)], v3(0.0, 0.0, 1.0), false)
+    k.use(CARNIVAL_GILT, 0)
+    for o in [-0.28f32, 0.28] { k.tube([v3(cos(f(i) / 24.0 * PI) * (half + o), S + sin(f(i) / 24.0 * PI) * (rise + o), 0.12) for i in 0..25], [0.05], 6) }
+    for i in 1..8 {
+        let a = f(i) / 8.0 * PI
+        let lb = k.put(shift(cos(a) * half, S + sin(a) * rise, 0.0).then(turn_z(a - PI * 0.5)))
+        k.use(CARNIVAL_PAINT, CARNIVAL_CREAM)
+        k.prism([v2(-0.24, 0.0), v2(0.0, -0.17), v2(0.24, 0.0), v2(0.0, 0.17)], 0.12, 0.16)
+        k.at = lb
+    }
+    k.garland([v3(cos(f(i) / 12.0 * PI) * (half - 0.1), S - 0.3 + sin(f(i) / 12.0 * PI) * (rise - 0.05), 0.1) for i in 0..13], 0.15, 30.0, [CARNIVAL_LEAF1, CARNIVAL_LEAF2, CARNIVAL_LEAF3], CARNIVAL_SUN, 0.3)
+    k.use(CARNIVAL_GILT, 0)
+    k.rod(v3(0.0, S + rise + 0.1, 0.0), v3(0.0, S + rise + 0.5, 0.0), 0.08, 6)
+    k.at = back
+    k.moving(CARNIVAL_M_SUN, g.then(shift(0.0, S + rise + 0.55, 0.35)), 1.05, 0.0, 0, 0, 12, 2, 90.0)
+    for m in [1.0f32, -1.0] { k.carnival_hedge(carnival_hedge_line(m), if m < 0.0 { CARNIVAL_RED } else { CARNIVAL_SUN }) }
+}
+
+fn Kit.carnival_hedge(mut k: Kit, line: [V2], flower: u32) {
+    let long: f32 = 0.0
+    for i in 1..line.len() { long += line[i].sub(line[i - 1]).len() }
+    let pts = [v3(q.x, 0.0, q.y) for q in line]
+    let n = umax((long / 0.42).to_u64(), 2)
+    for i in 0..n + 1 {
+        let p = along_line(pts, f(i) / f(n))
+        let r = 0.46 + 0.04 * sin(f(i) * 2.0)
+        k.clump(p.add(v3(0.0, 0.42, 0.0)), r, 1.0, 0.17, carnival_greens())
+        for j in 0..3 {
+            let o = heading(k.dice.roll() * TAU).add(v3(0.0, k.dice.span(0.1, 1.2), 0.0)).norm()
+            if o.dot(TOWARD) < -0.2 { o = v3(-o.x, o.y, -o.z) }
+            k.bloom(p.add(v3(0.0, 0.42, 0.0)).go(o, r * 1.08), o.add(v3(0.0, 0.5, 0.0)).norm(), k.dice.span(0.2, 0.28), if j == 2 { CARNIVAL_WHITE } else { flower }, CARNIVAL_GOLD, 5)
+        }
+    }
+    let e = pts[pts.len() - 1].go(pts[pts.len() - 1].sub(pts[pts.len() - 2]).norm(), 0.4)
+    k.use(CARNIVAL_PAINT, CARNIVAL_CREAM)
+    k.block(e.x, 0.0, e.z, 0.3, 1.1, 0.3)
+    k.use(CARNIVAL_PAINT, CARNIVAL_OXBLOOD)
+    k.block(e.x, 1.1, e.z, 0.4, 0.1, 0.4)
+    k.use(CARNIVAL_GILT, 0)
+    k.orb(e.add(v3(0.0, 1.36, 0.0)), 0.17)
+}

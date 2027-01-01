@@ -1,0 +1,193 @@
+namespace city
+
+const GORGE_SHED_FLOOR: f32 = 0.25
+const GORGE_BELT: V3 = V3 { x: 0.1, y: 1.15, z: 1.25 }
+const GORGE_BELT_HALF: f32 = 1.1
+
+fn gorge_apples(i: u64) -> Vec<u32> {
+    match i % 3 {
+        0 => [GORGE_CRIMSON, GORGE_VERMILION, GORGE_CRIMSON]
+        1 => [GORGE_PIPPIN, GORGE_LICHEN, GORGE_PIPPIN]
+        _ => [GORGE_GOLD, GORGE_AMBER, GORGE_EMBER]
+    }
+}
+
+fn Kit.gorge_bin(mut k: Kit, x: f32, y: f32, z: f32, w: f32, h: f32, kind: u64) {
+    let a = w * 0.5
+    let b = w * 0.38
+    k.use(TIMBER, GORGE_BARK)
+    k.box(x - a + 0.03, y, z - b + 0.03, x + a - 0.03, y + h - 0.05, z + b - 0.03)
+    k.use(TIMBER, HONEYWOOD)
+    for i in 0..3 {
+        let y0 = y + h * f(i) / 3.0 + 0.02
+        k.box(x - a, y0, z - b, x + a, y0 + h / 3.0 - 0.05, z + b)
+    }
+    k.use(TIMBER, CEDAR)
+    for sx in [-a, a] { for sz in [-b, b] { k.block(x + sx, y, z + sz, 0.07, h, 0.07) } }
+    k.heap(x - a + 0.06, z - b + 0.06, x + a - 0.06, z + b - 0.06, y + h - 0.06, 0.085, 0.12, gorge_apples(kind), k.dice.seed())
+}
+
+fn Kit.gorge_gable_roof(mut k: Kit, c: V3, rx: f32, rz: f32, rise: f32, wall_x: f32, wall_z: f32) {
+    let top = c.add(v3(0.0, rise, 0.0))
+    k.gorge_roof(c.add(v3(-rx, 0.0, rz)), c.add(v3(rx, 0.0, rz)), top.add(v3(rx, 0.0, 0.0)), top.add(v3(-rx, 0.0, 0.0)), 0)
+    k.gorge_roof(c.add(v3(rx, 0.0, -rz)), c.add(v3(-rx, 0.0, -rz)), top.add(v3(-rx, 0.0, 0.0)), top.add(v3(rx, 0.0, 0.0)), 0)
+    k.use(TIMBER, GORGE_AUBERGINE)
+    k.rod(top.add(v3(-rx - 0.1, 0.06, 0.0)), top.add(v3(rx + 0.1, 0.06, 0.0)), 0.1, 8)
+    let slope = GorgeSlope { a: c.add(v3(0.0, 0.0, rz)), b: c.add(v3(1.0, 0.0, rz)), c: top.add(v3(1.0, 0.0, 0.0)), d: top, n: V3 {} }
+    let v0 = 1.0 - wall_z / rz
+    let y0 = slope.at(0.0, v0).y - 0.12
+    let gable: Vec<V2> = [v2(-wall_z, y0 - 0.1), v2(wall_z, y0 - 0.1)]
+    for i in 0..7 { let p = slope.at(0.0, mix(v0, 1.0, f(i) / 6.0)); gable.push(v2(p.z - c.z, p.y - 0.1)) }
+    for i in 1..7 { let p = slope.at(0.0, mix(1.0, v0, f(i) / 6.0)); gable.push(v2(c.z - p.z, p.y - 0.1)) }
+    for m in [-1.0f32, 1.0] {
+        let b = k.put(spot(c.x + m * wall_x, 0.0, c.z, PI * 0.5))
+        k.use(GORGE_WALL, 0)
+        k.prism(gable, -0.06, 0.06)
+        k.at = b
+    }
+}
+
+fn Kit.gorge_shed(mut k: Kit) {
+    let ax: f32 = 2.0
+    let az: f32 = 1.35
+    let fl = GORGE_SHED_FLOOR
+    let eave: f32 = 3.6
+    k.use(GORGE_MASONRY, 0)
+    k.box(-ax - 0.15, -0.3, -az - 0.1, ax + 0.15, fl - 0.1, az + 0.6)
+    k.use(DECK, 0)
+    k.box(-ax - 0.2, fl - 0.1, -az - 0.15, ax + 0.2, fl, az + 0.65)
+    k.use(GORGE_INSIDE, 0)
+    k.box(-ax, fl, -az - 0.05, ax, eave, -az + 0.05)
+    k.box(-ax - 0.05, fl, -az, -ax + 0.05, eave, az)
+    k.use(TIMBER, GORGE_BARK)
+    for x in [-ax, ax] { for z in [-az, az] { k.block(x, fl, z, 0.2, eave - fl, 0.2) } }
+    for z in [-az, az] { k.beam(v3(-ax - 0.2, eave, z), v3(ax + 0.2, eave, z), 0.16, 0.2) }
+    for x in [-ax, ax] { k.beam(v3(x, eave, -az - 0.2), v3(x, eave, az + 0.2), 0.16, 0.2) }
+    for m in [-1.0f32, 1.0] { k.beam(v3(m * ax, eave - 0.7, az), v3(m * (ax - 0.6), eave, az), 0.1, 0.1) }
+    k.beam(v3(ax, eave - 0.7, az), v3(ax, eave, az - 0.6), 0.1, 0.1)
+    k.gorge_gable_roof(v3(0.0, eave + 0.05, -0.25), ax + 0.4, az + 0.25, 1.7, ax, az - 0.3)
+    let g = k.put(spot(ax + 0.07, eave + 0.75, -0.25, PI * 0.5))
+    k.use(INLAY, GORGE_PLUM)
+    k.decal(ring2(0.0, 0.0, 0.46, 24), 0.01)
+    k.sun_disc(v3(0.0, 0.0, 0.03), 0.42)
+    k.at = g
+    k.gorge_finial(v3(ax + 0.3, eave + 1.8, -0.25), 0.8)
+    k.awning(v3(-ax, eave, az + 0.1), v3(ax, eave, az + 0.1), v3(0.0, -0.12, 0.35), 10, GORGE_VERMILION, GORGE_CREAM)
+
+    let c = GORGE_BELT
+    let h = GORGE_BELT_HALF
+    k.use(TIMBER, CEDAR)
+    for x in [-h + 0.1, h - 0.1] { for z in [-0.3f32, 0.3] { k.block(c.x + x, fl, c.z + z, 0.1, c.y - fl, 0.1) } }
+    k.use(ENAMEL, GORGE_JADE)
+    for z in [-0.38f32, 0.32] { k.box(c.x - h, c.y - 0.14, c.z + z, c.x + h, c.y + 0.08, c.z + z + 0.06) }
+    k.use(ENAMEL, CHARCOAL)
+    k.box(c.x - h, c.y - 0.1, c.z - 0.32, c.x + h, c.y, c.z + 0.32)
+    k.use(TIMBER, HONEYWOOD)
+    k.block(c.x - h - 0.3, fl, c.z, 0.3, c.y - fl + 0.1, 0.3)
+    k.taper(c.x - h - 0.3, c.y + 0.1, c.z, 0.35, 0.4, 0.6, 0.75, 0.9)
+    k.heap(c.x - h - 0.6, c.z - 0.38, c.x - h, c.z + 0.38, c.y + 0.66, 0.09, 0.12, [GORGE_CRIMSON, GORGE_PIPPIN, GORGE_GOLD], 5)
+    k.gorge_bin(c.x + h + 0.4, fl, c.z, 0.7, 0.6, 0)
+    k.moving(GORGE_M_BELT, shift(c.x, c.y, c.z), h, 0.0, 0, 0, 12, 2, 90.0)
+    k.stands_on(GORGE_SHELF + fl)
+
+    for i in 0..4 { k.gorge_bin(-1.4 + 0.93 * f(i), fl, -az + 0.4, 0.8, 0.55, i) }
+    for i in 0..2 { k.gorge_bin(-1.4 + 2.79 * f(i), fl + 0.62, -az + 0.4, 0.75, 0.45, i + 1) }
+    k.gorge_bin(ax + 0.75, 0.0, -0.6, 0.8, 0.55, 1)
+    k.gorge_bin(ax + 0.75, 0.0, 0.2, 0.8, 0.55, 2)
+    k.lamp(v3(0.0, 2.8, 1.0), 1.6, 0.4, 5.0, v3(1.0, 0.95, 0.88))
+}
+
+fn Kit.gorge_stall(mut k: Kit) {
+    let ax: f32 = 1.25
+    let az: f32 = 0.9
+    let eave: f32 = 3.0
+    k.use(TIMBER, GORGE_BARK)
+    for x in [-ax, ax] { for z in [-az, az] { k.block(x, 0.0, z, 0.12, eave, 0.12) } }
+    for z in [-az, az] { k.beam(v3(-ax - 0.1, eave, z), v3(ax + 0.1, eave, z), 0.1, 0.14) }
+    k.use(GORGE_WALL, GORGE_JADE)
+    k.box(-ax, 0.0, -az - 0.04, ax, 1.3, -az + 0.04)
+    k.gorge_gable_roof(v3(0.0, eave, -0.2), ax + 0.25, az + 0.1, 0.95, ax, az - 0.3)
+    k.gorge_finial(v3(0.0, eave + 1.0, -0.2), 0.6)
+    k.awning(v3(-ax - 0.1, eave, az + 0.05), v3(ax + 0.1, eave, az + 0.05), v3(0.0, -0.1, 0.3), 8, GORGE_VERMILION, GORGE_GOLD)
+    k.use(GORGE_WALL, GORGE_JADE)
+    k.box(-ax, 0.0, az - 0.25, ax, 0.9, az + 0.2)
+    k.use(DECK, 0)
+    k.box(-ax - 0.08, 0.9, az - 0.35, ax + 0.08, 0.97, az + 0.3)
+    let fr = k.put(shift(0.0, 0.0, 0.2))
+    k.use(INLAY, GORGE_CREAM)
+    k.decal(ring2(0.0, 0.47, 0.36, 20), az + 0.01)
+    k.use(INLAY, GORGE_CRIMSON)
+    k.decal(ring2(0.0, 0.44, 0.22, 16), az + 0.02)
+    k.use(INLAY, GORGE_MOSS_DEEP)
+    k.decal([v2(0.0, 0.64), v2(0.16, 0.7), v2(0.2, 0.8), v2(0.05, 0.75)], az + 0.02)
+    for i in 0..4 { k.gorge_bottle(v3(-1.0 + 0.2 * f(i), 0.97, az - 0.15 + 0.12 * f(i % 2)), 1.2) }
+    k.pot(0.15, 0.97, az - 0.25, 1.0, 0, GORGE_COBALT, GORGE_CREAM)
+    k.fruit_tray(0.75, 1.02, az - 0.2, 0.7, 0.5, 0.2, 0.075, gorge_apples(0), 3)
+    k.at = fr
+    k.use(TIMBER, GORGE_BARK)
+    k.box(-ax + 0.1, 0.0, -az + 0.05, ax - 0.1, 0.5, -az + 0.5)
+    for i in 0..2 { k.tun(-0.8 + 1.6 * f(i), 0.5, -az + 0.3, 0.28, 0.45, true) }
+    k.gorge_bin(ax + 0.6, 0.0, 0.2, 0.75, 0.5, 0)
+    k.gorge_cask(-ax - 0.45, 0.0, 0.3, 0.3, 0.75)
+}
+
+fn Kit.gorge_bottle(mut k: Kit, p: V3, s: f32) {
+    k.use(FRUIT, GORGE_AMBER)
+    k.turned(p.x, p.y, p.z, [v2(0.07 * s, 0.0), v2(0.07 * s, 0.18 * s), v2(0.025 * s, 0.25 * s), v2(0.025 * s, 0.32 * s), v2(0.0, 0.32 * s)], 8)
+    k.use(ENAMEL, GORGE_CRIMSON)
+    k.turned(p.x, p.y + 0.06 * s, p.z, [v2(0.073 * s, 0.0), v2(0.073 * s, 0.08 * s)], 8)
+}
+
+fn Kit.gorge_flagpole(mut k: Kit, p: V3, tall: f32, one: u32, two: u32) {
+    k.use(TIMBER, GORGE_BARK)
+    k.post(p.x, p.y - 0.1, p.z, 0.07, tall + 0.1)
+    k.use(METAL, BRASS)
+    k.orb(p.add(v3(0.0, tall + 0.05, 0.0)), 0.09)
+    k.pennant(p.add(v3(0.0, tall - 0.3, 0.0)), 1.5, 0.55, one, two)
+}
+
+fn gorge_race_a() -> V3 { ground_at(3.7, 11.6) }
+fn gorge_race_b() -> V3 { ground_at(1.1, 13.9) }
+fn gorge_race_side() -> V3 { let d = gorge_race_b().sub(gorge_race_a()).norm(); v3(-d.z, 0.0, d.x) }
+fn gorge_tub_at() -> V3 { ground_at(1.3, 11.0) }
+
+fn Kit.gorge_games(mut k: Kit) {
+    let a = gorge_race_a()
+    let b = gorge_race_b()
+    let s = gorge_race_side()
+    let d = b.sub(a).norm()
+    k.use(INLAY, GORGE_CREAM)
+    for m in [-1.0f32, 0.0, 1.0] {
+        let p = a.go(d, -0.5).go(s, m).add(v3(0.0, 0.025, 0.0))
+        let q = b.go(d, 0.5).go(s, m).add(v3(0.0, 0.025, 0.0))
+        k.flat([p.go(s, -0.04), q.go(s, -0.04), q.go(s, 0.04), p.go(s, 0.04)])
+    }
+    for e in [a.go(d, -0.5), b.go(d, 0.5)] {
+        let p = e.add(v3(0.0, 0.03, 0.0))
+        k.use(INLAY, GORGE_CREAM)
+        k.flat([p.go(s, -1.0).go(d, -0.07), p.go(s, 1.0).go(d, -0.07), p.go(s, 1.0).go(d, 0.07), p.go(s, -1.0).go(d, 0.07)])
+    }
+    for m in [-1.05f32, 1.05] {
+        let p = b.go(d, 0.45).go(s, m)
+        k.use(TIMBER, GORGE_BARK)
+        k.post(p.x, 0.0, p.z, 0.05, 1.1)
+        k.use(ENAMEL, GORGE_VERMILION)
+        k.orb(p.add(v3(0.0, 1.15, 0.0)), 0.09)
+    }
+    k.wire([b.go(d, 0.45).go(s, -1.05).add(v3(0.0, 0.9, 0.0)), b.go(d, 0.45).add(v3(0.0, 0.82, 0.0)), b.go(d, 0.45).go(s, 1.05).add(v3(0.0, 0.9, 0.0))], 4.0, 10, 1.0)
+    let ends: [V3; 2] = [ground_at(0.3, 10.2), ground_at(4.6, 10.6)]
+    for i in 0..2 { k.gorge_flagpole(ends[i], 3.0, if i == 0 { GORGE_COBALT } else { GORGE_VERMILION }, GORGE_GOLD) }
+    k.bunting(ends[0].add(v3(0.0, 2.6, 0.0)), ends[1].add(v3(0.0, 2.6, 0.0)), 0.4, [GORGE_VERMILION, GORGE_GOLD, GORGE_COBALT, GORGE_JADE], 5)
+
+    let t = gorge_tub_at()
+    k.use(CASK, 0)
+    k.turned(t.x, 0.0, t.z, [v2(0.55, 0.0), v2(0.68, 0.5), v2(0.62, 0.5), v2(0.6, 0.4)], 22)
+    k.use(WATER, 0)
+    k.turned(t.x, 0.0, t.z, [v2(0.61, 0.42), v2(0.0, 0.42)], 22)
+    k.use(METAL, CHARCOAL)
+    k.hoop_level(t.add(v3(0.0, 0.14, 0.0)), 0.6, 0.025)
+    k.hoop_level(t.add(v3(0.0, 0.38, 0.0)), 0.66, 0.025)
+    k.moving(GORGE_M_BOB, shift(t.x, 0.42, t.z), 0.45, 0.0, 0, 0, 12, 2, 110.0)
+    let hp = t.add(ground_at(-0.5, -1.05))
+    k.hamper(hp.x, 0.0, hp.z, 0.3, gorge_apples(0))
+}

@@ -1,0 +1,174 @@
+namespace city
+
+const TULIP_ROUND: u64 = 300
+const TULIP_FROM_X: f32 = -3.6
+const TULIP_TO_X: f32 = 9.2
+const TULIP_DECK: f32 = 0.16
+const TULIP_SPAN: f32 = 0.95
+const TULIP_GATE: f32 = 3.7
+
+fn tulip_barge_x(b: u64) -> f32 {
+    let half = TULIP_ROUND / 2
+    let wait: u64 = 18
+    let q = b % half
+    let u = sat((f(q) - f(wait)) / f(half - wait))
+    let e = mix(u, gently(u), 0.6)
+    if (b / half) % 2 == 0 { mix(TULIP_FROM_X, TULIP_TO_X, e) } else { mix(TULIP_TO_X, TULIP_FROM_X, e) }
+}
+
+fn tulip_lift(b: u64) -> f32 {
+    let sum: f32 = 0.0
+    for j in 0..11 {
+        let at = (b + TULIP_ROUND + j * 4 - 20) % TULIP_ROUND
+        sum += step(5.6, 5.0, abs(tulip_barge_x(at) - TULIP_BRIDGE_X))
+    }
+    gently(sum / 11.0)
+}
+
+const TULIP_LEAF_LEN: f32 = 3.0
+
+fn tulip_bridge_frame() -> Xf { spot(TULIP_BRIDGE_X, TULIP_DECK, TULIP_CANAL_Z - 1.7, 0.0) }
+
+fn Kit.tulip_landing(mut k: Kit, deep: f32, ramp: f32) {
+    let w = TULIP_SPAN
+    k.use(TULIP_BRICKS, 0)
+    k.box(-w - 0.3, -1.6, -deep, w + 0.3, -0.12, 0.0)
+    k.use(DECK, 0)
+    k.box(-w, -0.14, -deep, w, 0.0, 0.0)
+    let e = -deep - ramp
+    k.flat([v3(-w, 0.0, -deep), v3(w, 0.0, -deep), v3(w, -TULIP_DECK + 0.03, e), v3(-w, -TULIP_DECK + 0.03, e)])
+    for m in [-1.0f32, 1.0] { k.flat([v3(m * w, 0.0, -deep), v3(m * w, -TULIP_DECK + 0.03, e), v3(m * w, -TULIP_DECK - 0.1, -deep)]) }
+    k.use(TULIP_TRIM, TULIP_DEEPBLUE)
+    for m in [-1.0f32, 1.0] { k.post(m * (w + 0.2), -1.2, 0.1, 0.12, 1.7) }
+}
+
+fn Kit.tulip_bridge(mut k: Kit) {
+    let look = k.look
+    let dye = k.dye
+    let w = TULIP_SPAN
+    let b = k.put(tulip_bridge_frame().then(shift(0.0, 0.0, TULIP_LEAF_LEN)).then(turn_y(PI)))
+    k.tulip_landing(0.75, 0.3)
+    for m in [-1.0f32, 1.0] {
+        k.use(TULIP_TRIM, TULIP_WHITE)
+        k.post(m * (w + 0.15), 0.0, -0.2, 0.08, 1.1)
+        k.use(TULIP_GILT, 0)
+        k.orb(v3(m * (w + 0.15), 1.18, -0.2), 0.11)
+    }
+    k.at = b
+    b = k.put(tulip_bridge_frame())
+    k.tulip_landing(1.0, 0.6)
+    let g = TULIP_GATE
+    k.use(TULIP_TRIM, TULIP_WHITE)
+    for m in [-1.0f32, 1.0] {
+        let x = m * (w + 0.16)
+        k.beam(v3(x, -0.2, -0.1), v3(x * 0.96, g, -0.1), 0.22, 0.22)
+        k.beam(v3(x, -0.1, -1.0), v3(x, 1.7, -0.15), 0.13, 0.13)
+        k.beam(v3(x, g - 1.1, -0.1), v3(x * 0.5, g - 0.4, -0.1), 0.1, 0.1)
+        k.use(TULIP_GILT, 0)
+        k.orb(v3(x * 0.96, g + 0.36, -0.1), 0.14)
+        k.use(TULIP_TRIM, TULIP_WHITE)
+    }
+    k.beam(v3(-w - 0.45, g - 0.4, -0.1), v3(w + 0.45, g - 0.4, -0.1), 0.22, 0.22)
+    k.beam(v3(-w - 0.1, g - 0.85, -0.1), v3(w + 0.1, g - 0.85, -0.1), 0.1, 0.1)
+    k.use(TULIP_TRIM, TULIP_DEEPBLUE)
+    k.box(-0.55, g - 0.82, -0.18, 0.55, g - 0.48, -0.02)
+    k.use(INLAY, TULIP_GOLDEN)
+    k.decal(tulip_emblem(v2(0.0, g - 0.65), 0.15), -0.01)
+    k.at = b
+    k.use(look, dye)
+}
+
+fn Kit.tulip_leaf(mut k: Kit, up: f32) {
+    let _ = k.put(tulip_bridge_frame())
+    let a = up * 1.42
+    let w = TULIP_SPAN
+    let l = TULIP_LEAF_LEN - 0.02
+    let b = k.put(turn_x(-a))
+    k.use(DECK, 0)
+    k.box(-w, -0.14, 0.0, w, 0.0, l)
+    for j in 1..10 { let z = l * f(j) / 10.0; k.faint_mark([v3(-w, 0.01, z), v3(w, 0.01, z)], 1.6, 7, 0.6) }
+    k.use(TULIP_TRIM, TULIP_DEEPBLUE)
+    for x in [-0.45f32, 0.45] { k.box(x - 0.07, -0.3, 0.0, x + 0.07, -0.14, l) }
+    for j in 0..4 { let z = 0.2 + f(j) * (l - 0.4) / 3.0; k.box(-w, -0.26, z - 0.07, w, -0.14, z + 0.07) }
+    k.use(TULIP_TRIM, TULIP_DELFT2)
+    k.beam(v3(-0.45, -0.2, 0.2), v3(0.45, -0.2, l * 0.5), 0.08, 0.08)
+    k.beam(v3(0.45, -0.2, l * 0.5), v3(-0.45, -0.2, l - 0.2), 0.08, 0.08)
+    for m in [-1.0f32, 1.0] {
+        k.use(TULIP_TRIM, TULIP_DEEPBLUE)
+        k.box(m * w - 0.07, -0.22, 0.0, m * w + 0.07, 0.04, l)
+        k.use(TULIP_TRIM, TULIP_WHITE)
+        k.rod(v3(m * w, 0.85, 0.05), v3(m * w, 0.85, l - 0.05), 0.045, 5)
+        for j in 0..6 { let z = mix(0.1, l - 0.1, f(j) / 5.0); k.rod(v3(m * w, 0.0, z), v3(m * w, 0.85, z), 0.03, 4) }
+    }
+    k.at = b
+    let piv = v3(0.0, TULIP_GATE, -0.1)
+    let reach_ = l - 0.3
+    let tail: f32 = 1.5
+    let c = k.put(shift(piv.x, piv.y, piv.z).then(turn_x(-a)))
+    for m in [-1.0f32, 1.0] {
+        k.use(TULIP_TRIM, TULIP_WHITE)
+        k.beam(v3(m * (w + 0.1), 0.12, -tail), v3(m * w, 0.12, reach_), 0.17, 0.22)
+        k.use(TULIP_TRIM, TULIP_DELFT)
+        k.box(m * w - 0.11, -0.01, reach_ - 0.35, m * w + 0.11, 0.26, reach_ + 0.05)
+    }
+    k.use(TULIP_TRIM, TULIP_DEEPBLUE)
+    k.box(-w - 0.2, 0.0, -tail - 0.1, w + 0.2, 0.32, -tail + 0.7)
+    k.use(TULIP_TRIM, TULIP_WHITE)
+    k.beam(v3(-w, 0.12, reach_ - 0.5), v3(w, 0.12, reach_ - 0.5), 0.12, 0.12)
+    k.beam(v3(-w, 0.12, 0.6), v3(w, 0.12, 1.6), 0.08, 0.08)
+    k.beam(v3(w, 0.12, 0.6), v3(-w, 0.12, 1.6), 0.08, 0.08)
+    k.at = c
+    let tip = v3(0.0, sin(a) * reach_, cos(a) * reach_)
+    for m in [-1.0f32, 1.0] {
+        let o = v3(m * w, 0.0, 0.0)
+        k.wire([tip.add(o), piv.add(tip).add(o).add(v3(0.0, 0.1, 0.0))], 2.6, 0, 1.0)
+    }
+}
+
+fn tulip_hull(u: f32, v: f32, m: f32) -> V3 {
+    let s = u * 2.0 - 1.0
+    let w = 0.9 * max(sqrt(max(1.0 - power(abs(s), 3.0), 0.0)), 0.03)
+    let sheer = 0.52 + 0.30 * power(abs(s), 3.0)
+    let a = v * PI * 0.5
+    let x = w * power(sin(a), 0.45)
+    let y = mix(-0.12 + 0.2 * power(abs(s), 4.0), sheer, 1.0 - cos(a))
+    v3(m * x, y, s * 2.7 * (0.94 + 0.06 * v))
+}
+
+fn Kit.tulip_barge(mut k: Kit, stage: Stage, t: f32) {
+    let _ = k.put(scale(1.0, 1.0, 0.9))
+    for m in [-1.0f32, 1.0] {
+        k.cloth(20, 6, 1.0, 0, { u, v => (TULIP_TRIM, if v > 0.83 { TULIP_CREAM } else if v > 0.66 { TULIP_SCARLET } else { TULIP_DEEPBLUE }) }, { u, v => tulip_hull(u, v, m) })
+        k.use(TULIP_TRIM, TULIP_CREAM)
+        k.tube([tulip_hull(f(i) / 20.0, 1.0, m) for i in 0..21], [0.05], 5)
+    }
+    k.use(DECK, 0)
+    k.sheet(16, 1, { u, v => let p = tulip_hull(u, 1.0, v * 2.0 - 1.0); v3(p.x * 0.97, 0.40, p.z) })
+    let hues: [u32; 5] = [TULIP_CRIMSON, TULIP_VERMILION, TULIP_EMBER, TULIP_TANGERINE, TULIP_GOLDEN]
+    k.use(TULIP_TRIM, HONEYWOOD)
+    k.box(-0.72, 0.4, -1.25, 0.72, 0.72, 1.55)
+    for i in 0..5 {
+        let z = -0.97 + f(i) * 0.56
+        k.tulip_bunch(v3(0.0, 0.78, z), 0.68, 0.27, 0.42, 0.085, [hues[i], hues[i], tulip_light(hues[i])], 30)
+        k.use(TULIP_TRIM, TULIP_TANBARK)
+        k.box(-0.74, 0.52, z - 0.3, 0.74, 0.58, z - 0.25)
+        k.box(-0.74, 0.66, z - 0.3, 0.74, 0.74, z - 0.25)
+        for m in [-0.73f32, 0.73] { k.box(m - 0.03, 0.4, z - 0.3, m + 0.03, 0.78, z - 0.24) }
+    }
+    k.use(TULIP_TRIM, CHARCOAL)
+    for m in [-1.0f32, 1.0] { for z in [-0.7f32, 0.7] { k.ball(v3(m * 0.92, 0.36, z), v3(0.07, 0.17, 0.17), 10) } }
+    k.use(TULIP_TRIM, TULIP_CREAM)
+    k.box(-0.55, 0.4, -2.05, 0.55, 1.05, -1.4)
+    k.use(TULIP_GLASS, 0)
+    k.box(-0.5, 1.05, -2.0, 0.5, 1.5, -1.45)
+    k.use(TULIP_TRIM, TULIP_CREAM)
+    for x in [-0.52f32, 0.52] { for z in [-2.02f32, -1.43] { k.block(x, 1.0, z, 0.08, 0.55, 0.08) } }
+    k.use(TULIP_TRIM, TULIP_SCARLET)
+    k.box(-0.68, 1.52, -2.18, 0.68, 1.6, -1.28)
+    k.use(TULIP_CELLS, 0)
+    k.panel(v3(-0.6, 1.62, -1.36), v3(0.6, 1.62, -1.36), v3(0.6, 1.62, -2.1), v3(-0.6, 1.62, -2.1))
+    k.use(TULIP_TRIM, CHARCOAL)
+    k.block(0.0, 0.4, 2.3, 0.3, 0.14, 0.1)
+    k.somebody(stage, 0, doing(.Wave), t, spot(0.0, 0.40, 1.85, -1.2))
+    k.wake_rings(t, 1.15, 2.9)
+}

@@ -1,0 +1,165 @@
+namespace city
+
+const DYEWORKS_C_HOIST: u32 = 0
+const DYEWORKS_C_BALE: u32 = 3
+const DYEWORKS_C_CART: u32 = 4
+const DYEWORKS_C_PORTER: u32 = 5
+const DYEWORKS_C_PETAL: u32 = 10
+const DYEWORKS_C_BIRD: u32 = 14
+
+fn dyeworks_hoist_hue(i: u64) -> (u32, u32, u64) {
+    match i { 0 => (DYEWORKS_INDIGO, DYEWORKS_SAFFRON, 7), 1 => (DYEWORKS_COBALT, DYEWORKS_CREAM, 4), _ => (DYEWORKS_NAVY, DYEWORKS_PERI, 3) }
+}
+
+fn dyeworks_dyer(n: u32, i: u64) -> (Body, Wear) {
+    let top = nth([DYEWORKS_CREAM, DYEWORKS_CREAM, DYEWORKS_MIST, DYEWORKS_CREAM, DYEWORKS_PERI, DYEWORKS_CREAM, DYEWORKS_STRAW], i)
+    let main = nth([DYEWORKS_INDIGO, DYEWORKS_COBALT, DYEWORKS_NAVY, DYEWORKS_AI, DYEWORKS_ULTRA, DYEWORKS_WOOD], i * 5 + 1)
+    let acc = nth([DYEWORKS_SAFFRON, DYEWORKS_WHITE, DYEWORKS_PERI, DYEWORKS_WHITE, DYEWORKS_CREAM], i)
+    let (b, w) = casual(n, top, main)
+    match i % 4 {
+        0 => (b, Wear { garb: .Robe, main, under: top, band: acc, legs: DYEWORKS_CREAM, long: 2.6, flare: 0.1, arms: 1, apron: top, hat: .Scarf, hat_dye: acc, ..w })
+        1 => (b, Wear { arms: 4, shorts: true, apron: main, legs: DYEWORKS_NAVY, shoes: w.skin, hat: .Cap, hat_dye: acc, band: 0, ..w })
+        2 => (Body { woman: true, tall: min(b.tall, 1.72), ..b }, Wear { garb: .Gown, main, under: top, band: acc, long: 4.2, flare: 0.18, arms: 1, collar: 2, hose: w.skin, beard: .No, style: .Braid, hat: .Scarf, hat_dye: acc, apron: 0, ..w })
+        _ => (b, Wear { arms: 1, shorts: false, vest: main, legs: DYEWORKS_TIMBER, apron: DYEWORKS_INDIGO, hat: if i % 8 == 3 { .Straw } else { .No }, hat_dye: 0, band: acc, ..w })
+    }
+}
+
+fn dyeworks_folk() -> Stage needs { std.tasks.Tasks } {
+    let s = Stage.new(707)
+    let all = dyeworks_vats()
+    for i in 0..DYEWORKS_P_COUNT + 4 {
+        let (b, w) = dyeworks_dyer(100 + i.to_u32() * 7, i)
+        if i < DYEWORKS_P_STIR { let _ = s.dress((b, Wear { main: DYEWORKS_CREAM, under: DYEWORKS_CREAM, apron: if w.apron > 0 { DYEWORKS_CREAM } else { 0 }, vest: 0, hat_dye: if i % 2 == 0 { DYEWORKS_SAFFRON } else { DYEWORKS_WHITE }, ..w })) }
+        else { let _ = s.dress((b, w)) }
+    }
+
+    for i in 0..DYEWORKS_P_COUNT {
+        let m = dyeworks_work_at(all, i)
+        let foot = m.o
+        if i < DYEWORKS_P_STIR { s.part(i.to_u32(), foot.add(v3(0.0, 0.3, 0.0)), 16, 2, 110.0) }
+        else if i == DYEWORKS_P_SHAKE { s.part(i.to_u32(), foot, 16, 2, 100.0) }
+        else if i >= DYEWORKS_P_RINSE && i < DYEWORKS_P_PRINT { s.part(i.to_u32(), foot.add(v3(0.0, 0.28, 0.0)), 12, 2, 100.0) }
+        else { s.part(i.to_u32(), foot, 12, 2, 110.0) }
+    }
+    s.dyeworks_traffic()
+
+    let n0 = v3(0.0, 0.0, 7.2)
+    let n1 = v3(0.75, 0.0, 6.75)
+    s.here(dyeworks_dyer(301, 2), n0, toward(n0, n1) - 0.3, holding(.Sell, .Cloth, DYEWORKS_SAFFRON))
+    s.here(sundress(302, DYEWORKS_INDIGO, DYEWORKS_CREAM), n1, toward(n1, n0) + 0.3, doing(.Chat))
+
+    let sh = dyeworks_rollers()
+    s.here_in(dyeworks_dyer(304, 3), sh, -3.35, 0.2, PI * 0.5, Doing { act: .Tinker, far: 0.95, dye: DYEWORKS_SAFFRON })
+
+    let tw = dyeworks_tower()
+    s.here_in(dyeworks_dyer(306, 6), tw.then(shift(0.0, DYEWORKS_WALK, 0.0)), dyeworks_hoist_x(0) - 0.3, 1.4, 0.6, doing(.Wave))
+
+    s.here(straw_hat(dyeworks_dyer(308, 9), DYEWORKS_INDIGO), dyeworks_bank_at(1.0, 4.05), 0.8 + 2.6, Doing { act: .Pick, far: 0.9, dye: DYEWORKS_SAFFRON })
+    s.here(straw_hat(grower(309, DYEWORKS_CREAM, DYEWORKS_SAFFRON), DYEWORKS_INDIGO), dyeworks_bank_at(-2.6, 3.0), 0.8 + 0.3, doing(.Plant))
+
+    let s0 = dyeworks_polar(dyeworks_reach(0, 0.9) - 0.5, 0.9, 0.0)
+    let s1 = dyeworks_polar(dyeworks_reach(2, 0.9) + 1.9, 0.9, 0.0)
+    let w2 = s.dress(dyeworks_dyer(311, 11))
+    s.tour(w2, 0.0, holding(.Stroll, .Basket, DYEWORKS_COBALT), [go_to(s1.x, s1.z), stop_for(s1.x, s1.z, TO_US, holding(.Wave, .Basket, DYEWORKS_COBALT), 12, 3, 1), go_to(s0.x, s0.z), stop_for(s0.x, s0.z, TO_US, holding(.Stand, .Basket, DYEWORKS_COBALT), 12, 3, 1)])
+    s.follow_ground({ x, z => dyeworks_walk_h(x, z) })
+
+    let c0 = dyeworks_polar(dyeworks_reach(2, 0.2) + 0.7, 0.2, 0.0)
+    let c1 = dyeworks_polar(dyeworks_reach(2, 0.38) + 0.7, 0.38, 0.0)
+    let c2 = dyeworks_polar(dyeworks_reach(2, 0.55) + 0.8, 0.55, 0.0)
+    let k1 = s.dress(kid(312, DYEWORKS_COBALT, DYEWORKS_CREAM))
+    s.tour(k1, 0.0, holding(.Dash, .Pinwheel, DYEWORKS_SAFFRON), [go_to(c0.x, c0.z), go_to(c1.x, c1.z), go_to(c2.x, c2.z), go_to(c1.x + 0.5, c1.z + 0.2)])
+    s.chase(s.dress(kid(313, DYEWORKS_SAFFRON, DYEWORKS_INDIGO)), 14, doing(.Dash))
+
+    s
+}
+
+fn dyeworks_walk_h(x: f32, z: f32) -> f32 {
+    let d = dyeworks_dist(x, z)
+    let a = dyeworks_angle(x, z)
+    if abs(a - 0.9) < 0.2 {
+        for i in 0..3 {
+            let e = dyeworks_reach(i, 0.9)
+            if d > e - 0.1 && d < e + 1.7 { return dyeworks_level(i) - 0.9 * sat((d - e + 0.1) / 1.8) }
+        }
+    }
+    dyeworks_ground(x, z)
+}
+
+fn Stage.dyeworks_traffic(mut s: Stage) {
+    let tw = dyeworks_tower()
+    for i in 0..3 {
+        let foot = tw.point(v3(dyeworks_hoist_x(i), 0.0, DYEWORKS_HOIST_Z))
+        let lo = dyeworks_hoist_lo(i) - dyeworks_hoist_l(i)
+        let hi = dyeworks_hoist_hi(i) - dyeworks_hoist_l(i)
+        s.drift(DYEWORKS_C_HOIST + i.to_u32(), 120, 5, 12, tw.turn(), true, 64.0, { u =>
+            foot.add(v3(0.0, mix(lo, hi, gently(sat(to_and_fro(u) * 1.25 - 0.12))), 0.0))
+        })
+        s.late(i * 44 + 16)
+    }
+    let top = dyeworks_jib()
+    let low = dyeworks_ground(top.x, top.z) + 0.3
+    s.drift(DYEWORKS_C_BALE, 120, 4, 8, 0.6, true, 90.0, { u => v3(top.x, mix(low, top.y - 2.0, gently(sat(to_and_fro(u) * 1.3 - 0.15))), top.z) })
+
+    s.carry_part(DYEWORKS_C_CART, dyeworks_cart_path(), 168, 14, 6, 16, false, 100.0)
+
+    let way = [v3(3.6, dyeworks_level(2) + 0.08, -5.6), v3(5.2, dyeworks_level(2) + 0.08, -5.5), v3(6.9, dyeworks_level(2) + 0.08, -5.6), v3(5.2, dyeworks_level(2) + 0.08, -5.75)]
+    s.carry_part(DYEWORKS_C_PORTER, way, 120, 8, 8, 8, false, 100.0)
+    let way2 = [v3(-1.0, 0.0, 5.9), v3(-1.5, 0.0, 7.3), v3(-1.9, 0.0, 8.6), v3(-1.9, 0.0, 7.2)]
+    s.carry_part(DYEWORKS_C_PORTER + 1, way2, 144, 10, 8, 8, false, 100.0)
+
+    s.blown(DYEWORKS_C_PETAL, 3, -6.5, 7.5, 2.5, 2.0, 11.0, 7.0, 16, 7)
+    for i in 0..4 {
+        let c = aloft(1.0 + 4.0 * f(i % 2), 17.5 + 1.5 * f(i % 3), 4.0)
+        s.carry_part(DYEWORKS_C_BIRD, ring_path(c, 4.5 + 0.7 * f(i), 0.6, i % 2 == 1), 120 + 24 * (i % 2), 20 + 4 * (i % 2), 6, 12, true, 110.0)
+        s.late(i * 37)
+    }
+}
+
+fn dyeworks_carried(mut k: Kit, i: u64, t: f32, stage: Stage) {
+    let id = i.to_u32()
+    if id < 3 {
+        let (one, two, kind) = dyeworks_hoist_hue(i)
+        let l = dyeworks_hoist_l(i)
+        let _ = k.put(shift(0.0, l, 0.0))
+        k.use(DYEWORKS_BEAM, DYEWORKS_WOOD)
+        k.rod(v3(-DYEWORKS_HOIST_W * 0.5 - 0.15, 0.0, 0.0), v3(DYEWORKS_HOIST_W * 0.5 + 0.15, 0.0, 0.0), 0.07, 6)
+        k.dyeworks_hang(DyeworksHang { w: DYEWORKS_HOIST_W, l, blow: 0.15, amp: if kind == 7 { 0.18 } else { 0.3 }, ph: f(i) * 2.0, t, out: 0.4, folds: if kind == 7 { 0.2 } else { 1.0 } }, kind, one, two, if kind == 7 { 10.0 } else { 12.0 })
+        return
+    }
+    if id >= DYEWORKS_C_PETAL && id < DYEWORKS_C_PETAL + 3 { k.blown_leaf(t, nth([DYEWORKS_AI, DYEWORKS_PERI, DYEWORKS_COBALT], i), 0.3); return }
+    match id {
+        DYEWORKS_C_BALE => {
+            let _ = k.put(shift(0.0, 1.6, 0.0).then(turn_z(0.05 * sin(t * TAU))).then(shift(0.0, -1.6, 0.0)))
+            k.dyeworks_bale(1.2, DYEWORKS_COBALT)
+            let b = k.put(shift(0.0, 0.75, 0.0).then(turn_y(0.4)))
+            k.dyeworks_bale(0.8, DYEWORKS_SAFFRON)
+            k.at = b
+            k.use(DYEWORKS_ROPE, 0)
+            for sx in [-1.0f32, 1.0] { for sz in [-1.0f32, 1.0] { k.rod(v3(sx * 0.5, 0.7, sz * 0.35), v3(0.0, 1.8, 0.0), 0.02, 4) } }
+            k.use(DYEWORKS_GILT, 0)
+            k.orb(v3(0.0, 1.85, 0.0), 0.1)
+        }
+        DYEWORKS_C_CART => k.dyeworks_cart(stage.folk[DYEWORKS_F_CART], t)
+        DYEWORKS_C_BIRD => {
+            let _ = k.put(sized(1.5))
+            k.dyeworks_swallow(t)
+        }
+        _ => k.dyeworks_porter(stage.folk[DYEWORKS_F_PORTER + (i - DYEWORKS_C_PORTER.to_u64())], i - DYEWORKS_C_PORTER.to_u64(), t)
+    }
+}
+
+fn Kit.dyeworks_swallow(mut k: Kit, t: f32) {
+    let flap = 0.5 * sin(t * TAU)
+    k.use(DYEWORKS_FLAT, DYEWORKS_NAVY)
+    k.ball(V3 {}, v3(0.07, 0.07, 0.22), 8)
+    k.orb(v3(0.0, 0.02, 0.2), 0.065)
+    for m in [-1.0f32, 1.0] {
+        let e = v3(m * 0.28, flap * 0.3, 0.05)
+        let tip = v3(m * 0.55, flap * 0.6, -0.15)
+        k.flat([v3(0.0, 0.0, 0.1), e, v3(m * 0.25, flap * 0.25, -0.1), v3(0.0, 0.0, -0.08)])
+        k.flat([e, tip, v3(m * 0.25, flap * 0.25, -0.1)])
+        k.flat([v3(0.0, 0.0, -0.15), v3(m * 0.1, 0.0, -0.45), v3(0.0, 0.0, -0.3)])
+    }
+    k.use(DYEWORKS_FLAT, DYEWORKS_CREAM)
+    k.orb(v3(0.0, -0.02, 0.2), 0.05)
+}

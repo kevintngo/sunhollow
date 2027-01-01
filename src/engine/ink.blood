@@ -1,0 +1,259 @@
+namespace city
+
+pub fn ink_color(i: u32) -> V3 {
+    if i >= 16 { return pencil_color((i - 16) % 48) }
+    match i {
+        0 => v3(0.030, 0.020, 0.016)
+        1 => v3(0.95, 0.93, 0.86)
+        2 => v3(0.42, 0.030, 0.018)
+        3 => v3(0.95, 0.60, 0.10)
+        4 => v3(0.16, 0.15, 0.15)
+        6 => v3(0.030, 0.085, 0.022)
+        7 => v3(0.085, 0.036, 0.014)
+        8 => v3(0.028, 0.040, 0.120)
+        9 => v3(0.010, 0.070, 0.075)
+        10 => v3(0.150, 0.016, 0.022)
+        11 => v3(0.075, 0.045, 0.035)
+        12 => v3(0.100, 0.050, 0.190)
+        13 => v3(0.70, 0.14, 0.16)
+        14 => v3(0.56, 0.82, 0.80)
+        15 => v3(1.0, 0.86, 0.42)
+        _ => v3(0.09, 0.08, 0.075)
+    }
+}
+
+@inline
+fn dryness(i: u32) -> f32 {
+    if i >= 64 { return 0.42 }
+    if i >= 16 { return 0.85 }
+    if i == 4 { return 0.70 }
+    if i == 0 { return 0.10 }
+    if i == 1 || i == 3 || i == 15 { return 0.30 }
+    0.26
+}
+
+@inline
+fn grit(x: f32, y: f32) -> f32 {
+    let a = speckle(x * 0.95 + y * 0.30, y * 0.95 - x * 0.30, 17)
+    let b = speckle(x * 0.41 - y * 0.52, y * 0.41 + x * 0.52, 29)
+    sat((a * 0.62 + b * 0.38 - 0.5) * 2.3 + 0.5)
+}
+
+@inline(always) @overflow(wrap)
+fn speckle(x: f32, y: f32, seed: u32) -> f32 {
+    let xf = std.f32.floor(x)
+    let yf = std.f32.floor(y)
+    let ix = (xf + 65536.0).to_u32()
+    let iy = (yf + 65536.0).to_u32()
+    let u = x - xf
+    let v = y - yf
+    let s = u * u * (3.0 - 2.0 * u)
+    let t = v * v * (3.0 - 2.0 * v)
+    let h00 = unit(hash((ix * 0x27D4EB2F) ^ (iy * 0x165667B1) ^ seed))
+    let h10 = unit(hash(((ix + 1) * 0x27D4EB2F) ^ (iy * 0x165667B1) ^ seed))
+    let h01 = unit(hash((ix * 0x27D4EB2F) ^ ((iy + 1) * 0x165667B1) ^ seed))
+    let h11 = unit(hash(((ix + 1) * 0x27D4EB2F) ^ ((iy + 1) * 0x165667B1) ^ seed))
+    mix(mix(h00, h10, s), mix(h01, h11, s), t)
+}
+
+@inline
+fn caught(c: f32, strong: f32, dry: f32, win: Window, x: u64, y: u64) -> f32 {
+    if dry <= 0.0 { return c * strong }
+    let near = sat(win.zoom * 1.5 - 0.25)
+    let sx = (f(x) + 0.5) / win.zoom + win.ox
+    let sy = (f(y) + 0.5) / win.zoom + win.oy
+    let g = if near > 0.0 { mix(0.5, grit(sx, sy), near) } else { 0.5 }
+    let press = c * (0.55 + 0.6 * strong)
+    let held = sat((g + press * 1.05 - 0.78) * 2.6)
+    let even = 0.80 + 0.2 * strong
+    c * strong * mix(1.0, mix(even, held * 1.12, near), dry)
+}
+
+@derive(Copy)
+pub struct Window { pub w: u64, pub h: u64, pub ox: f32, pub oy: f32, pub zoom: f32 }
+
+pub const CLOSE: f32 = 1.2
+
+fn bend(p: Dab, q: Dab, r: Dab, own: V2) -> V2 {
+    let a = v2(q.x - p.x, q.y - p.y).norm()
+    let c = v2(r.x - q.x, r.y - q.y).norm()
+    if a.dot(c) < 0.45 { own } else { v2(a.x + c.x, a.y + c.y).norm() }
+}
+
+pub fn supple(dabs: [Dab], s: Stroke, zoom: f32, mut out: Vec<Dab>) {
+    let from = s.from.to_u64()
+    let last = from + s.count.to_u64() - 1
+    out.clear()
+    for i in from..last {
+        let a = dabs[i]
+        let b = dabs[i + 1]
+        out.push(a)
+        let far = sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y))
+        let steps = min(far * zoom / 3.0, 12.0).to_u64()
+        if steps < 2 { continue }
+        let own = v2((b.x - a.x) / far, (b.y - a.y) / far)
+        let ta = if i > from { bend(dabs[i - 1], a, b, own) } else { own }
+        let tb = if i + 1 < last { bend(a, b, dabs[i + 2], own) } else { own }
+        let sb = if i + 1 < last { (dabs[i + 2].w - a.w) * 0.5 } else { 0.0 }
+        let sa = if i > from { (b.w - dabs[i - 1].w) * 0.5 } else { 2.0 * (b.w - a.w) - sb }
+        let sz = if i + 1 < last { sb } else { 2.0 * (b.w - a.w) - sa }
+        let most = max(a.w, b.w) * 1.12
+        for q in 1..steps {
+            let t = f(q) / f(steps)
+            let t2 = t * t
+            let t3 = t2 * t
+            let h1 = t3 - 2.0 * t2 + t
+            let h2 = 3.0 * t2 - 2.0 * t3
+            let h3 = t3 - t2
+            out.push(Dab {
+                x: a.x + (b.x - a.x) * h2 + (ta.x * h1 + tb.x * h3) * far
+                y: a.y + (b.y - a.y) * h2 + (ta.y * h1 + tb.y * h3) * far
+                w: min(max(a.w + (b.w - a.w) * h2 + sa * h1 + sz * h3, 0.05), most)
+            })
+        }
+    }
+    out.push(dabs[last])
+}
+
+@derive(Copy)
+struct Patch { x0: u64, x1: u64, y0: u64, y1: u64 }
+
+pub fn ink_stroke(mut px: [V3], mut wet: [f32], win: Window, dabs: [Dab], s: Stroke) {
+    let color = ink_color(s.ink)
+    let dry = dryness(s.ink)
+    let q = wet_path(mut wet, win, dabs, s)
+    for y in q.y0..q.y1 {
+        let row = y * win.w
+        for x in q.x0..q.x1 {
+            let c = wet[row + x]
+            if c > 0.0 {
+                wet[row + x] = 0.0
+                let a = min(caught(c, s.strong, dry, win, x, y), 1.0)
+                px[row + x] = px[row + x].lerp(color, a)
+            }
+        }
+    }
+}
+
+pub fn ink_stroke_clear(mut px: [V3], mut thick: [f32], mut wet: [f32], win: Window, dabs: [Dab], s: Stroke) {
+    let color = ink_color(s.ink)
+    let dry = dryness(s.ink) * 0.5
+    let q = wet_path(mut wet, win, dabs, s)
+    for y in q.y0..q.y1 {
+        let row = y * win.w
+        for x in q.x0..q.x1 {
+            let c = wet[row + x]
+            if c > 0.0 {
+                wet[row + x] = 0.0
+                let a = min(caught(c, s.strong, dry, win, x, y), 1.0)
+                px[row + x] = px[row + x].lerp(color, a)
+                thick[row + x] = thick[row + x] + (1.0 - thick[row + x]) * a
+            }
+        }
+    }
+}
+
+fn wet_path(mut wet: [f32], win: Window, dabs: [Dab], s: Stroke) -> Patch {
+    let from = s.from.to_u64()
+    let soft: f32 = if s.ink >= 16 && s.ink < 64 { 1.0 } else { 0.0 }
+    let n = s.count.to_u64()
+    let x0 = win.w
+    let x1: u64 = 0
+    let y0 = win.h
+    let y1: u64 = 0
+    for i in from..from + n - 1 {
+        let a = dabs[i]
+        let b = dabs[i + 1]
+        let ax = (a.x - win.ox) * win.zoom
+        let ay = (a.y - win.oy) * win.zoom
+        let bx = (b.x - win.ox) * win.zoom
+        let by = (b.y - win.oy) * win.zoom
+        let ar = a.w * 0.5 * win.zoom
+        let br = b.w * 0.5 * win.zoom
+        let pad = max(ar, br) + 1.0 + soft * 0.8
+        let lx = max(min(ax, bx) - pad, 0.0)
+        let ly = max(min(ay, by) - pad, 0.0)
+        let hx = min(max(ax, bx) + pad, f(win.w))
+        let hy = min(max(ay, by) + pad, f(win.h))
+        if hx <= lx || hy <= ly { continue }
+        let dx = bx - ax
+        let dy = by - ay
+        let inv = 1.0 / max(dx * dx + dy * dy, 0.000001)
+        let ix0 = lx.to_u64()
+        let ix1 = umin(hx.to_u64() + 1, win.w)
+        let iy0 = ly.to_u64()
+        let iy1 = umin(hy.to_u64() + 1, win.h)
+        x0 = umin(x0, ix0)
+        x1 = umax(x1, ix1)
+        y0 = umin(y0, iy0)
+        y1 = umax(y1, iy1)
+        for y in iy0..iy1 {
+            let py = f(y) + 0.5 - ay
+            let row = y * win.w
+            for x in ix0..ix1 {
+                let qx = f(x) + 0.5 - ax
+                let t = sat((qx * dx + py * dy) * inv)
+                let ex = qx - dx * t
+                let ey = py - dy * t
+                let r = ar + (br - ar) * t
+                let reach = r + 0.5 + soft * 0.6
+                let d2 = ex * ex + ey * ey
+                if d2 >= reach * reach { continue }
+                let c = if soft > 0.0 { min(sat((reach - sqrt(d2)) / (1.2 + r * 0.8)), min(r * 2.0, 1.0)) } else { min(r + 0.5 - sqrt(d2), min(r * 2.0, 1.0)) }
+                if c > wet[row + x] { wet[row + x] = c }
+            }
+        }
+    }
+    if x1 <= x0 || y1 <= y0 { return Patch { x0: 0, x1: 0, y0: 0, y1: 0 } }
+    Patch { x0, x1, y0, y1 }
+}
+
+pub fn to_screen(x: f32) -> f32 {
+    let v = sat(x)
+    if v <= 0.0031308 { v * 12.92 } else { 1.055 * std.f32.pow(v, 1.0 / 2.4) - 0.055 }
+}
+
+pub fn from_screen(v: f32) -> f32 { if v <= 0.04045 { v / 12.92 } else { std.f32.pow((v + 0.055) / 1.055, 2.4) } }
+
+pub fn ink_over(mut px: Vec<V3>, w: u64, zoom: f32, corner: V2, d: Drawing) needs { std.tasks.Tasks } {
+    let h = px.len() / w
+    let band: u64 = 128
+    let piles: Vec<Vec<u32>> = []
+    for i in 0..(h + band - 1) / band { piles.push([]) }
+    for i in 0..d.strokes.len() {
+        let s = d.strokes[i]
+        let lo: f32 = 1.0e9
+        let hi: f32 = -1.0e9
+        for q in s.from.to_u64()..(s.from + s.count).to_u64() {
+            lo = min(lo, d.dabs[q].y - d.dabs[q].w)
+            hi = max(hi, d.dabs[q].y + d.dabs[q].w)
+        }
+        let a = max((lo + corner.y) * zoom - 2.0, 0.0).to_u64() / band
+        let b = max((hi + corner.y) * zoom + 2.0, 0.0).to_u64() / band
+        for p in a..umin(b + 1, piles.len()) { piles[p].push(i.to_u32()) }
+    }
+    std.tasks.par_for_chunks_mut(mut px, w * band, { b, mut rows =>
+        let win = Window { w, h: rows.len() / w, ox: -corner.x, oy: f(b * band) / zoom - corner.y, zoom }
+        let wet = Vec.filled<f32>(rows.len(), 0.0)
+        let round: Vec<Dab> = []
+        for i in piles[b] {
+            let s = d.strokes[i.to_u64()]
+            if zoom < CLOSE { ink_stroke(mut rows, mut wet, win, d.dabs, s); continue }
+            supple(d.dabs, s, zoom, mut round)
+            ink_stroke(mut rows, mut wet, win, round, Stroke { from: 0, count: round.len().to_u32(), ink: s.ink, strong: s.strong, when: s.when })
+        }
+    })
+}
+
+pub fn picture(px: Vec<V3>, w: u64) -> image.Image needs { std.tasks.Tasks } {
+    let out = Vec.filled<u8>(px.len() * 4, 255)
+    std.tasks.par_for_chunks_mut(mut out, w * 16, { b, mut run =>
+        for i in 0..run.len() / 4 {
+            let c = px[b * w * 4 + i]
+            run[i * 4] = (to_screen(c.x) * 255.0 + 0.5).to_u8()
+            run[i * 4 + 1] = (to_screen(c.y) * 255.0 + 0.5).to_u8()
+            run[i * 4 + 2] = (to_screen(c.z) * 255.0 + 0.5).to_u8()
+        }
+    })
+    image.Image { w: w.to_u32(), h: (px.len() / w).to_u32(), pixels: out }
+}

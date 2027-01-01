@@ -1,0 +1,350 @@
+namespace city
+
+pub const HALF: f32 = 12.0
+
+pub fn near_side(q: u64) -> Xf { if q == 0 { shift(0.0, 0.0, HALF) } else { shift(HALF, 0.0, 0.0).then(turn_y(PI * 0.5)) } }
+
+fn slice_depth(x: f32, deep: f32, seed: u32) -> f32 {
+    let u = x / HALF
+    let belly = sqrt(max(1.0 - u * u, 0.0))
+    deep * (0.42 + 0.58 * belly) + (noise2(x * 0.30, 2.5, seed) * 0.45 + noise2(x * 1.3, 7.5, seed) * 0.16) * (0.25 + belly)
+}
+
+@derive(Copy)
+struct Cut { q: u64, deep: f32, s: u32 }
+
+fn Cut.at(c: Cut, x: f32) -> f32 {
+    let corner = if c.q == 0 { step(HALF - 3.0, HALF, x) } else { step(-HALF + 3.0, -HALF, x) }
+    -mix(slice_depth(x, c.deep, c.s), c.deep * 0.5, corner)
+}
+
+pub struct Slice {
+    pub deep: f32 = 3.2
+    pub seed: u32 = 1
+    pub gaps: Vec<V3> = []
+    pub wet: f32 = 1.5
+    pub flowers: Vec<u32> = []
+    pub body: u32 = LOAMY
+    pub soil: u32 = TOPSOIL
+    pub lip: u32 = SOD
+    pub lip_dye: u32 = 0
+    pub hang_: f32 = 1.0
+    pub blades: u32 = 5
+    pub roots: bool = true
+    pub greens: Vec<u32> = [SPRING, GRASS, FERN]
+    pub sea: Vec<u32> = [AQUA, SEA, TURQUOISE, TEAL]
+    pub bowl: f32 = 1.0
+    pub weed: u32 = 6
+    pub stones: u64 = 34
+    pub stone_dye: u32 = MARL
+}
+
+pub fn gaps_of(shore: Shore) -> Vec<V3> {
+    let gaps: Vec<V3> = []
+    for q in 0..2 {
+        let from: f32 = 99.0
+        for i in 0..242 {
+            let s = -12.0 + f(i) * 0.1
+            let wet = i < 241 && (if q == 0 { shore.at(s, 12.0) } else { shore.at(12.0, -s) }) > -0.1
+            if wet && from > 90.0 { from = s }
+            if !wet && from < 90.0 { if s - from > 0.8 { gaps.push(v3(f(q), from, min(s, 12.0))) }; from = 99.0 }
+        }
+    }
+    gaps
+}
+
+pub fn Kit.slice(mut k: Kit, sl: Slice) {
+    let deep = sl.deep
+    let seed = sl.seed
+    let gaps = sl.gaps.clone()
+    let wet = sl.wet
+    let flowers = sl.flowers.clone()
+    let look = k.look
+    let dye = k.dye
+    let d = dice(seed)
+    for q in 0..2 {
+        let back = k.put(near_side(q))
+        let s = seed + q.to_u32() * 17
+        let n: u64 = 96
+        let cut = Cut { q, deep, s }
+        k.use(sl.body, 0)
+        let body = sl.body
+        k.skin(n, 6, { _, _ => (body, 0) }, { u, v => v2(u * 24.0 + f(q) * 30.0, mix(cut.at(-HALF + 24.0 * u), 0.0, v)) }, { u, v =>
+            let x = -HALF + 24.0 * u
+            let y = mix(cut.at(x), -0.02, v)
+            let tuck = (1.0 - v) * (1.0 - v) * 0.35
+            let xx = if q == 0 { x - tuck * step(HALF - 2.0, HALF, x) } else { x + tuck * step(-HALF + 2.0, -HALF, x) }
+            v3(xx, y, -tuck + 0.03 * noise2(x * 0.8, y * 1.5, s))
+        })
+        let spans: Vec<V2> = []
+        let from = -HALF
+        for g in gaps { if g.x == f(q) { spans.push(v2(from, g.y)); from = g.z } }
+        spans.push(v2(from, HALF))
+        for sp in spans {
+            let len = sp.y - sp.x
+            if len < 0.05 { continue }
+            let m = umax((len * 5.0).to_u64(), 2)
+            k.use(BEDSOIL, sl.soil)
+            k.sheet(m, 2, { u, v =>
+                let x = mix(sp.x, sp.y, u)
+                v3(x, mix(-0.55 - 0.22 * noise2(x * 0.7, 1.0, s + 3) - 0.08 * noise2(x * 3.0, 4.0, s), -0.01, v), 0.05)
+            })
+            k.use(sl.lip, sl.lip_dye)
+            let hang_by = sl.hang_
+            k.sheet(m, 3, { u, v =>
+                let x = mix(sp.x, sp.y, u)
+                let hang_ = (-0.16 - 0.10 * abs(noise2(x * 2.2, 3.0, s + 5)) - 0.06 * noise2(x * 7.0, 1.0, s)) * hang_by
+                v3(x, mix(hang_, 0.0, v), 0.10 * sin(min(v * 1.3, 1.0) * PI * 0.75) + 0.04 - 0.10 * step(0.7, 1.0, v))
+            })
+            for i in 0..(if sl.blades == 99 { 0 } else { (len * 9.0).to_u64() }) {
+                let x = d.span(sp.x, sp.y)
+                let l = d.span(0.10, 0.30)
+                k.mark([v3(x, -0.06, 0.15), v3(x + d.sway(0.04), -0.06 - l * 0.6, 0.17), v3(x + d.sway(0.08), -0.06 - l, 0.16)], d.span(1.6, 2.8), sl.blades)
+            }
+            let x = sp.x + d.span(0.3, 1.2)
+            while sl.roots && x < sp.y - 0.3 {
+                let reach_ = min(-cut.at(x) - 0.2, d.span(0.7, 2.2))
+                k.root(v3(x, -0.18, 0.08), v3(d.sway(0.5), -1.0, 0.0).norm(), reach_, d.span(2.5, 5.0), 2, mut d)
+                x += d.span(1.2, 3.2)
+            }
+            let fx = sp.x + d.span(0.5, 2.5)
+            while flowers.len() > 0 && fx < sp.y - 0.6 {
+                let c = d.any(flowers)
+                for b in 0..2 + d.among(4) {
+                    let b2 = k.put(shift(fx + f(b) * 0.2, 0.02, 0.12))
+                    k.trailer(d.span(0.4, 1.5), sl.greens, c, 0.30)
+                    k.at = b2
+                }
+                fx += d.span(2.5, 5.5)
+            }
+        }
+        for g in gaps {
+            if g.x != f(q) { continue }
+            let pool = Pool { x0: g.y, x1: g.z, wet, bowl: sl.bowl }
+            let sea: [u32; 4] = [sl.sea[0], sl.sea[1], sl.sea[2], sl.sea[3]]
+            k.cloth(umax(((g.z - g.y) * 4.0).to_u64(), 24), 12, 1.0, 0, { u, v => (SHALLOWS, sea[pool.tone(u, v)]) }, { u, v => pool.at(u, v, 0.07) })
+            k.wire([pool.at(f(i) / 24.0, 0.0, 0.09) for i in 0..25], 2.4, 9, 0.8)
+            for i in 0..((g.z - g.y) * 2.5).to_u64() {
+                let u = d.span(0.1, 0.85)
+                k.faint_mark([pool.at(u, 0.97, 0.09), pool.at(u + 0.03, 0.7, 0.09), pool.at(u + 0.05, 0.45, 0.09)], d.span(3.0, 6.0), 1, 0.35)
+            }
+            for i in 0..((g.z - g.y) * 4.0).to_u64() {
+                let u = d.span(0.04, 0.96)
+                let p = pool.at(u, 0.0, 0.09)
+                k.use(ROCK, 0)
+                k.ball(p, v3(d.span(0.10, 0.22), d.span(0.07, 0.12), 0.05), 8)
+                if i % 3 == 0 && u > 0.15 && u < 0.85 {
+                    let h = wet * d.span(0.3, 0.55)
+                    let q = p.add(v3(0.0, 0.0, 0.03))
+                    if sl.weed != 99 { k.mark([q, q.add(v3(0.08, h * 0.4, 0.0)), q.add(v3(-0.05, h * 0.7, 0.0)), q.add(v3(0.06, h, 0.0))], 4.0, sl.weed) }
+                }
+            }
+        }
+        for i in 0..sl.stones {
+            let x = d.span(-HALF + 0.5, HALF - 0.5)
+            let low = cut.at(x)
+            let t = d.span(0.30, 0.88)
+            let y = low * t
+            let wet_here = false
+            for g in gaps { if g.x == f(q) && x > g.y - 0.3 && x < g.z + 0.3 && y > -wet - 0.3 { wet_here = true } }
+            if wet_here || y > -0.7 { continue }
+            let r = d.span(0.08, 0.20) + t * d.span(0.0, 0.28)
+            k.use(ROCK, if d.roll() < 0.3 { sl.stone_dye } else { 0 })
+            k.lump(v3(x, y, 0.02 - (1.0 - t) * 0.0 - t * t * 0.35), v3(r * 1.3, r * 0.8, r * 0.45), 0.25, d.seed(), 10)
+        }
+        for i in 0..160 {
+            let x = d.span(-HALF + 0.2, HALF - 0.2)
+            let t = d.span(0.15, 0.95)
+            let y = cut.at(x) * t
+            let z = 0.07 - t * t * 0.35
+            k.faint_mark([v3(x, y, z), v3(x + d.span(0.03, 0.12), y + d.sway(0.02), z)], d.span(1.5, 3.0), 7, 0.6)
+        }
+        for i in 0..(if sl.roots { 6u64 } else { 0 }) {
+            let x = d.span(-HALF + 1.5, HALF - 1.5)
+            let y = cut.at(x) + 0.1
+            k.root(v3(x, y, -0.33), v3(d.sway(0.4), -1.0, 0.0).norm(), d.span(0.3, 0.9), d.span(1.8, 3.0), 1, mut d)
+        }
+        k.at = back
+    }
+    k.use(look, dye)
+}
+
+@derive(Copy)
+pub struct Pool { pub x0: f32, pub x1: f32, pub wet: f32, pub bowl: f32 = 1.0 }
+
+pub fn Pool.at(p: Pool, u: f32, v: f32, z: f32) -> V3 {
+    let deep = p.wet * mix(1.0, 0.25 + 0.75 * power(sin(u * PI), 0.6), p.bowl)
+    v3(mix(p.x0, p.x1, u), mix(-deep, -0.02, v), z)
+}
+
+fn Pool.tone(p: Pool, u: f32, v: f32) -> u64 {
+    let y = -p.at(u, v, 0.0).y / p.wet + 0.06 * sin(p.at(u, v, 0.0).x * 2.4)
+    if y < 0.22 { 0 } else if y < 0.5 { 1 } else if y < 0.75 { 2 } else { 3 }
+}
+
+fn Kit.root(mut k: Kit, p: V3, way: V3, long: f32, wide: f32, forks: u64, mut d: Dice) {
+    let line: Vec<V3> = [p]
+    let at = p
+    let w = way
+    for i in 0..6 {
+        w = w.add(v3(d.sway(0.55), -0.15, 0.0)).norm()
+        at = at.go(w, long / 6.0)
+        line.push(at)
+        if forks > 0 && (i == 1 || i == 3) && d.roll() < 0.8 {
+            k.root(at, w.add(v3(if d.roll() < 0.5 { 1.1 } else { -1.1 }, 0.2, 0.0)).norm(), long * 0.5, wide * 0.6, forks - 1, mut d)
+        }
+    }
+    k.mark(line, wide, 7)
+}
+
+pub fn depth_in_plan(p: [V2], x: f32, y: f32) -> f32 {
+    let q = v2(x, y)
+    let best: f32 = 1.0e9
+    let n = p.len()
+    for i in 0..n {
+        let a = p[i]
+        let e = p[(i + 1) % n].sub(a)
+        let t = sat(q.sub(a).dot(e) / max(e.dot(e), 0.000001))
+        let g = q.sub(a.add(e.mul(t)))
+        best = min(best, g.dot(g))
+    }
+    if inside(p, x, y) { sqrt(best) } else { -sqrt(best) }
+}
+
+pub fn Kit.terrain(mut k: Kit, n: u64, height: (f32, f32) -> f32, paint: (f32, f32) -> (u32, u32)) {
+    let size = HALF * 2.0
+    k.skin(n, n, { u, v => paint(-HALF + u * size, HALF - v * size) }, { u, v => v2(-HALF + u * size, HALF - v * size) }, { u, v =>
+        let x = -HALF + u * size
+        let z = HALF - v * size
+        v3(x, height(x, z), z)
+    })
+    for q in 0..2 {
+        let back = k.put(near_side(q))
+        let hs = [if q == 0 { height(-HALF + size * f(i) / f(n), HALF) } else { height(HALF, HALF - size * f(i) / f(n)) } for i in 0..n + 1]
+        let look = k.look
+        let dye = k.dye
+        k.use(BEDSOIL, TOPSOIL)
+        let _ = k.fresh()
+        for i in 0..n {
+            if hs[i] <= 0.01 && hs[i + 1] <= 0.01 { continue }
+            let x0 = -HALF + size * f(i) / f(n)
+            let x1 = -HALF + size * f(i + 1) / f(n)
+            let a = v3(x0, -0.05, 0.06)
+            let b = v3(x1, -0.05, 0.06)
+            let c = v3(x1, max(hs[i + 1], 0.0), 0.06)
+            let d = v3(x0, max(hs[i], 0.0), 0.06)
+            k.flat3(a, b, c)
+            k.flat3(a, c, d)
+        }
+        k.use(look, dye)
+        k.at = back
+    }
+}
+
+pub struct Shore { pub n: u64, pub d: Vec<f32> }
+
+pub fn shore_of(n: u64, depth: (f32, f32) -> f32) -> Shore {
+    let d = Vec.with_capacity<f32>((n + 1) * (n + 1))
+    for j in 0..n + 1 { for i in 0..n + 1 { d.push(depth(-HALF + 2.0 * HALF * f(i) / f(n), -HALF + 2.0 * HALF * f(j) / f(n))) } }
+    Shore { n, d }
+}
+
+pub fn Shore.at(s: Shore, x: f32, z: f32) -> f32 {
+    let u = clamp((x + HALF) / (2.0 * HALF) * f(s.n), 0.0, f(s.n) - 0.001)
+    let v = clamp((z + HALF) / (2.0 * HALF) * f(s.n), 0.0, f(s.n) - 0.001)
+    let i = u.to_u64()
+    let j = v.to_u64()
+    let w = s.n + 1
+    let a = mix(s.d[j * w + i], s.d[j * w + i + 1], u - f(i))
+    let b = mix(s.d[(j + 1) * w + i], s.d[(j + 1) * w + i + 1], u - f(i))
+    mix(a, b, v - f(j))
+}
+
+pub fn Kit.waterside(mut k: Kit, shore: Shore, drop: f32, land: u32, lift: (f32, f32) -> f32) {
+    k.terrain(120, { x, z =>
+        let s = shore.at(x, z)
+        lift(x, z) * step(-0.2, -2.5, s) - (drop + 0.35) * step(-0.45, 0.35, s)
+    }, { x, z => if shore.at(x, z) > -0.30 { (BEDSOIL, LOAM) } else { (land, 0) } })
+    let look = k.look
+    let dye = k.dye
+    k.use(WATER, 0)
+    let _ = k.fresh()
+    let m: u64 = 48
+    let c = 2.0 * HALF / f(m)
+    for j in 0..m {
+        let z = -HALF + c * f(j)
+        let i: u64 = 0
+        while i < m {
+            let x = -HALF + c * f(i)
+            if shore.at(x + c * 0.5, z + c * 0.5) < -0.9 { i += 1; continue }
+            let i0 = i
+            while i < m && shore.at(-HALF + c * (f(i) + 0.5), z + c * 0.5) >= -0.9 { i += 1 }
+            let x1 = -HALF + c * f(i)
+            let x0 = -HALF + c * f(i0)
+            k.flat3(v3(x0, -drop, z + c), v3(x1, -drop, z + c), v3(x1, -drop, z))
+            k.flat3(v3(x0, -drop, z + c), v3(x1, -drop, z), v3(x0, -drop, z))
+        }
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.shore_growth(mut k: Kit, shore: Shore, drop: f32, stones: u64, reeds_: u64, flower: u32, keep: (f32, f32) -> bool) {
+    let look = k.look
+    let dye = k.dye
+    let placed: u64 = 0
+    let grown: u64 = 0
+    for i in 0..6000 {
+        if placed >= stones && grown >= reeds_ { break }
+        let x = k.dice.span(-11.7, 11.7)
+        let z = k.dice.span(-11.7, 11.7)
+        let s = shore.at(x, z)
+        if !keep(x, z) { continue }
+        if placed < stones && s > -0.35 && s < 0.15 {
+            let r = k.dice.span(0.14, 0.40)
+            k.use(ROCK, 0)
+            k.lump(v3(x, -drop * 0.6, z), v3(r * 1.2, r * 0.75, r), 0.22, k.dice.seed(), 10)
+            placed += 1
+        } else if grown < reeds_ && s > 0.1 && s < 0.6 && noise2(x * 0.5, z * 0.5, 91) > 0.0 {
+            k.reeds(x, -drop, z, 0.35, 16, k.dice.span(0.8, 1.3), if grown % 2 == 0 { flower } else { 0 })
+            if grown % 3 == 0 { k.cattails(v3(x, -drop, z)) }
+            grown += 1
+        }
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.cattails(mut k: Kit, p: V3) {
+    let look = k.look
+    let dye = k.dye
+    for i in 0..5 {
+        let o = p.add(v3(k.dice.sway(0.25), 0.0, k.dice.sway(0.25)))
+        let top = o.add(v3(k.dice.sway(0.15), k.dice.span(1.1, 1.6), k.dice.sway(0.15)))
+        k.wire([o, o.lerp(top, 0.5), top.add(v3(0.0, 0.15, 0.0))], 1.8, 6, 1.0)
+        k.use(FRUIT, WALNUT)
+        k.tube([top.add(v3(0.0, -0.28, 0.0)), top], [0.04], 6)
+    }
+    k.use(look, dye)
+}
+
+pub fn Kit.raised_sides(mut k: Kit, n: u64, height: (f32, f32) -> f32) {
+    let size = HALF * 2.0
+    for q in 0..2 {
+        let back = k.put(near_side(q))
+        let hs = [if q == 0 { height(-HALF + size * f(i) / f(n), HALF) } else { height(HALF, HALF - size * f(i) / f(n)) } for i in 0..n + 1]
+        let _ = k.fresh()
+        let nrm = v3(0.0, 0.0, 1.0)
+        for i in 0..n {
+            if hs[i] <= 0.01 && hs[i + 1] <= 0.01 { continue }
+            let x0 = -HALF + size * f(i) / f(n)
+            let x1 = -HALF + size * f(i + 1) / f(n)
+            let a = v3(x0, -0.08, 0.13)
+            let b = v3(x1, -0.08, 0.13)
+            let c = v3(x1, max(hs[i + 1], 0.0), 0.13)
+            let d = v3(x0, max(hs[i], 0.0), 0.13)
+            let o = f(q) * 30.0 + HALF
+            k.tri(a, b, c, nrm, nrm, nrm, v2(x0 + o, a.y), v2(x1 + o, b.y), v2(x1 + o, c.y))
+            k.tri(a, c, d, nrm, nrm, nrm, v2(x0 + o, a.y), v2(x1 + o, c.y), v2(x0 + o, d.y))
+        }
+        k.at = back
+    }
+}

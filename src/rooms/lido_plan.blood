@@ -1,0 +1,87 @@
+namespace city
+
+const LIDO_WET: f32 = -0.22
+const LIDO_X0: f32 = -6.8
+const LIDO_X1: f32 = 5.2
+const LIDO_Z0: f32 = 5.4
+const LIDO_LANE_W: f32 = 1.65
+const LIDO_PX: f32 = 9.1
+const LIDO_PZ: f32 = 8.9
+const LIDO_PR: f32 = 2.05
+
+fn lido_lane(i: u64) -> f32 { LIDO_Z0 + LIDO_LANE_W * (f(i) + 0.5) }
+
+fn lido_arc(cx: f32, cz: f32, r: f32, a0: f32, a1: f32, n: u64) -> Vec<V2> {
+    [v2(cx + r * cos(mix(a0, a1, f(i) / f(n))), cz + r * sin(mix(a0, a1, f(i) / f(n)))) for i in 0..n + 1]
+}
+
+fn lido_rim() -> Vec<V2> {
+    let keys: [(f32, f32); 16] = [(LIDO_X0, 6.6), (LIDO_X0, 5.0), (-6.6, 2.4), (-6.1, 0.0), (-4.8, -1.9), (-2.4, -2.6), (0.0, -2.2), (2.2, -0.9), (3.9, -1.8), (6.0, -2.6), (8.2, -1.6), (8.8, 0.8), (8.0, 3.0), (6.4, 4.2), (LIDO_X1 + 0.08, 5.6), (LIDO_X1, 6.9)]
+    let out: Vec<V2> = [v2(LIDO_X0, 12.0)]
+    for q in path2([v2(p.0, p.1) for p in keys], 6) { out.push(q) }
+    out.push(v2(LIDO_X1, 12.0))
+    out
+}
+
+fn lido_paddle_rim() -> Vec<V2> { ring2(LIDO_PX, LIDO_PZ, LIDO_PR, 40) }
+
+fn lido_depth(x: f32, z: f32) -> f32 {
+    let lane = mix(0.80, 0.40, step(LIDO_X0 + 1.0, LIDO_X1 - 1.0, x))
+    let dive = 1.0 - 0.25 * step(2.0, 5.5, v2(x + 2.8, z - 1.2).len())
+    let leisure = mix(0.55, 0.22, step(0.5, 4.2, v2(x - 5.6, z - 0.8).len()))
+    let back_ = mix(dive, leisure, step(0.5, 3.5, x))
+    mix(back_, lane, step(LIDO_Z0 - 1.5, LIDO_Z0 + 1.0, z))
+}
+
+fn lido_tower() -> Xf { spot(-8.5, 0.0, 2.0, 1.80) }
+
+const LIDO_CX: f32 = 5.0
+const LIDO_CZ: f32 = 6.5
+const LIDO_CR: f32 = 15.4
+const LIDO_CD: f32 = 2.5
+const LIDO_A0: f32 = 3.70
+const LIDO_A1: f32 = 4.70
+const LIDO_CH: f32 = 3.3
+
+fn lido_on(a: f32, r: f32, y: f32) -> V3 { v3(LIDO_CX + r * cos(a), y, LIDO_CZ + r * sin(a)) }
+fn lido_on2(a: f32, r: f32) -> V2 { v2(LIDO_CX + r * cos(a), LIDO_CZ + r * sin(a)) }
+
+fn lido_bay(a: f32, r: f32, y: f32) -> Xf {
+    let p = lido_on(a, r, y)
+    spot(p.x, y, p.z, std.f32.atan2(-cos(a), -sin(a)))
+}
+
+fn lido_band(a0: f32, a1: f32, r0: f32, r1: f32) -> Vec<V2> {
+    let n = umax(((a1 - a0) * r1 / 0.5).to_u64(), 2)
+    let out = lido_arc(LIDO_CX, LIDO_CZ, r0, a0, a1, n)
+    for i in 0..n + 1 { out.push(lido_on2(mix(a1, a0, f(i) / f(n)), r1)) }
+    out
+}
+
+fn lido_guard() -> Xf { spot(2.6, 0.0, -2.6, -0.25) }
+fn lido_kiosk() -> Xf { spot(-2.0, 0.0, -5.3, 0.6) }
+fn lido_class() -> Xf { spot(-10.0, 0.0, 8.8, 1.5708) }
+fn lido_volley() -> Xf { spot(2.3, LIDO_WET, 2.8, 0.15) }
+
+fn lido_apron() -> Vec<V2> {
+    let out: Vec<V2> = [v2(-11.6, 12.0)]
+    for q in path2([v2(-11.6, 12.0), v2(-11.7, 8.0), v2(-11.5, 6.0), v2(-11.5, 4.6), v2(-11.6, 1.0), v2(-10.8, -1.8)], 5) { if q.y < 11.99 { out.push(q) } }
+    for i in 0..21 { out.push(lido_on2(mix(LIDO_A0, LIDO_A1, f(i) / 20.0), LIDO_CR + 1.2)) }
+    for q in path2([v2(5.6, -11.3), v2(8.0, -11.4), v2(8.4, -9.0), v2(7.6, -6.4), v2(8.6, -4.4), v2(10.6, -2.6), v2(11.5, 1.5), v2(11.7, 5.0), v2(11.8, 9.5), v2(11.6, 11.7), v2(8.0, 11.8), v2(6.2, 12.0)], 5) { out.push(kept_in(q, 0.0)) }
+    out
+}
+
+fn lido_lounger_at(i: u64) -> Xf {
+    match i {
+        0 => spot(10.5, 0.0, 3.3, -1.15)
+        1 => spot(9.7, 0.0, 4.7, -0.95)
+        2 => spot(11.0, 0.0, 5.3, -1.0)
+        3 => spot(0.5, 0.0, -5.4, 0.4)
+        4 => spot(1.5, 0.0, -6.3, 0.3)
+        5 => lido_bay(3.80, LIDO_CR + 0.5, LIDO_CH)
+        6 => lido_bay(3.88, LIDO_CR + 0.5, LIDO_CH)
+        _ => lido_bay(4.60, LIDO_CR + 0.5, LIDO_CH)
+    }
+}
+
+fn lido_shower_at() -> Xf { spot(-10.6, 0.0, 5.7, 1.3) }

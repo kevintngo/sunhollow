@@ -1,0 +1,183 @@
+namespace city
+
+const LIDO_FX: f32 = 6.6
+const LIDO_FZ: f32 = -10.0
+const LIDO_FTOP: f32 = 9.0
+const LIDO_FR: f32 = 0.72
+
+fn lido_flume_line() -> Vec<V3> {
+    let segs: [(f32, f32); 7] = [(1.5, 0.0), (1.9, 180.0), (4.8, 0.0), (1.7, -180.0), (3.2, 0.0), (2.2, 165.0), (0.8, 0.0)]
+    let x: f32 = LIDO_FX + 1.1
+    let z: f32 = LIDO_FZ - 0.7
+    let h: f32 = 0.0
+    let pts: Vec<V2> = [v2(x, z)]
+    let run: Vec<f32> = [0.0]
+    let total: f32 = 0.0
+    for s in segs {
+        let ang = s.1 * PI / 180.0
+        let len = if s.1 == 0.0 { s.0 } else { abs(ang) * s.0 }
+        let n = umax((len / 0.3).to_u64(), 2)
+        let dl = len / f(n)
+        for _ in 0..n {
+            let da = ang / f(n)
+            let mid = h + da * 0.5
+            x += cos(mid) * dl
+            z += sin(mid) * dl
+            h += da
+            total += dl
+            pts.push(v2(x, z))
+            run.push(total)
+        }
+    }
+    let out: Vec<V3> = []
+    for i in 0..pts.len() {
+        let u = run[i] / total
+        let e = through([v2(0.0, 0.0), v2(0.06, 0.03), v2(0.25, 0.27), v2(0.45, 0.47), v2(0.55, 0.62), v2(0.62, 0.64), v2(0.85, 0.92), v2(1.0, 1.0)], u)
+        out.push(v3(pts[i].x, mix(LIDO_FTOP, LIDO_WET + 0.45, e), pts[i].y))
+    }
+    out
+}
+
+struct LidoRun { pts: Vec<V3>, side: Vec<V3>, up: Vec<V3>, run: Vec<f32>, long: f32 }
+
+fn lido_run() -> LidoRun {
+    let pts = lido_flume_line()
+    let n = pts.len()
+    let side: Vec<V3> = []
+    let up: Vec<V3> = []
+    let run: Vec<f32> = [0.0]
+    for i in 0..n {
+        let d = pts[umin(i + 1, n - 1)].sub(pts[if i > 0 { i - 1 } else { 0 }]).norm()
+        let a = pts[i].sub(pts[if i > 4 { i - 4 } else { 0 }])
+        let b = pts[umin(i + 4, n - 1)].sub(pts[i])
+        let bend_ = if i > 0 && i + 1 < n { a.norm().cross(b.norm()).y } else { 0.0 }
+        let flat_ = v3(d.x, 0.0, d.z).norm()
+        let s = v3(-flat_.z, 0.0, flat_.x)
+        let bank = clamp(bend_ * 0.9, -0.4, 0.4)
+        let s2 = s.add(v3(0.0, bank, 0.0)).norm()
+        side.push(s2)
+        up.push(s2.cross(d).norm().mul(if s2.cross(d).y < 0.0 { -1.0 } else { 1.0 }))
+        if i > 0 { run.push(run[i - 1] + pts[i].sub(pts[i - 1]).len()) }
+    }
+    LidoRun { long: run[n - 1], pts, side, up, run }
+}
+
+fn LidoRun.at(r: LidoRun, u: f32) -> Xf {
+    let goal = sat(u) * r.long
+    let i: u64 = 0
+    while i + 2 < r.run.len() && r.run[i + 1] < goal { i += 1 }
+    let t = sat((goal - r.run[i]) / max(r.run[i + 1] - r.run[i], 0.0001))
+    let o = r.pts[i].lerp(r.pts[i + 1], t)
+    let z = r.pts[i + 1].sub(r.pts[i]).norm()
+    let y = square(r.up[i].lerp(r.up[i + 1], t), z)
+    Xf { o, x: y.cross(z), y, z }
+}
+
+fn LidoRun.skin(r: LidoRun, i: u64, a: f32, rad: f32) -> V3 {
+    r.pts[i].go(r.up[i], (LIDO_FR - cos(a) * rad) * 0.62).go(r.side[i], sin(a) * rad * 1.15)
+}
+
+fn Kit.lido_flume(mut k: Kit) {
+    let r = lido_run()
+    let n = r.pts.len()
+    let m: u64 = 12
+    let open: f32 = 1.75
+    for layer in 0..2 {
+        let rad = if layer == 0 { LIDO_FR + 0.08 } else { LIDO_FR }
+        let _ = k.fresh()
+        for i in 0..n - 1 {
+            for j in 0..m {
+                let a0 = mix(-open, open, f(j) / f(m))
+                let a1 = mix(-open, open, f(j + 1) / f(m))
+                let mid = (a0 + a1) * 0.5
+                if layer == 1 && abs(mid) < 0.45 { k.use(LIDO_RUN, 0) }
+                else { k.use(LIDO_GLOSS, LIDO_FLUME) }
+                let n0 = r.side[i].mul(sin(a0)).go(r.up[i], -cos(a0))
+                let n1 = r.side[i].mul(sin(a1)).go(r.up[i], -cos(a1))
+                let n2 = r.side[i + 1].mul(sin(a1)).go(r.up[i + 1], -cos(a1))
+                let n3 = r.side[i + 1].mul(sin(a0)).go(r.up[i + 1], -cos(a0))
+                let p0 = r.skin(i, a0, rad)
+                let p1 = r.skin(i, a1, rad)
+                let p2 = r.skin(i + 1, a1, rad)
+                let p3 = r.skin(i + 1, a0, rad)
+                let g0 = v2(0.25 + abs(a0) * 0.9, r.run[i])
+                let g1 = v2(0.25 + abs(a1) * 0.9, r.run[i])
+                k.tri(p0, p1, p2, n0, n1, n2, g0, g1, g1)
+                k.tri(p0, p2, p3, n0, n2, n3, g0, g1, g0)
+            }
+        }
+    }
+    k.use(LIDO_GLOSS, LIDO_WHITE)
+    for s in [-1.0f32, 1.0] { k.tube([r.skin(i, s * open, LIDO_FR + 0.04) for i in 0..n], [0.08], 6) }
+    k.use(LIDO_GLOSS, LIDO_RED2)
+    let i: u64 = 5
+    while i < n - 1 {
+        k.tube([r.skin(i, mix(-open, open, f(j) / 10.0), LIDO_FR + 0.1) for j in 0..11], [0.05], 5)
+        i += 10
+    }
+    for s in 0..3 {
+        let a = (f(s) - 1.0) * 0.25
+        let from: u64 = 0
+        while from + 12 < n {
+            k.strand([r.skin(from + j * 3, a, LIDO_FR - 0.1) for j in 0..5], 4.0, 1)
+            from += 12
+        }
+    }
+    i = 8
+    while i < n - 4 {
+        let p = r.pts[i]
+        let clear = true
+        for j in i + 10..n { if v2(r.pts[j].x - p.x, r.pts[j].z - p.z).len() < 1.1 { clear = false } }
+        if clear && p.y > 0.8 {
+            let foot = if inside(lido_rim(), p.x, p.z) { LIDO_WET - 0.1 } else { 0.0 }
+            k.use(LIDO_STEEL, LIDO_WHITE)
+            k.tube([v3(p.x, foot, p.z), v3(p.x, p.y - 0.05, p.z)], [0.13, 0.10], 10)
+            k.use(LIDO_PAINT, LIDO_TEAL)
+            k.drum(p.x, foot, p.z, 0.24, 0.3)
+            let s = v3(r.side[i].x, 0.0, r.side[i].z).norm()
+            k.use(LIDO_STEEL, LIDO_WHITE)
+            for q in [-1.0f32, 1.0] { k.rod(v3(p.x, p.y - 0.9, p.z), p.go(s, q * 0.6).add(v3(0.0, 0.1, 0.0)), 0.05, 6) }
+            i += 11
+        } else { i += 2 }
+    }
+    let end = r.at(1.0)
+    let land = end.o.go(v3(end.z.x, 0.0, end.z.z).norm(), 0.7)
+    k.use(LIDO_SPRAY, 0)
+    k.foam(land.x, LIDO_WET, land.z, 0.8, 0.8, 14)
+    k.moving(M_RINGS, shift(land.x, LIDO_WET, land.z), 1.8, 0.0, 0, 0, 10, 2, 70.0)
+    k.lido_stairtower()
+}
+
+fn Kit.lido_stairtower(mut k: Kit) {
+    let b = k.put(shift(LIDO_FX, 0.0, LIDO_FZ))
+    let h: f32 = 1.15
+    let top = LIDO_FTOP
+    k.use(LIDO_WALL, 0)
+    k.slab(rounded(-1.5, -1.5, 1.5, 1.5, 0.4), 0.0, 0.2)
+    for sx in [-1.0f32, 1.0] { for sz in [-1.0f32, 1.0] {
+        k.use(LIDO_WALL, 0)
+        k.drum(sx * h, 0.0, sz * h, 0.16, top + 2.5)
+    } }
+    let levels: u64 = 4
+    for i in 0..levels {
+        let y0 = 0.2 + (top - 0.2) * f(i) / f(levels)
+        let y1 = 0.2 + (top - 0.2) * f(i + 1) / f(levels)
+        let m: f32 = if i % 2 == 0 { 1.0 } else { -1.0 }
+        let z = 0.5 * m
+        k.lido_flight(v3(-0.75 * m, y0, z), v3(0.75 * m, y1, z), 0.85, 9, 0, LIDO_TEAL)
+        k.use(LIDO_WALL, 0)
+        if i + 1 < levels { k.box(min(0.75 * m, 1.3 * m), y1 - 0.18, -1.2, max(0.75 * m, 1.3 * m), y1, 1.2) }
+    }
+    k.use(LIDO_WALL, 0)
+    k.slab(rounded(-1.4, -1.4, 1.4, 1.4, 0.3), top - 0.3, top)
+    k.use(LIDO_PAINT, LIDO_RED)
+    k.skirt(rounded(-1.42, -1.42, 1.42, 1.42, 0.3), top - 0.24, top - 0.08, true)
+    k.lido_rail([v3(1.3, top, 0.2), v3(1.3, top, 1.3), v3(-1.3, top, 1.3), v3(-1.3, top, -1.3), v3(0.6, top, -1.3)], 0.95, LIDO_TEAL)
+    k.cloth(16, 6, 1.0, 0, { u, _ => (LIDO_CLOTH, if (u * 8.0).to_u64() % 2 == 0 { LIDO_TURQ } else { LIDO_WHITE }) }, { u, v =>
+        v3(mix(-1.7, 1.7, u), top + 2.5 + 0.8 * sin(v * PI) , mix(-1.7, 1.7, v))
+    })
+    k.use(LIDO_PAINT, LIDO_TEAL)
+    for sx in [-1.7f32, 1.7] { k.tube([v3(sx, top + 2.5 + 0.8 * sin(f(j) / 8.0 * PI), mix(-1.7, 1.7, f(j) / 8.0)) for j in 0..9], [0.08], 6) }
+    k.lido_mast(v3(0.0, top + 3.2, 0.0), 1.8, LIDO_RED, LIDO_WHITE)
+    k.at = b
+}

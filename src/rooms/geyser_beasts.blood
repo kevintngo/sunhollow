@@ -1,0 +1,63 @@
+namespace city
+
+fn Kit.geyser_macaque(mut k: Kit, t: f32, kind: f32) {
+    let w = sin(t * TAU)
+    let bob = 0.02 * w
+    let fur = GEYSER_FUR
+    k.use(GEYSER_SOFT, fur)
+    k.ball(v3(0.0, 0.06 + bob, 0.0), v3(0.25, 0.26, 0.21), 12)
+    k.geyser_shag(v3(0.0, 0.12 + bob, 0.0), v3(0.25, 0.2, 0.21), 40, fur)
+    let h = k.put(shift(0.0, 0.38 + bob, 0.05).then(turn_y(0.4 * w)).then(turn_z(0.1 * w)))
+    k.use(GEYSER_SOFT, fur)
+    k.ball(V3 {}, v3(0.2, 0.18, 0.18), 12)
+    k.geyser_shag(V3 {}, v3(0.2, 0.18, 0.18), 50, fur)
+    k.use(GEYSER_SOFT, GEYSER_FUR2)
+    for m in [1.0f32, -1.0] { k.ball(v3(m * 0.11, -0.04, 0.1), v3(0.08, 0.1, 0.07), 8) }
+    k.use(GEYSER_FLAT, GEYSER_FACE)
+    k.ball(v3(0.0, 0.0, 0.15), v3(0.10, 0.075, 0.06), 10)
+    k.ball(v3(0.0, -0.07, 0.17), v3(0.065, 0.055, 0.06), 8)
+    for m in [1.0f32, -1.0] {
+        k.mark([v3(m * 0.07, 0.015, 0.215), v3(m * 0.045, 0.005, 0.22), v3(m * 0.02, 0.015, 0.22)], 2.6, 0)
+    }
+    k.mark([v3(-0.03, -0.09, 0.235), v3(0.03, -0.09, 0.235)], 2.0, 10)
+    k.at = h
+    k.use(GEYSER_SOFT, fur)
+    let scr = between_(t, 0.3, 0.8, 0.15)
+    for m in [1.0f32, -1.0] {
+        let rest = v3(m * 0.3, 0.03, 0.22)
+        let up = v3(m * 0.22, 0.46 + 0.04 * sin(t * TAU * 6.0), 0.05)
+        let pat = v3(m * 0.22, 0.12 + 0.14 * max(sin(t * TAU * 3.0), 0.0), 0.36)
+        let hand = if m > 0.0 { rest.lerp(if kind < 0.5 { up } else { pat }, scr) } else { rest }
+        let sh = v3(m * 0.18, 0.2, 0.0)
+        k.bough([sh, sh.lerp(hand, 0.5).add(v3(m * 0.12, 0.0, 0.05)), hand], 0.075, 0.055, 6)
+    }
+    k.geyser_ripple(V3 {}, 0.32, t)
+}
+
+fn Kit.geyser_shag(mut k: Kit, c: V3, r: V3, n: u64, fur: u32) {
+    for i in 0..n {
+        let y = 1.0 - 1.6 * f(i) / f(n)
+        let a = f(i) * 2.4
+        let q = sqrt(1.0 - y * y)
+        let o = v3(cos(a) * q, y, sin(a) * q)
+        if o.z > 0.6 && abs(o.x) < 0.6 && y < 0.5 { continue }
+        k.use(GEYSER_SOFT, if i % 3 == 0 { GEYSER_FUR2 } else { fur })
+        let d = o.mul(0.5).go(UPWARD, -1.0).norm()
+        k.leaf(c.add(o.per(r).mul(0.85)), d, square(o, d), 0.09, 0.08)
+    }
+}
+
+fn Kit.geyser_ripple(mut k: Kit, c: V3, r: f32, t: f32) {
+    for j in 0..2 {
+        let u = fract(t + f(j) * 0.5)
+        let rr = r + 0.35 * u
+        k.faint_mark([c.add(v3(cos(f(s) * 0.45 + f(j)) * rr, 0.03, sin(f(s) * 0.45 + f(j)) * rr)) for s in 0..12], 3.0, 1, 0.85 * (1.0 - u * 0.8))
+    }
+}
+
+fn Kit.geyser_spun3(mut k: Kit, m: Mover, t: f32) {
+    match m.what {
+        GEYSER_M_MACAQUE => { let _ = k.put(sized(m.s)); k.geyser_macaque(t, m.more) }
+        _ => k.geyser_spun4(m, t)
+    }
+}

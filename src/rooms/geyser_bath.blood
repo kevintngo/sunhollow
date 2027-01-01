@@ -1,0 +1,145 @@
+namespace city
+
+@derive(Copy)
+struct GeyserRoof { a: f32, b: f32, y: f32, rise: f32, ridge: f32, lift: f32 }
+
+fn GeyserRoof.at(q: GeyserRoof, side: u64, u: f32, v: f32) -> V3 {
+    let s = u * 2.0 - 1.0
+    let hx = mix(q.a, q.ridge, v)
+    let hz = mix(q.b, 0.05, v)
+    let corner = power(abs(s), 3.0) * (1.0 - v)
+    let y = q.y + q.rise * power(v, 1.7) + q.lift * corner * (1.0 - v)
+    let flare = 1.0 + 0.06 * corner
+    match side {
+        0 => v3(s * hx * flare, y, hz * flare)
+        1 => v3(-s * hx * flare, y, -hz * flare)
+        2 => v3(hx * flare, y, -s * hz * flare)
+        _ => v3(-hx * flare, y, s * hz * flare)
+    }
+}
+
+fn Kit.geyser_roof(mut k: Kit, q: GeyserRoof, look_: u32, dye: u32) {
+    for side in 0..4 {
+        k.skin(16, 10, { _, _ => (look_, dye) }, { u, v => v2(u * (if side < 2 { q.a } else { q.b }) * 2.0, v * q.b * 1.3) }, { u, v => q.at(side, u, v) })
+        k.use(GEYSER_TIMBER, 0)
+        k.sheet(16, 3, { u, v => q.at(side, u, v * 0.5).add(v3(0.0, -0.14, 0.0)) })
+        k.tube([q.at(side, f(i) / 16.0, 0.0).add(v3(0.0, -0.07, 0.0)) for i in 0..17], [0.09], 6)
+        k.use(GEYSER_METAL, GEYSER_GOLD)
+        k.tube([q.at(side, 1.0, f(i) / 10.0).add(v3(0.0, 0.05, 0.0)) for i in 0..11], [0.08], 6)
+    }
+    k.use(GEYSER_METAL, GEYSER_GOLD)
+    k.rod(v3(-q.ridge - 0.1, q.y + q.rise + 0.05, 0.0), v3(q.ridge + 0.1, q.y + q.rise + 0.05, 0.0), 0.12, 8)
+}
+
+const GEYSER_DECK_Y: f32 = 0.5
+
+fn Kit.geyser_bathhouse(mut k: Kit) {
+    let back = k.put(geyser_bath_at())
+    let y = GEYSER_DECK_Y
+    let hw: f32 = 2.8
+    let hd: f32 = 1.8
+    k.use(GEYSER_STONE, 0)
+    k.box(-hw - 0.1, -0.3, -hd - 0.1, hw + 0.1, y - 0.1, hd + 0.1)
+    k.use(GEYSER_DECK, 0)
+    k.box(-hw - 0.4, y - 0.14, -hd - 0.2, hw + 0.6, y, hd + 1.3)
+    k.use(GEYSER_TIMBER, 0)
+    for i in 0..6 { k.block(mix(-hw - 0.3, hw + 0.5, f(i) / 5.0), -0.6, hd + 1.2, 0.16, y + 0.5, 0.16) }
+
+    let top = y + 3.1
+    k.use(GEYSER_BOARDS, 0)
+    k.box(-hw, y, -hd, hw, top, -hd + 0.15)
+    k.box(-hw, y, -hd, -hw + 0.15, top, hd)
+    k.use(GEYSER_INSIDE, 0)
+    k.flat([v3(-hw + 0.16, y, -hd + 0.16), v3(hw, y, -hd + 0.16), v3(hw, top, -hd + 0.16), v3(-hw + 0.16, top, -hd + 0.16)])
+    k.flat([v3(-hw + 0.16, y, hd), v3(-hw + 0.16, y, -hd), v3(-hw + 0.16, top, -hd), v3(-hw + 0.16, top, hd)])
+    k.use(GEYSER_INSIDE, GEYSER_TAN)
+    k.box(-hw, top - 0.1, -hd, hw, top, hd)
+    for j in 0..3 {
+        let sy = y + 0.7 + f(j) * 0.55
+        k.use(GEYSER_TIMBER, GEYSER_WOOD)
+        k.box(-2.5, sy, -hd + 0.16, -0.6, sy + 0.05, -hd + 0.55)
+        for i in 0..7 {
+            k.use(GEYSER_SOFT, nth([GEYSER_IVORY, GEYSER_AQUA, GEYSER_IVORY, GEYSER_APRICOT, GEYSER_IVORY], i + j))
+            let x = -2.35 + f(i) * 0.26
+            k.tube([v3(x, sy + 0.17, -hd + 0.2), v3(x, sy + 0.17, -hd + 0.52)], [0.12], 8)
+            let b = k.put(shift(x, sy + 0.17, -hd + 0.52))
+            k.decal(ring2(0.0, 0.0, 0.12, 10), 0.0)
+            k.at = b
+        }
+    }
+    k.sun_disc(v3(1.0, y + 1.5, -hd + 0.18), 0.85)
+    k.use(GEYSER_TIMBER, 0)
+    for i in 0..5 { k.block(mix(-hw, hw, f(i) / 4.0), y, hd, 0.18, 3.1, 0.18) }
+    for i in 0..3 { k.block(hw, y, mix(-hd, hd, f(i) / 3.0), 0.18, 3.1, 0.18) }
+    k.box(-hw - 0.1, top - 0.25, hd - 0.1, hw + 0.1, top, hd + 0.1)
+    k.box(hw - 0.1, top - 0.25, -hd - 0.1, hw + 0.1, top, hd + 0.1)
+    for i in [0u64, 3] {
+        let x0 = mix(-hw, hw, f(i) / 4.0) + 0.09
+        k.use(GEYSER_PANE, 0)
+        k.flat([v3(x0, y + 0.5, hd), v3(x0 + 1.22, y + 0.5, hd), v3(x0 + 1.22, top - 0.25, hd), v3(x0, top - 0.25, hd)])
+        k.use(GEYSER_BOARDS, 0)
+        k.box(x0, y, hd - 0.05, x0 + 1.22, y + 0.5, hd + 0.05)
+        k.use(GEYSER_TIMBER, 0)
+        for j in 1..4 { k.box(x0 + f(j) * 0.305 - 0.02, y + 0.5, hd, x0 + f(j) * 0.305 + 0.02, top - 0.25, hd + 0.04) }
+        for j in 0..7 { let yy = y + 0.5 + f(j) * 0.39; k.box(x0, yy - 0.02, hd, x0 + 1.22, yy + 0.02, hd + 0.04) }
+    }
+    let sd = k.put(shift(hw, 0.0, -hd).then(turn_y(PI * 0.5)))
+    k.use(GEYSER_PANE, 0)
+    k.flat([v3(-1.1, y + 0.5, 0.0), v3(-0.1, y + 0.5, 0.0), v3(-0.1, top - 0.25, 0.0), v3(-1.1, top - 0.25, 0.0)])
+    k.use(GEYSER_BOARDS, 0)
+    k.box(-1.1, y, -0.05, -0.1, y + 0.5, 0.05)
+    k.use(GEYSER_TIMBER, 0)
+    for j in 1..3 { k.box(-1.1 + f(j) * 0.333 - 0.02, y + 0.5, 0.0, -1.1 + f(j) * 0.333 + 0.02, top - 0.25, 0.04) }
+    for j in 0..7 { let yy = y + 0.5 + f(j) * 0.39; k.box(-1.1, yy - 0.02, 0.0, -0.1, yy + 0.02, 0.04) }
+    k.at = sd
+    k.moving(GEYSER_M_NOREN, shift(-0.7, top - 0.25, hd + 0.05), 1.25, 1.0, GEYSER_TEAL, GEYSER_IVORY, 12, 2, 80.0)
+    k.stands_on(GEYSER_BATH_Y + y)
+    k.moving(GEYSER_M_NOREN, shift(0.7, top - 0.25, hd + 0.05), 1.25, 1.0, GEYSER_TEAL, GEYSER_IVORY, 12, 2, 80.0)
+    k.stands_on(GEYSER_BATH_Y + y)
+
+    k.geyser_roof(GeyserRoof { a: hw + 0.8, b: hd + 0.75, y: top, rise: 1.9, ridge: 1.5, lift: 0.6 }, GEYSER_ROOF, 0)
+    let uy = top + 1.2
+    k.use(GEYSER_PANE, 0)
+    k.box(-1.1, uy, -0.7, 1.1, uy + 1.7, 0.7)
+    k.use(GEYSER_TIMBER, 0)
+    for i in 0..5 { k.block(mix(-1.1, 1.1, f(i) / 4.0), uy, 0.72, 0.1, 1.7, 0.1) }
+    for i in 0..3 { k.block(1.12, uy, mix(-0.7, 0.7, f(i) / 2.0), 0.1, 1.7, 0.1) }
+    k.box(-1.2, uy + 1.6, -0.8, 1.2, uy + 1.75, 0.8)
+    k.geyser_roof(GeyserRoof { a: 1.9, b: 1.5, y: uy + 1.65, rise: 1.3, ridge: 0.5, lift: 0.4 }, GEYSER_ROOF, 0)
+    k.use(GEYSER_METAL, GEYSER_GOLD)
+    k.turned(0.0, uy + 2.9, 0.0, [v2(0.25, 0.0), v2(0.12, 0.3), v2(0.2, 0.45), v2(0.08, 0.6), v2(0.14, 0.75), v2(0.0, 1.3)], 14)
+    k.use(GEYSER_METAL, 0)
+    k.turned(-2.0, top, -0.9, [v2(0.3, 0.0), v2(0.26, 2.6), v2(0.36, 2.7), v2(0.36, 2.85), v2(0.2, 2.85)], 16)
+    k.moving(GEYSER_M_BILLOW, shift(-2.0, top + 2.9, -0.9), 0.6, 4.0, 0, 0, 16, 2, 50.0)
+
+    k.awning(v3(1.5, top - 0.3, hd + 0.12), v3(3.3, top - 0.3, hd + 0.12), v3(0.0, -0.45, 1.25), 6, GEYSER_TURQ, GEYSER_CREAM)
+    k.use(GEYSER_TIMBER, 0)
+    for x in [1.5f32, 3.3] { k.block(x, y, hd + 1.3, 0.09, top - 0.75 - y, 0.09) }
+    for i in 0..2 {
+        let x = [-2.9f32, -1.75][i]
+        k.moving(M_BANNER, shift(x, top - 0.1, hd + 0.62), 0.5, 1.0, GEYSER_TURQ, GEYSER_CREAM, 12, 2, 80.0)
+        k.stands_on(GEYSER_BATH_Y + y)
+    }
+    k.use(GEYSER_TIMBER, GEYSER_WOOD)
+    k.box(-0.6, y + 0.4, hd + 0.2, 0.7, y + 0.46, hd + 0.6)
+    for x in [-0.5f32, 0.6] { k.block(x, y, hd + 0.47, 0.08, 0.4, 0.4) }
+    k.geyser_towels(v3(2.2, y, hd + 0.5))
+    k.geyser_bucket(v3(2.8, y, hd + 0.8))
+    k.geyser_bucket(v3(2.75, y + 0.26, hd + 0.8))
+    k.at = back
+}
+
+fn Kit.geyser_towels(mut k: Kit, p: V3) {
+    for i in 0..4 {
+        k.use(GEYSER_SOFT, nth([GEYSER_IVORY, GEYSER_AQUA, GEYSER_IVORY, GEYSER_TURQ], i + (p.x * 3.0 + 30.0).to_u64()))
+        k.block(p.x + 0.02 * sin(f(i) * 2.0), p.y + f(i) * 0.1, p.z, 0.5, 0.1, 0.36)
+    }
+}
+
+fn Kit.geyser_bucket(mut k: Kit, p: V3) {
+    k.use(CASK, HONEYWOOD)
+    k.turned(p.x, p.y, p.z, [v2(0.15, 0.0), v2(0.19, 0.26), v2(0.16, 0.26), v2(0.14, 0.05), v2(0.0, 0.05)], 14)
+    k.use(GEYSER_METAL, 0)
+    k.hoop_level(p.add(v3(0.0, 0.08, 0.0)), 0.165, 0.015)
+    k.hoop_level(p.add(v3(0.0, 0.2, 0.0)), 0.183, 0.015)
+}

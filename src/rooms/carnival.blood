@@ -1,0 +1,22 @@
+namespace city
+
+pub fn carnival() -> Room {
+    let k = Kit.new(77)
+    k.slice(Slice { deep: 3.3, seed: 17, flowers: [CARNIVAL_SUN, CARNIVAL_WHITE, CARNIVAL_GOLD], body: CARNIVAL_EARTH, lip: CARNIVAL_LIP, greens: [CARNIVAL_LEAF1, CARNIVAL_LEAF2, CARNIVAL_LEAF3] })
+    let edge = carnival_edge()
+    let garden = [v2(p.x, p.z) for p in carnival_rails(60)]
+    k.carnival_land(edge, garden)
+    k.carnival_tower()
+    k.carnival_carousel()
+    k.carnival_swing_tower()
+    k.carnival_vane_tower()
+    k.carnival_railway()
+    k.carnival_bandshell()
+    k.carnival_dancefloor()
+    k.carnival_fountain()
+    k.carnival_arch()
+    k.carnival_fair(edge)
+    let day = Daylight { sun: v3(-0.40, 0.66, 0.64).norm(), sunlight: v3(2.9, 2.7, 2.4), skylight: v3(0.56, 0.62, 0.80), lamps: k.lamps.clone() }
+    let tint = Tint { shade: v3(0.28, 0.30, 0.14), deep: v3(0.36, 0.40, 0.20), sun: v3(0.0, 0.03, 0.10), rich: 1.05, shallow: v3(0.76, 0.84, 0.87), shelve: 1.0 }
+    Room { kit: k, looks: carnival_looks(), paints: carnival_paints(), day, hand: Hand {}, tint, left: 19.0, right: 19.0, top: 25.0, bottom: 14.0 }
+}

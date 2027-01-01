@@ -1,0 +1,123 @@
+namespace city
+
+const MAKERS_LIFT_X: f32 = 7.9
+const MAKERS_LIFT_Z: f32 = -1.7
+const MAKERS_LIFT_R: f32 = 0.72
+const MAKERS_LIFT_LO: f32 = 2.2
+const MAKERS_LIFT_HI: f32 = 12.0
+
+fn makers_lift_at(u: f32) -> V3 {
+    let r = MAKERS_LIFT_R
+    let run = MAKERS_LIFT_HI - MAKERS_LIFT_LO
+    let arc = PI * r
+    let s = fract(u) * (2.0 * run + 2.0 * arc)
+    let x = MAKERS_LIFT_X
+    if s < run { return v3(x - r, MAKERS_LIFT_LO + s, MAKERS_LIFT_Z) }
+    s -= run
+    if s < arc { let a = PI - s / r; return v3(x + cos(a) * r, MAKERS_LIFT_HI + sin(a) * r, MAKERS_LIFT_Z) }
+    s -= arc
+    if s < run { return v3(x + r, MAKERS_LIFT_HI - s, MAKERS_LIFT_Z) }
+    s -= run
+    let a = -s / r
+    v3(x + cos(a) * r, MAKERS_LIFT_LO + sin(a) * r, MAKERS_LIFT_Z)
+}
+
+fn Kit.makers_shaft(mut k: Kit) {
+    let x = MAKERS_LIFT_X
+    let z = MAKERS_LIFT_Z - 0.55
+    let sb = z - 0.2
+    let top = MAKERS_EAVES + 0.3
+    k.use(MAKERS_WALL, MAKERS_DEEPTEAL)
+    k.box(MAKERS_A1, MAKERS_F0, MAKERS_BACK - 0.2, MAKERS_B0, top, sb)
+    k.use(MAKERS_WALL, MAKERS_PETROL)
+    for i in 0..12 {
+        let y = MAKERS_F0 + 0.3 + 1.05 * f(i)
+        k.decal([v2(MAKERS_A1 + 0.2, y), v2(x, y + 0.5), v2(MAKERS_B0 - 0.2, y), v2(MAKERS_B0 - 0.2, y + 0.3), v2(x, y + 0.8), v2(MAKERS_A1 + 0.2, y + 0.3)], sb + 0.01)
+    }
+    k.use(MAKERS_INWOOD, MAKERS_OAK)
+    k.box(x - 0.08, MAKERS_LIFT_LO, sb, x + 0.08, MAKERS_LIFT_HI, sb + 0.08)
+    k.use(MAKERS_INSIDE, MAKERS_STEEL)
+    k.tube([makers_lift_at(f(i) / 80.0).add(v3(0.0, 0.0, -0.5)) for i in 0..81], [0.04], 5)
+    for y in [MAKERS_LIFT_LO, MAKERS_LIFT_HI] {
+        k.moving(MAKERS_M_PULLEY, shift(x, y, z + 0.02), MAKERS_LIFT_R, -1.0, MAKERS_MUSTARD, 0, 8, 2, 80.0)
+        k.stands_on(y - 1.0)
+    }
+    let fz = MAKERS_E2 - 0.1
+    let bz = MAKERS_BACK - 0.5
+    k.use(MAKERS_CUT, MAKERS_OAK)
+    for xx in [MAKERS_A1 + 0.1, MAKERS_B0 - 0.1] { k.block(xx, MAKERS_F2, fz, 0.2, top - MAKERS_F2, 0.2) }
+    k.box(MAKERS_A1, top - 0.22, fz - 0.12, MAKERS_B0, top, fz + 0.1)
+    let half = (MAKERS_B0 - MAKERS_A1) * 0.5 + 0.15
+    let rise: f32 = 1.0
+    k.use(MAKERS_CLAD, 0)
+    k.prism([v2(x - cos(f(i) / 16.0 * PI) * (half - 0.1), top + sin(f(i) / 16.0 * PI) * (rise - 0.05)) for i in 0..17], fz - 0.1, fz)
+    k.skin(16, 4, { _, _ => (MAKERS_ROOFING, MAKERS_BRICKRED) }, { u, v => v2(v * 3.5, u * 4.0) }, { u, v => v3(x - cos(u * PI) * half, top + sin(u * PI) * rise, mix(fz + 0.25, bz, v)) })
+    k.use(MAKERS_CUT, MAKERS_OAK)
+    k.makers_rib([v2(x - cos(f(i) / 16.0 * PI) * half, top + sin(f(i) / 16.0 * PI) * rise) for i in 0..17], fz + 0.25, 0.16, 0.14)
+    k.use(MAKERS_BRASSWORK, 0)
+    k.makers_disc(x, top + 0.42, fz + 0.03, 0.3, 0.06)
+    k.use(MAKERS_INFLAT, MAKERS_CREAM)
+    k.decal([v2(x - 0.16, top + 0.4), v2(x + 0.16, top + 0.4), v2(x, top + 0.62)], fz + 0.07)
+    k.decal([v2(x - 0.16, top + 0.36), v2(x, top + 0.2), v2(x + 0.16, top + 0.36)], fz + 0.07)
+    k.use(MAKERS_CUT, MAKERS_OAK)
+    k.post(x, top + rise - 0.1, fz - 1.2, 0.06, 1.0)
+    k.moving(M_HELIX, shift(x, top + rise + 0.8, fz - 1.2), 0.5, 2.0, MAKERS_MUSTARD, MAKERS_CREAM, 12, 1, 80.0)
+    k.stands_on(top + rise)
+    k.lamp(v3(x, 6.0, 0.5), 6.0, 0.8, 9.0, v3(1.0, 0.96, 0.90))
+}
+
+fn Kit.makers_flank(mut k: Kit) {
+    let x = MAKERS_B1 + 0.15
+    let z = MAKERS_BACK + 0.2
+    k.use(MAKERS_BRICKS, 0)
+    k.box(x, -0.1, z - 0.6, x + 1.1, 6.0, z + 0.8)
+    k.taper(x + 0.55, 6.0, z + 0.1, 1.1, 1.4, 1.2, 0.9, 0.9)
+    k.box(x + 0.1, 7.2, z - 0.35, x + 1.0, 15.6, z + 0.55)
+    k.use(MAKERS_STUCCO, MAKERS_CREAM)
+    for y in [8.4f32, 11.0, 13.6] { k.box(x + 0.04, y - 0.1, z - 0.41, x + 1.06, y + 0.12, z + 0.61) }
+    k.box(x - 0.05, 5.9, z - 0.66, x + 1.16, 6.08, z + 0.86)
+    k.box(x - 0.05, 15.6, z - 0.5, x + 1.15, 15.9, z + 0.7)
+    let dm = k.put(spot(x + 1.0, 12.3, z + 0.1, PI * 0.5))
+    k.use(INLAY, MAKERS_TEAL)
+    k.decal([v2(0.0, -0.6), v2(0.32, 0.0), v2(0.0, 0.6), v2(-0.32, 0.0)], 0.02)
+    k.use(INLAY, MAKERS_GOLD)
+    k.decal([v2(0.0, -0.3), v2(0.16, 0.0), v2(0.0, 0.3), v2(-0.16, 0.0)], 0.03)
+    k.at = dm
+    k.use(MAKERS_BRASSWORK, MAKERS_COPPER)
+    k.turned(x + 0.55, 15.9, z + 0.1, [v2(0.3, 0.0), v2(0.26, 0.6), v2(0.36, 0.7), v2(0.0, 0.7)], 14)
+    k.moving(MAKERS_M_COWL, shift(x + 0.55, 16.6, z + 0.1), 0.5, 0.0, 0, 0, 8, 1, 70.0)
+    k.stands_on(16.0)
+    let iv = k.put(spot(x + 1.1, 0.0, z + 0.1, PI * 0.5))
+    k.climber(-0.6, 0.6, 5.0, 4, makers_green(), MAKERS_GOLD, 0.12)
+    k.at = iv
+
+    let z0: f32 = -2.9
+    let z1: f32 = 0.7
+    k.use(MAKERS_CLAD, 0)
+    k.box(x - 0.05, 0.0, z0, x + 0.08, 3.4, z1)
+    let g = k.put(shift(0.0, 0.0, z0))
+    k.prism([v2(x, 0.0), v2(x + 2.1, 0.0), v2(x + 2.1, 2.5), v2(x, 3.4)], -0.06, 0.06)
+    k.at = g
+    k.use(MAKERS_CUT, MAKERS_OAK)
+    for zz in [z0 + 0.1, z1 - 0.1] { k.block(x + 2.0, 0.0, zz, 0.18, 2.5, 0.18) }
+    k.box(x + 1.9, 2.4, z0 - 0.1, x + 2.1, 2.6, z1 + 0.1)
+    k.beam(v3(x, 3.3, z1 - 0.1), v3(x + 2.1, 2.45, z1 - 0.1), 0.16, 0.16)
+    k.sod_roof(v3(x + 2.4, 2.45, z1 + 0.3), v3(x + 2.4, 2.45, z0 - 0.2), v3(x, 3.45, z0 - 0.2), v3(x, 3.45, z1 + 0.3), [MAKERS_GOLD, MAKERS_CREAM])
+    k.use(TIMBER, MAKERS_WALNUT)
+    k.box(x + 0.15, 0.0, z0 + 0.2, x + 1.8, 1.9, z1 - 0.5)
+    for j in 0..7 { for i in 0..6 {
+        if j == 6 && (i > 3) { continue }
+        let xx = x + 0.3 + 0.27 * f(i) + 0.1 * f(j % 2)
+        let yy = 0.14 + 0.28 * f(j)
+        let out = 0.12 * unit(hash2(i.to_u32(), j.to_u32()))
+        k.use(TIMBER, nth([MAKERS_HONEY, MAKERS_PLY, MAKERS_OAK, WHEAT], i * 3 + j))
+        k.makers_roll(v3(xx, yy, z1 - 0.6), v3(xx, yy, z1 - 0.3 + out), 0.135)
+    } }
+    for j in 0..7 { for i in 0..11 {
+        let zz = z0 + 0.35 + 0.28 * f(i) + 0.08 * f(j % 2)
+        let yy = 0.14 + 0.28 * f(j)
+        let out = 0.1 * unit(hash2(i.to_u32() + 50, j.to_u32()))
+        k.use(TIMBER, nth([MAKERS_HONEY, MAKERS_PLY, MAKERS_OAK, WHEAT], i * 5 + j))
+        k.makers_roll(v3(x + 1.7, yy, zz), v3(x + 1.85 + out, yy, zz), 0.135)
+    } }
+}

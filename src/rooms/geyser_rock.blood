@@ -1,0 +1,207 @@
+namespace city
+
+const GEYSER_HEX: f32 = 0.62
+
+fn geyser_crag(pools: [GeyserPool], v: V2) -> f32 {
+    let r = v.x
+    let t = v.y
+    let back_ = 16.97 - (abs(r) - t)
+    let n = noise2(r * 0.35, t * 0.35, 301)
+    let crown = 16.5 * step(6.5, 0.5, v2((r - 1.6) * 0.85, (t + 14.2) * 1.0).len())
+    let left = 10.0 * step(4.5, 0.5, v2(r + 5.0, t + 11.2).len())
+    let right = 11.0 * step(4.5, 0.5, v2(r - 6.2, t + 10.0).len())
+    let wall = (9.0 - 0.55 * abs(r)) * step(5.5, 1.0, back_) * step(-3.0, -7.0, t)
+    let screen = geyser_screen(r) * step(-7.8, -9.4, t) * (if t > -10.4 + 0.8 * sin(r * 1.3) { 0.8 } else if t > -11.8 + 0.6 * sin(r * 2.1) { 0.92 } else { 1.0 })
+    let h = max(max(max(crown, wall), max(left, right)), screen)
+    if h > 0.5 { h += n * (if screen > 8.0 { 1.1 } else { 1.4 }) }
+    let cleft = abs(r - geyser_cleft(t))
+    if t > -13.0 && t < -6.0 { h = min(h, mix(geyser_cleft_floor(t) - 0.6, h, step(0.3, 1.0, cleft))) }
+    for q in pools {
+        let d = q.inside(v)
+        if d > -0.5 { return -1.0 }
+        if d > -2.2 && t > q.c.y - 0.5 && screen < 8.0 { h = min(h, q.y + 0.6 + (-d - 0.5) * 3.0) }
+    }
+    let w = v.sub(GEYSER_WORKS).len()
+    if w < 3.7 { return GEYSER_PLINTH }
+    let (sa, sb) = geyser_stair_works()
+    let stair: [V2; 2] = [in_view(sa.x, sa.z), in_view(sb.x, sb.z)]
+    if off_path(stair, r, t) < 1.1 { return -1.0 }
+    if w < 4.6 && t > GEYSER_WORKS.y - 1.5 && v.sub(v2(12.6, -0.2)).len() > 2.4 { return if w < 4.2 { 1.2 + 0.5 * n } else { -1.0 } }
+    if w < 5.5 { h = min(h, GEYSER_PLINTH + (w - 3.7) * 4.0) }
+    let b = geyser_local(geyser_bath_at(), ground_at(r, t))
+    let e = max(abs(b.x) - 3.2, max(b.z - 3.0, -b.z - 2.2))
+    if e < 0.0 { return GEYSER_BATH_Y }
+    if e < 2.6 && abs(b.x + 1.6) < 1.2 && b.z > 0.0 { return -1.0 }
+    if e < 1.0 && b.z > -1.5 { return if n > 0.1 && b.z < 2.0 { 0.7 } else { -1.0 } }
+    if e < 2.5 { h = min(h, GEYSER_BATH_Y + e * 3.0) }
+    let en = geyser_local(geyser_engine_at(), ground_at(r, t))
+    if abs(en.x) < 2.3 && abs(en.z) < 1.3 { return -1.0 }
+    let low = 2.4 * step(2.6, 0.3, v2(r - 14.0, t + 1.6).len())
+    h = max(h, low)
+    if h < 0.4 { -1.0 } else { h }
+}
+
+fn geyser_screen(r: f32) -> f32 {
+    through([v2(-9.5, 0.0), v2(-8.4, 6.5), v2(-7.6, 9.5), v2(-6.8, 13.0), v2(-6.0, 15.0), v2(-5.0, 16.4), v2(-4.2, 16.6), v2(-3.2, 18.4), v2(-2.2, 17.0), v2(-1.0, 16.2), v2(0.2, 15.0), v2(1.4, 13.5), v2(2.2, 0.0)], r)
+}
+
+fn geyser_cleft(t: f32) -> f32 { 2.7 + 0.45 * sin(t * 1.1) + 0.18 * sin(t * 3.1 + 1.0) + (t + 12.0) * 0.3 }
+fn geyser_cleft_floor(t: f32) -> f32 { 4.6 + (-7.5 - t) * 1.7 }
+
+fn geyser_seam(t: f32) -> f32 {
+    let v = sat((t + 13.2) / 6.4)
+    let swell = 0.5 + 0.5 * sin(t * 2.6 + 1.0)
+    (0.16 + 0.30 * v + 0.22 * swell * swell) * (0.4 + 0.6 * step(0.0, 0.15, v)) * (1.0 + 0.3 * noise2(t * 3.0, 1.0, 78))
+}
+
+fn Kit.geyser_column(mut k: Kit, c: V3, r: f32, y0: f32, y1: f32, seed: u32, hot: f32) {
+    let d = dice(seed)
+    let tilt_ = heading(d.roll() * TAU).mul(d.span(0.0, 0.12))
+    let pts = [geyser_clamp(c.add(v3(cos(f(i) / 6.0 * TAU + 0.26) * r, 0.0, sin(f(i) / 6.0 * TAU + 0.26) * r))) for i in 0..6]
+    let tops = [y1 + p.sub(c).dot(tilt_) for p in pts]
+    let tone_ = d.roll()
+    let dye = if tone_ < 0.3 { GEYSER_BASALT2 } else if tone_ < 0.5 { GEYSER_BASALT3 } else if tone_ < 0.6 { GEYSER_DUSK } else { 0 }
+    for i in 0..6 {
+        let a = pts[i]
+        let b = pts[(i + 1) % 6]
+        let mid = a.lerp(b, 0.5).sub(c)
+        if mid.dot(TOWARD) < -0.2 * r { continue }
+        let ta = tops[i] - 0.08
+        let tb = tops[(i + 1) % 6] - 0.08
+        let _ = k.fresh()
+        if hot > 0.0 {
+            let nrm = mid.norm()
+            let g0 = 1.0 - hot
+            k.use(GEYSER_SCORCHED, 0)
+            let m = min(y0 + 3.5, min(ta, tb))
+            k.tri(v3(a.x, y0, a.z), v3(b.x, y0, b.z), v3(b.x, m, b.z), nrm, nrm, nrm, v2(g0, 0.0), v2(g0, 0.0), v2(1.0, 0.0))
+            k.tri(v3(a.x, y0, a.z), v3(b.x, m, b.z), v3(a.x, m, a.z), nrm, nrm, nrm, v2(g0, 0.0), v2(1.0, 0.0), v2(1.0, 0.0))
+            if m < min(ta, tb) {
+                k.use(GEYSER_ROCK, 0)
+                k.flat3(v3(a.x, m, a.z), v3(b.x, m, b.z), v3(b.x, tb, b.z))
+                k.flat3(v3(a.x, m, a.z), v3(b.x, tb, b.z), v3(a.x, ta, a.z))
+            }
+        } else {
+            k.use(GEYSER_ROCK, dye)
+            k.flat3(v3(a.x, y0, a.z), v3(b.x, y0, b.z), v3(b.x, tb, b.z))
+            k.flat3(v3(a.x, y0, a.z), v3(b.x, tb, b.z), v3(a.x, ta, a.z))
+        }
+        if hot <= 0.0 && ta - y0 > 1.5 && d.roll() < 0.07 {
+            let o = mid.norm().mul(0.03)
+            let y = mix(max(y0, ta - 6.0), ta - 0.4, d.span(0.2, 0.8))
+            let pa = v3(a.x, y, a.z).add(o)
+            let pb = v3(b.x, y + d.sway(0.15), b.z).add(o)
+            let pm = pa.lerp(pb, 0.5).add(v3(0.0, d.sway(0.12), 0.0))
+            k.use(GEYSER_GLOW, GEYSER_GLOW2)
+            k.tube([pa, pm, pb], [0.01, 0.06, 0.01], 5)
+            k.tube([pm, pm.add(v3(0.0, -0.5, 0.0)).lerp(pa, 0.2), pm.add(v3(0.0, -1.0, 0.0))], [0.05, 0.035, 0.005], 5)
+        }
+        let y = ta - d.span(0.5, 1.6)
+        while y > y0 + 0.3 && y > ta - 7.0 {
+            let o = mid.norm().mul(0.02)
+            let pa = v3(a.x, y, a.z).add(o)
+            let pb = v3(b.x, y + d.sway(0.06), b.z).add(o)
+            k.faint_mark([pa, pa.lerp(pb, 0.5).add(v3(0.0, -0.05, 0.0)), pb], 2.0, 8, 0.7)
+            y -= d.span(0.8, 2.2)
+        }
+    }
+    k.use(GEYSER_CAP, if tone_ < 0.25 { GEYSER_SLATE } else if tone_ < 0.4 { GEYSER_ASH } else { 0 })
+    let inner = [c.lerp(pts[i], 0.84) for i in 0..6]
+    let _ = k.fresh()
+    for i in 0..6 {
+        let j = (i + 1) % 6
+        let a = v3(pts[i].x, tops[i] - 0.08, pts[i].z)
+        let b = v3(pts[j].x, tops[j] - 0.08, pts[j].z)
+        let e = v3(inner[j].x, tops[j], inner[j].z)
+        let g = v3(inner[i].x, tops[i], inner[i].z)
+        k.flat3(a, b, e)
+        k.flat3(a, e, g)
+    }
+    let _ = k.fresh()
+    let cc = geyser_clamp(c)
+    for i in 0..6 {
+        let j = (i + 1) % 6
+        k.flat3(v3(cc.x, y1, cc.z), v3(inner[i].x, tops[i], inner[i].z), v3(inner[j].x, tops[j], inner[j].z))
+    }
+}
+
+fn Kit.geyser_organ(mut k: Kit, pools: [GeyserPool]) -> Vec<V3> {
+    let perches: Vec<V3> = []
+    let d = dice(404)
+    let nx: u64 = 32
+    let nz: u64 = 36
+    let hs = Vec.filled<f32>(nx * nz, -1.0)
+    let cs = Vec.filled<V3>(nx * nz, V3 {})
+    for j in 0..nz { for i in 0..nx {
+        let r = GEYSER_HEX
+        let x = -17.0 + (f(i) + 0.5 * f(j % 2)) * r * 1.732
+        let z = -17.0 + f(j) * r * 1.5
+        let a: f32 = 0.26 - PI / 6.0
+        let c = v3(x * cos(a) - z * sin(a), 0.0, x * sin(a) + z * cos(a))
+        cs[j * nx + i] = c
+        if abs(c.x) > 12.3 || abs(c.z) > 12.3 { continue }
+        let v = in_view(c.x, c.z)
+        let h = geyser_crag(pools, v)
+        if h < 0.0 { continue }
+        let flat_ = h == GEYSER_PLINTH || h == GEYSER_BATH_Y
+        if !flat_ {
+            h = std.f32.floor(h / 0.7 + d.sway(0.8)) * 0.7 + d.sway(0.08)
+            if d.roll() < 0.12 { h += d.span(0.6, 1.6) }
+            h = max(h, 0.3)
+        }
+        hs[j * nx + i] = h
+    } }
+    for j in 0..nz { for i in 0..nx {
+        let h = hs[j * nx + i]
+        if h < 0.0 { continue }
+        let c = cs[j * nx + i]
+        let v = in_view(c.x, c.z)
+        let low = h
+        for q in 0..6 {
+            let a = f(q) / 6.0 * TAU + 0.26 + PI / 6.0
+            let o = c.add(v3(cos(a), 0.0, sin(a)).mul(GEYSER_HEX * 1.732))
+            if o.sub(c).dot(TOWARD) < -0.3 { continue }
+            let ang: f32 = 0.26 - PI / 6.0
+            let x = o.x * cos(ang) + o.z * sin(ang)
+            let z = -o.x * sin(ang) + o.z * cos(ang)
+            let jj = ((z + 17.0) / (GEYSER_HEX * 1.5) + 0.5).to_u64()
+            let ii = ((x + 17.0) / (GEYSER_HEX * 1.732) - 0.5 * f(jj % 2) + 0.5).to_u64()
+            if jj < nz && ii < nx { low = min(low, hs[jj * nx + ii]) }
+        }
+        if low > h - 0.05 { low = h - 0.3 }
+        let foot = max(low - 0.4, -0.2)
+        let cleft = abs(v.x - geyser_cleft(v.y))
+        let hot = if v.y > -13.4 && v.y < -6.5 && cleft < 2.0 { step(2.0, 0.6, cleft) } else { 0.0 }
+        if v.y > -13.0 && v.y < -6.0 && cleft < 0.75 { h = min(h, geyser_cleft_floor(v.y + 0.4) - 0.3) }
+        let flat_ = h == GEYSER_PLINTH || h == GEYSER_BATH_Y
+        if flat_ { k.geyser_flag(c, GEYSER_HEX * 0.99, foot, h, d.seed()) } else { k.geyser_column(c, GEYSER_HEX * 0.99, min(foot, h - 0.3), h, d.seed(), hot); perches.push(v3(c.x, h, c.z)) }
+    } }
+    k.skin(14, 90, { _, _ => (GEYSER_MAGMA, 0) }, { u, v => v2(sat(0.1 + abs(u - 0.5) * 1.8 + 0.8 * noise2(u * 2.5, v * 16.0, 77) + 0.35 * noise2(u * 6.0, v * 40.0, 76)), 0.0) }, { u, v =>
+        let t = mix(-13.2, -6.8, v)
+        vat(geyser_cleft(t) + (u - 0.5) * 2.0 * geyser_seam(t), geyser_cleft_floor(t) + 0.12 * (1.0 - sq(u * 2.0 - 1.0)), t)
+    })
+    for m in [-1.0f32, 1.0] {
+        k.skin(4, 60, { _, _ => (GEYSER_SCORCHED, 0) }, { u, v => v2(0.1 + 0.9 * u, 0.0) }, { u, v =>
+            let t = mix(-13.2, -6.8, v)
+            vat(geyser_cleft(t) + m * (geyser_seam(t) * 0.95 + u * 0.9), geyser_cleft_floor(t) - 0.02 + u * 0.5, t)
+        })
+    }
+    perches
+}
+
+fn Kit.geyser_flag(mut k: Kit, c: V3, r: f32, y0: f32, y1: f32, seed: u32) {
+    let d = dice(seed)
+    let pts = [geyser_clamp(c.add(v3(cos(f(i) / 6.0 * TAU + 0.26) * r, 0.0, sin(f(i) / 6.0 * TAU + 0.26) * r))) for i in 0..6]
+    k.use(GEYSER_ROCK, if d.roll() < 0.4 { GEYSER_BASALT2 } else { 0 })
+    for i in 0..6 {
+        let a = pts[i]
+        let b = pts[(i + 1) % 6]
+        if a.lerp(b, 0.5).sub(c).dot(TOWARD) < -0.2 * r { continue }
+        k.flat([v3(a.x, y0, a.z), v3(b.x, y0, b.z), v3(b.x, y1, b.z), v3(a.x, y1, a.z)])
+    }
+    k.use(GEYSER_CAP, if d.roll() < 0.3 { GEYSER_SLATE } else if d.roll() < 0.3 { GEYSER_ASH } else { 0 })
+    k.flat([v3(p.x, y1, p.z) for p in pts])
+    let ring = [v3(p.x, y1 + 0.01, p.z) for p in pts]
+    ring.push(ring[0])
+    k.faint_mark(ring, 1.8, 8, 0.6)
+}

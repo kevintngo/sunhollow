@@ -1,0 +1,155 @@
+namespace city
+
+fn savanna_skin(n: u32) -> u32 { nth([EBONY, BRONZE, EBONY, HONEY, BRONZE, EBONY, PEACH, BRONZE], (hash(n * 7 + 3) % 8).to_u64()) }
+fn savanna_hair(n: u32, skin: u32) -> u32 { if skin == PEACH { nth([CHESTNUT, BLOND, AUBURN], n.to_u64()) } else { RAVEN } }
+
+fn savanna_ranger(n: u32, scarf: u32) -> (Body, Wear) {
+    let w = is_woman(n)
+    let skin = savanna_skin(n)
+    (grown_body(n, w), Wear { garb: .Shirt, skin, hair: savanna_hair(n, skin), style: if w { .Braid } else { .Short }, beard: whiskers(n, w), main: SAVANNA_KHAKI, under: SAVANNA_KHAKI,
+        legs: if n % 2 == 0 { SAVANNA_CHESTNUT } else { SAVANNA_TAN }, vest: if n % 3 == 0 { SAVANNA_UMBER } else { 0 }, band: scarf, collar: 1, arms: 1, boots: true, shoes: SAVANNA_UMBER,
+        hat: .Wide, hat_dye: if n % 2 == 0 { SAVANNA_TAN } else { SAVANNA_OCHRE }, shorts: n % 4 == 1 })
+}
+
+fn savanna_wrapped(n: u32, main: u32, trim_: u32, tie: u32) -> (Body, Wear) {
+    let skin = nth([EBONY, BRONZE, EBONY, HONEY], n.to_u64())
+    let h = hash(n * 11)
+    (grown_body(n, true), Wear { garb: .Gown, skin, hair: RAVEN, style: if h % 2 == 0 { .Curls } else { .Bun }, main, under: trim_, band: trim_, long: if h % 3 == 0 { 3.6 } else { 4.7 }, flare: 0.22,
+        arms: if h % 2 == 0 { 3 } else { 4 }, hat: if tie > 0 { .Scarf } else { .No }, hat_dye: tie, collar: if h % 3 == 1 { 3 } else { 0 }, shoes: SAVANNA_UMBER, gilt: h % 4 == 0 })
+}
+
+fn savanna_tunicked(n: u32, main: u32, trim_: u32, legs: u32) -> (Body, Wear) {
+    let skin = nth([BRONZE, EBONY, HONEY, EBONY], n.to_u64())
+    let h = hash(n * 13)
+    (grown_body(n, false), Wear { garb: .Robe, skin, hair: RAVEN, style: if h % 2 == 0 { .Curls } else { .Short }, beard: whiskers(n, false), main, under: trim_, band: trim_, legs, long: 2.4, flare: 0.12,
+        arms: if h % 3 == 0 { 2 } else { 1 }, shoes: SAVANNA_UMBER, hat: if h % 4 == 0 { .Cap } else { .No }, hat_dye: trim_ })
+}
+
+fn savanna_child(n: u32, top: u32, legs: u32) -> (Body, Wear) {
+    let (b, w) = kid(n, top, legs)
+    let skin = nth([EBONY, BRONZE, HONEY, EBONY], n.to_u64())
+    (b, Wear { skin, hair: RAVEN, style: if b.woman { .Curls } else { .Short }, hose: if w.hose > 0 { skin } else { 0 }, bib: false, shoes: SAVANNA_CHESTNUT, ..w })
+}
+
+fn savanna_visitor(n: u32, top: u32) -> (Body, Wear) {
+    let (b, w) = casual(n, top, nth([SAVANNA_KHAKI, SAVANNA_CREAM, SAVANNA_CHESTNUT], n.to_u64()))
+    (b, Wear { hat: if n % 2 == 0 { .Wide } else { .Straw }, hat_dye: if n % 2 == 0 { SAVANNA_CREAM } else { 0 }, band: SAVANNA_RUST, satchel: if n % 3 == 0 { SAVANNA_CHESTNUT } else { 0 }, ..w })
+}
+
+fn Kit.savanna_djembe(mut k: Kit, p: V3, s: f32, color: u32) {
+    let b = k.put(savanna_at(p).then(sized(s)))
+    k.use(SAVANNA_WOOD, SAVANNA_CHESTNUT)
+    k.lathe([v2(0.15, 0.0), v2(0.09, 0.25), v2(0.10, 0.32), v2(0.19, 0.48), v2(0.20, 0.62)], 16)
+    k.use(SAVANNA_FUR, SAVANNA_CREAM)
+    k.lathe([v2(0.205, 0.60), v2(0.205, 0.64), v2(0.0, 0.65)], 16)
+    k.use(SAVANNA_CLOTH, color)
+    k.lathe([v2(0.115, 0.30), v2(0.125, 0.35)], 16)
+    for i in 0..12 {
+        let a = f(i) / 12.0 * TAU
+        let c = a + 0.26
+        k.wire([v3(cos(a) * 0.205, 0.60, sin(a) * 0.205), v3(cos(c) * 0.12, 0.34, sin(c) * 0.12), v3(cos(a + 0.52) * 0.205, 0.60, sin(a + 0.52) * 0.205)], 1.6, if i % 2 == 0 { 3 } else { 2 }, 1.0)
+    }
+    k.at = b
+}
+
+fn Kit.savanna_drummer(mut k: Kit, who: Who, t: f32, color: u32) {
+    let big = who.body.tall / 1.75
+    let a = max(sin(t * TAU * 2.0), 0.0)
+    let c = max(-sin(t * TAU * 2.0), 0.0)
+    let top: f32 = 0.70
+    let y = top / big
+    let base_ = seated(t, 0.45 / big)
+    let pose = Pose { chest: v3(0.15 * sin(t * TAU * 2.0), 0.22, 0.0), head: v3(0.1 * sin(t * TAU), 0.15 + 0.15 * sin(t * TAU * 2.0), 0.0),
+        foot_l: v3(0.26, 0.085, 0.42), foot_r: v3(-0.26, 0.085, 0.42), knees: v3(0.8, 0.6, 0.6),
+        left: arm_so(0.10, y + 0.06 + 0.28 * a, 0.40, v3(-0.2, -0.3 + 0.6 * a, 1.0), v3(0.0, -1.0, 0.0), 2),
+        right: arm_so(-0.10, y + 0.06 + 0.28 * c, 0.40, v3(0.2, -0.3 + 0.6 * c, 1.0), v3(0.0, -1.0, 0.0), 2), ..base_ }
+    let _ = k.person(who, pose, Xf {})
+    k.savanna_djembe(v3(0.0, 0.0, 0.46 * big), top / 0.65, color)
+}
+
+fn Kit.savanna_dancer(mut k: Kit, who: Who, t: f32, kind: u64, ribbon: u32) {
+    let big = who.body.tall / 1.75
+    let w = sin(t * TAU)
+    let bounce = abs(sin(t * TAU * 2.0))
+    let l = max(w, 0.0)
+    let r = max(-w, 0.0)
+    let pose = Pose { beat: t * TAU, knees: v3(0.3, 0.0, 1.0), out_: v2(0.3, 0.3) }
+    if kind == 0 {
+        pose = Pose { hips: v3(0.08 * w, -0.10 - 0.06 * bounce, 0.0), hip_turn: v3(0.3 * w, 0.1, 0.1 * w), chest: v3(-0.2 * w, 0.18, -0.12 * w), head: v3(0.2 * w, -0.1, 0.0),
+            foot_l: v3(0.18, 0.085 + 0.22 * l * bounce, 0.08 * l), foot_r: v3(-0.18, 0.085 + 0.22 * r * bounce, 0.08 * r), wind: v3(-0.12 * w, 0.05, 0.0),
+            left: arm_so(0.38, 1.15 + 0.65 * l, 0.25, v3(0.3, 1.0, 0.2), v3(0.0, 0.0, 1.0), 0),
+            right: arm_so(-0.38, 1.15 + 0.65 * r, 0.25, v3(-0.3, 1.0, 0.2), v3(0.0, 0.0, 1.0), 0), ..pose }
+    } else if kind == 1 {
+        let up = power(sin(fract(t * 2.0) * PI), 1.5)
+        pose = Pose { hips: v3(0.0, -0.14 + 0.50 * up, 0.0), chest: v3(0.0, 0.15 - 0.25 * up, 0.0), head: v3(0.0, -0.2 * up, 0.0),
+            foot_l: v3(0.12, 0.085 + 0.42 * up, 0.0), foot_r: v3(-0.12, 0.085 + 0.42 * up, 0.0), tip: v2(-0.6 * up, -0.6 * up), wind: v3(0.0, 0.1 * up, 0.0),
+            left: arm_so(0.30 + 0.25 * up, 1.0 + 1.0 * up, 0.2, v3(0.6, 0.8, 0.0), v3(0.0, 0.0, 1.0), 2),
+            right: arm_so(-0.30 - 0.25 * up, 1.0 + 1.0 * up, 0.2, v3(-0.6, 0.8, 0.0), v3(0.0, 0.0, 1.0), 2), ..pose }
+    } else {
+        pose = Pose { hips: v3(0.12 * w, -0.16 - 0.05 * bounce, 0.0), hip_turn: v3(0.4 * w, 0.15, 0.12 * w), chest: v3(-0.35 * w, 0.30, -0.15 * w), head: v3(0.3 * w, -0.25, 0.0),
+            foot_l: v3(0.24, 0.085, 0.05), foot_r: v3(-0.24, 0.085, -0.05), wind: v3(-0.18 * w, 0.08, 0.0),
+            left: arm_so(0.58, 1.25 + 0.25 * w, 0.25 - 0.15 * w, v3(1.0, 0.3 * w, 0.0), v3(0.0, -1.0, 0.0), 2),
+            right: arm_so(-0.58, 1.25 - 0.25 * w, 0.25 + 0.15 * w, v3(-1.0, -0.3 * w, 0.0), v3(0.0, -1.0, 0.0), 2), ..pose }
+    }
+    let q = k.person(who, pose, Xf {})
+    if ribbon == 0 { return }
+    let b = k.put(sized(big))
+    for i in 0..2 {
+        let g = grip_at(q, i)
+        let m: f32 = if i == 0 { 1.0 } else { -1.0 }
+        k.use(SAVANNA_CLOTH, ribbon)
+        k.sheet(14, 1, { u, v => g.add(v3(m * 0.55 * u, -0.45 * u * u + 0.12 * sin(u * 8.0 - t * TAU * 2.0) * u + (v - 0.5) * 0.09 * (1.0 - 0.6 * u), 0.2 * sin(u * 6.0 + t * TAU + m) * u - 0.2 * u)) })
+    }
+    k.at = b
+}
+
+fn Kit.savanna_guide(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let turn = 0.5 * sin(t * TAU)
+    let lower = between_(t, 0.72, 0.97, 0.08)
+    let f_ = turn_y(turn * (1.0 - lower))
+    let hand = f_.point(v3(-0.25, 1.50, 0.55)).lerp(v3(-0.05, 1.12, 0.36), lower)
+    let board = v3(0.14, 1.08, 0.32)
+    let pose = Pose { hip_turn: v3(turn * 0.4, 0.0, 0.0), chest: v3(turn * 0.6 * (1.0 - lower), 0.0, 0.0), head: v3(0.0, 0.35 * lower - 0.05, 0.0),
+        ..stand(t, 1.0).arms(reach(board, v3(0.6, -0.7, -0.2), V3 {}, V3 {}, 1), reach(hand, v3(-0.6, -0.7, -0.2), V3 {}, V3 {}, 0)) }
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big).then(savanna_at(grip_at(q, 0))).then(turn_x(-0.9)))
+    k.use(SAVANNA_WOOD, SAVANNA_TAN)
+    k.box(-0.16, -0.12, -0.01, 0.10, 0.14, 0.01)
+    k.use(SAVANNA_PAINT, SAVANNA_CREAM)
+    k.box(-0.13, -0.09, -0.02, 0.07, 0.10, 0.02)
+    k.at = b
+}
+
+fn Kit.savanna_shaker(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let w = sin(t * TAU)
+    let a = sin(t * TAU * 4.0)
+    let pose = Pose { hips: v3(0.05 * w, -0.05 - 0.03 * abs(a), 0.0), chest: v3(0.15 * w, 0.08, 0.0), head: v3(0.2 * w, 0.05 * a, 0.0),
+        ..stand(t, 1.0).arms(arm_so(0.26, 1.30 + 0.14 * a, 0.34, V3 {}, V3 {}, 1), arm_so(-0.26, 1.30 - 0.14 * a, 0.34, V3 {}, V3 {}, 1)) }
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    for i in 0..2 {
+        let g = grip_at(q, i)
+        k.use(SAVANNA_FUR, SAVANNA_OCHRE)
+        k.tube([g, g.add(v3(0.0, 0.12, 0.04))], [0.025, 0.04], 6)
+        k.use(SAVANNA_FUR, SAVANNA_RUST)
+        k.ball(g.add(v3(0.0, 0.20, 0.07)), v3(0.10, 0.11, 0.10), 10)
+        k.use(SAVANNA_FUR, SAVANNA_SAFFRON)
+        k.ball(g.add(v3(0.0, 0.20, 0.07)), v3(0.108, 0.03, 0.108), 10)
+    }
+    k.at = b
+}
+
+fn Kit.savanna_weaver(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let w = sin(t * TAU)
+    let pose = Pose { chest: v3(0.15 * w, 0.12, 0.0), head: v3(0.2 * w, 0.15, 0.0),
+        ..stand(t, 1.0).arms(arm_so(0.25 + 0.15 * w, 1.22, 0.45, V3 {}, V3 {}, 1), arm_so(-0.25 + 0.15 * w, 1.22, 0.45, V3 {}, V3 {}, 1)) }
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    let p = grip_at(q, 0).lerp(grip_at(q, 1), 0.5 + 0.5 * w)
+    k.use(SAVANNA_CLOTH, SAVANNA_CREAM)
+    k.ball(p.add(v3(0.0, 0.0, 0.05)), v3(0.12, 0.04, 0.04), 8)
+    k.at = b
+}

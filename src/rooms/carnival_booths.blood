@@ -1,0 +1,131 @@
+namespace city
+
+fn carnival_booth_at(i: u64) -> Xf {
+    match i {
+        0 => vspot(-3.7, 0.0, -3.5, 0.15)
+        1 => vspot(12.3, 0.0, 1.5, -0.5)
+        _ => vspot(6.6, 0.0, 0.7, -0.35)
+    }
+}
+
+fn Kit.carnival_bear(mut k: Kit, p: V3, s: f32, color: u32) {
+    let from = k.tris.len()
+    k.use(CARNIVAL_PAINT, color)
+    k.ball(p.add(v3(0.0, 0.16 * s, 0.0)), v3(0.14, 0.17, 0.12).mul(s), 10)
+    k.ball(p.add(v3(0.0, 0.40 * s, 0.02 * s)), v3(0.13, 0.12, 0.12).mul(s), 10)
+    for m in [1.0f32, -1.0] {
+        k.ball(p.add(v3(0.10 * m, 0.50, 0.0).mul(s)), v3(0.05, 0.05, 0.03).mul(s), 6)
+        k.ball(p.add(v3(0.15 * m, 0.20, 0.05).mul(s)), v3(0.05, 0.09, 0.05).mul(s), 6)
+        k.ball(p.add(v3(0.09 * m, 0.05, 0.10).mul(s)), v3(0.06, 0.06, 0.09).mul(s), 6)
+    }
+    k.carnival_merge(from)
+    k.use(CARNIVAL_PAINT, CARNIVAL_CREAM)
+    k.ball(p.add(v3(0.0, 0.37, 0.12).mul(s)), v3(0.06, 0.045, 0.04).mul(s), 6)
+    for m in [1.0f32, -1.0] { k.mark([p.add(v3(0.05 * m, 0.44, 0.13).mul(s)), p.add(v3(0.05 * m, 0.43, 0.135).mul(s))], 3.0, 0) }
+}
+
+fn Kit.carnival_booth(mut k: Kit, kind: u64, one: u32, two: u32) {
+    let a: f32 = 1.35
+    let d: f32 = 1.5
+    let h: f32 = 2.5
+    k.carnival_stripes(-a, a, 0.0, h + 0.3, -d, 8, CARNIVAL_INSIDE, CARNIVAL_CREAM, CARNIVAL_CREAM)
+    for m in [1.0f32, -1.0] {
+        let b = k.put(shift(m * a, 0.0, 0.0).then(turn_y(PI * 0.5)))
+        k.carnival_stripes(0.0, d, 0.0, h + 0.1, 0.0, 5, CARNIVAL_CLOTH, one, CARNIVAL_CREAM)
+        k.at = b
+    }
+    k.use(CARNIVAL_WOOD, CARNIVAL_OAK)
+    for m in [1.0f32, -1.0] { k.block(m * a, 0.0, 0.0, 0.12, h, 0.12); k.block(m * a, 0.0, -d, 0.12, h + 0.3, 0.12) }
+    k.use(if one == CARNIVAL_RED { CARNIVAL_PAINT } else { CARNIVAL_WOOD }, two)
+    k.box(-a, 0.0, -0.35, a, 0.9, 0.1)
+    k.use(CARNIVAL_PAINT, CARNIVAL_CREAM)
+    for i in 0..3 { k.prism([v2(-0.9 + 0.9 * f(i), 0.15), v2(-0.6 + 0.9 * f(i), 0.45), v2(-0.9 + 0.9 * f(i), 0.75), v2(-1.2 + 0.9 * f(i), 0.45)], 0.1, 0.13) }
+    k.use(CARNIVAL_DECK, 0)
+    k.box(-a - 0.08, 0.9, -0.45, a + 0.08, 0.98, 0.22)
+    k.cloth(16, 4, 1.0, 0, { u, _ => (CARNIVAL_CLOTH, if (u * 8.0).to_u64() % 2 == 0 { one } else { CARNIVAL_CREAM }) }, { u, v => v3(mix(-a - 0.2, a + 0.2, u), mix(h + 0.45, h - 0.05, v) - 0.06 * sin(v * PI), mix(-d - 0.2, 0.65, v)) })
+    k.carnival_valance(v3(-a - 0.2, h - 0.05, 0.65), v3(a + 0.2, h - 0.05, 0.65), 0.32, 8, one, CARNIVAL_CREAM)
+    let s = k.put(shift(0.0, h + 0.05, 0.35))
+    k.use(CARNIVAL_GILT, 0)
+    k.prism([v2(-1.05, 0.0), v2(1.05, 0.0), v2(1.05, 0.35), v2(0.6, 0.55), v2(0.3, 0.85), v2(0.0, 0.95), v2(-0.3, 0.85), v2(-0.6, 0.55), v2(-1.05, 0.35)], -0.05, 0.03)
+    k.use(CARNIVAL_PAINT, two)
+    k.prism([v2(-0.95, 0.08), v2(0.95, 0.08), v2(0.95, 0.30), v2(0.55, 0.48), v2(0.26, 0.76), v2(0.0, 0.85), v2(-0.26, 0.76), v2(-0.55, 0.48), v2(-0.95, 0.30)], 0.03, 0.06)
+    match kind {
+        0 => { k.use(CARNIVAL_PAINT, CARNIVAL_CREAM); for i in 0..3 { k.carnival_hoop_at(v3(-0.5 + 0.5 * f(i), 0.3 + 0.12 * f(i % 2), 0.09), 0.15, 0.04) } }
+        1 => {
+            k.use(CARNIVAL_PAINT, CARNIVAL_SUN); k.prism([v2(-0.14, 0.48), v2(0.14, 0.48), v2(0.0, 0.12)], 0.06, 0.1)
+            k.use(CARNIVAL_PAINT, CARNIVAL_CREAM); k.ball(v3(0.0, 0.56, 0.1), v3(0.17, 0.15, 0.08), 10)
+            k.use(CARNIVAL_PAINT, CARNIVAL_CREAM); for m in [1.0f32, -1.0] { k.carnival_disc(v3(m * 0.6, 0.27, 0.08), 0.12, 0.04, 12) }
+        }
+        _ => k.carnival_sun(v3(0.0, 0.42, 0.1), 0.36, 12, 0.0)
+    }
+    k.at = s
+    for m in [1.0f32, -1.0] { k.carnival_flag(v3(m * a, h + 0.2, -0.1), 0.9, 0.8, one, CARNIVAL_CREAM) }
+    k.use(CARNIVAL_WOOD, CARNIVAL_OAK)
+    for y in [1.25f32, 1.85] { k.box(-a + 0.1, y, -d, a - 0.1, y + 0.05, -d + 0.35) }
+    match kind {
+        0 => {
+            for i in 0..7 { for j in 0..2 {
+                let p = v3(-1.05 + 0.35 * f(i), 1.30 + 0.6 * f(j), -d + 0.18)
+                k.use(CARNIVAL_PAINT, nth([CARNIVAL_GOLD, CARNIVAL_BRONZE], i + j))
+                k.turned(p.x, p.y, p.z, [v2(0.08, 0.0), v2(0.08, 0.2), v2(0.03, 0.28), v2(0.03, 0.38), v2(0.0, 0.38)], 8)
+            } }
+            for i in 0..4 { k.use(CARNIVAL_PAINT, one); k.carnival_band(v3(-0.6 + 0.4 * f(i), 1.01, -0.1), 0.13, 0.03, 12) }
+            for m in [1.0f32, -1.0] { k.carnival_bear(v3(m * 1.1, 0.98, 0.0), 0.8, if m > 0.0 { CARNIVAL_OAK } else { CARNIVAL_BAY }) }
+        }
+        1 => {
+            for i in 0..3 {
+                let x = -0.8 + 0.8 * f(i)
+                k.use(CARNIVAL_SHINE, nth([CARNIVAL_SUN, CARNIVAL_GOLD, CARNIVAL_SUN], i))
+                k.turned(x, 0.98, -0.1, [v2(0.0, 0.0), v2(0.17, 0.0), v2(0.19, 0.36), v2(0.12, 0.44), v2(0.0, 0.44)], 14)
+                k.use(CARNIVAL_GILT, 0)
+                k.orb(v3(x, 1.45, -0.1), 0.05)
+            }
+            for i in 0..8 { for j in 0..2 {
+                let p = v3(-1.1 + 0.31 * f(i), 1.30 + 0.6 * f(j), -d + 0.18)
+                k.use(CARNIVAL_PAINT, CARNIVAL_OAK)
+                k.turned(p.x, p.y, p.z, [v2(0.01, 0.0), v2(0.08, 0.2)], 8)
+                k.use(CARNIVAL_PAINT, nth([CARNIVAL_GOLD, CARNIVAL_BAY], i + j))
+                k.ball(p.add(v3(0.0, 0.24, 0.0)), v3(0.09, 0.09, 0.09), 8)
+            } }
+        }
+        _ => {
+            for i in 0..5 { k.carnival_bear(v3(-1.0 + 0.5 * f(i), 1.30, -d + 0.2), 0.95, nth([CARNIVAL_OAK, CARNIVAL_RED, CARNIVAL_BAY, CARNIVAL_RED, CARNIVAL_OAK], i)) }
+            for i in 0..4 { k.carnival_bear(v3(-0.85 + 0.57 * f(i), 1.90, -d + 0.2), 0.8, nth([CARNIVAL_RED, CARNIVAL_OAK, CARNIVAL_RED, CARNIVAL_BAY], i)) }
+            k.use(CARNIVAL_WOOD, CARNIVAL_CHESTNUT)
+            k.post(0.0, 0.98, -0.15, 0.05, 0.7)
+            k.moving(CARNIVAL_M_FORTUNE, shift(0.0, 1.75, -0.05), 0.62, 0.0, 0, 0, 12, 1, 110.0)
+        }
+    }
+}
+
+fn Kit.carnival_pretzel(mut k: Kit, c: V3, s: f32) {
+    k.use(CARNIVAL_PAINT, CARNIVAL_BAY)
+    let pts = [v2(-0.5, -0.55), v2(0.0, 0.0), v2(0.45, 0.5), v2(0.95, 0.35), v2(1.0, -0.15), v2(0.55, -0.6), v2(0.0, -0.7), v2(-0.55, -0.6), v2(-1.0, -0.15), v2(-0.95, 0.35), v2(-0.45, 0.5), v2(0.0, 0.0), v2(0.5, -0.55)]
+    k.tube(curve([c.add(v3(q.x * s, q.y * s, 0.0)) for q in pts], 2), [s * 0.2], 5)
+}
+
+fn Kit.carnival_cart(mut k: Kit, one: u32) {
+    k.use(CARNIVAL_PAINT, one)
+    k.box(-0.7, 0.5, -0.4, 0.7, 1.0, 0.4)
+    k.use(CARNIVAL_PAINT, CARNIVAL_CREAM)
+    k.box(-0.72, 0.68, -0.42, 0.72, 0.80, 0.42)
+    k.use(CARNIVAL_DECK, 0)
+    k.box(-0.76, 1.0, -0.45, 0.76, 1.05, 0.45)
+    k.use(CARNIVAL_WOOD, CARNIVAL_CHESTNUT)
+    for z in [-0.47f32, 0.47] { k.cart_wheel(-0.25, 0.36, z, 0.36, 8) }
+    k.use(CARNIVAL_WOOD, CARNIVAL_CHESTNUT)
+    k.post(0.6, 0.0, 0.0, 0.04, 0.5)
+    for z in [-0.3f32, 0.3] { k.rod(v3(0.7, 0.9, z), v3(1.15, 0.95, z), 0.03, 5) }
+    for x in [-0.7f32, 0.7] { k.post(x, 1.0, -0.4, 0.03, 1.45); k.post(x, 1.0, 0.4, 0.03, 1.2) }
+    k.rod(v3(-0.7, 2.2, -0.4), v3(0.7, 2.2, -0.4), 0.02, 5)
+    k.cloth(12, 3, 1.0, 0, { u, _ => (CARNIVAL_CLOTH, if (u * 6.0).to_u64() % 2 == 0 { one } else { CARNIVAL_CREAM }) }, { u, v => v3(mix(-0.85, 0.85, u), mix(2.48, 2.18, v) - 0.04 * sin(v * PI), mix(-0.5, 0.62, v)) })
+    k.carnival_valance(v3(-0.85, 2.18, 0.62), v3(0.85, 2.18, 0.62), 0.2, 6, one, CARNIVAL_CREAM)
+    for i in 0..4 { k.carnival_pretzel(v3(-0.5 + 0.33 * f(i), 2.02 - 0.06 * f(i % 2), -0.38), 0.14) }
+    k.use(WICKER, CARNIVAL_OAK)
+    k.box(-0.6, 1.05, -0.3, 0.6, 1.12, 0.3)
+    for i in 0..6 {
+        let b = k.put(shift(-0.4 + 0.4 * f(i % 3), 1.16 + 0.03 * f(i / 3), -0.12 + 0.26 * f(i / 3)).then(turn_x(-1.3)).then(turn_z(f(i))))
+        k.carnival_pretzel(V3 {}, 0.15)
+        k.at = b
+    }
+}

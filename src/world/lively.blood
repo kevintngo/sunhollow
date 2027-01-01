@@ -1,0 +1,114 @@
+namespace city
+
+pub fn Stage.drift(mut s: Stage, i: u32, beats: u64, loops: u64, cels: u64, turn: f32, airy: bool, ppm: f32, at: f32 -> V3) {
+    let shots: Vec<Shot> = []
+    let track: Vec<Beat> = []
+    for b in 0..beats {
+        let u = f(b) / f(beats)
+        let ph = std.f32.floor(fract(u * f(loops)) * f(cels) + 0.001) / f(cels)
+        track.push(Beat { cel: plan(mut shots, Shot { who: i, part: 3, t: ph, turn }), at: at(u) })
+    }
+    s.actors.push(Actor { shots, track, fixed: false, ppm, airy })
+}
+
+pub fn Stage.drift_by(mut s: Stage, i: u32, beats: u64, cels: u64, turn: f32, airy: bool, ppm: f32, at: f32 -> V3, phase: f32 -> f32) {
+    let shots: Vec<Shot> = []
+    let track: Vec<Beat> = []
+    for b in 0..beats {
+        let u = f(b) / f(beats)
+        let ph = f(umin((sat(phase(u)) * f(cels)).to_u64(), cels - 1)) / f(cels)
+        track.push(Beat { cel: plan(mut shots, Shot { who: i, part: 3, t: ph, turn }), at: at(u) })
+    }
+    s.actors.push(Actor { shots, track, fixed: false, ppm, airy })
+}
+
+pub fn Stage.tiny(mut s: Stage) { let i = s.actors.len() - 1; s.actors[i].mote = true; s.actors[i].airy = true }
+
+pub fn Stage.swarm(mut s: Stage, i: u32, c: V3, r: f32, high: f32, count: u64, beats: u64, loops: u64, cels: u64, grows: bool, ppm: f32) {
+    let d = dice(s.seed + s.actors.len().to_u32() * 7 + 1)
+    for n in 0..count {
+        let a = d.roll() * TAU
+        let o = c.add(heading(a).mul(r * sqrt(d.roll())))
+        let ph = d.roll() * TAU
+        let wide = d.span(0.2, 0.5)
+        if grows { s.drift_by(i, beats, cels, 0.0, true, ppm, { u => swarm_at(o, high, wide, ph, u) }, { u => u }) } else { s.drift(i, beats, loops, cels, 0.0, true, ppm, { u => swarm_at(o, high, wide, ph, u) }) }
+        s.late(((f(n) + d.roll() * 0.8) / f(count) * f(beats)).to_u64())
+    }
+}
+
+fn swarm_at(o: V3, high: f32, wide: f32, ph: f32, u: f32) -> V3 { o.add(v3(0.0, high * u, 0.0)).go(RIGHT, wide * sin(u * TAU * 2.0 + ph)).go(TOWARD, wide * 0.5 * cos(u * TAU + ph)) }
+
+pub fn ring_path(c: V3, r: f32, squash: f32, back_: bool) -> Vec<V3> {
+    let way: f32 = if back_ { -1.0 } else { 1.0 }
+    [c.go(RIGHT, cos(f(i) / 12.0 * TAU) * r).go(TOWARD, way * sin(f(i) / 12.0 * TAU) * r * squash) for i in 0..12]
+}
+
+pub fn to_and_fro(u: f32) -> f32 { 0.5 - 0.5 * cos(u * TAU) }
+pub fn gently(u: f32) -> f32 { let q = sat(u); q * q * (3.0 - 2.0 * q) }
+pub fn Xf.turn(m: Xf) -> f32 { std.f32.atan2(m.z.x, m.z.z) }
+
+pub fn Stage.here_in(mut s: Stage, p: (Body, Wear), m: Xf, x: f32, z: f32, turn: f32, d: Doing) needs { std.tasks.Tasks } {
+    s.here(p, m.point(v3(x, 0.0, z)), m.turn() + turn, d)
+}
+
+pub fn facing_eye(p: V3) -> Xf { Xf { x: RIGHT, y: UP, z: EYE.mul(-1.0), o: p } }
+
+pub const M_FOUNTAIN: u32 = 14
+pub const M_PINWHEEL: u32 = 16
+pub const M_BANNER: u32 = 20
+
+fn Kit.lively(mut k: Kit, m: Mover, t: f32) {
+    let w = sin(t * TAU)
+    match m.what {
+        M_FOUNTAIN => {
+            for i in 0..10 {
+                let o = heading(f(i) / 10.0 * TAU)
+                for j in 0..5 {
+                    let u = (f(j) + fract(t + f(i) * 0.37)) / 5.0
+                    let u2 = min(u + 0.16, 1.0)
+                    let line = [o.mul(m.s * q).add(v3(0.0, m.more * 4.0 * q * (1.0 - q), 0.0)) for q in [u, (u + u2) * 0.5, u2]]
+                    if u2 - u < 0.03 { continue }
+                    k.faint_mark(line, 5.0, if (i + j) % 3 == 0 { hard(P_CERULEAN) } else if (i + j) % 3 == 1 { 14 } else { 1 }, 0.95)
+                }
+            }
+        }
+        M_PINWHEEL => {
+            let _ = k.put(turn_z(t * TAU * 0.5))
+            for i in 0..4 {
+                let a = f(i) * PI * 0.5
+                let o = v3(cos(a), sin(a), 0.0)
+                let e = v3(cos(a + 1.2), sin(a + 1.2), 0.0)
+                k.use(CANVAS, if i % 2 == 0 { m.one } else { m.two })
+                k.flat([V3 {}, o.mul(m.s), e.mul(m.s * 0.6).add(v3(0.0, 0.0, m.s * 0.2))])
+            }
+        }
+        M_BANNER => {
+            k.cloth(6, 12, 1.0, 0, { u, v => (CANVAS, if v > 0.80 || (v > 0.25 && v < 0.50 && abs(u - 0.5) < 0.2) { m.two } else { m.one }) }, { u, v =>
+                let notch = if v > 0.99 { -0.08 * (1.0 - abs(u * 2.0 - 1.0)) } else { 0.0 }
+                v3((u - 0.5) * m.s + 0.06 * m.more * v * v * w, -m.more * (v + notch), m.more * 0.09 * v * sin(v * 5.0 + u * 2.0 - t * TAU))
+            })
+        }
+        _ => k.room_spun(m, t)
+    }
+}
+
+pub fn Stage.blown(mut s: Stage, first: u32, kinds: u64, x: f32, y: f32, wide: f32, tall: f32, run: f32, drop: f32, count: u64, seed: u32) {
+    let d = dice(seed)
+    for i in 0..count {
+        let from = EYE.mul(-22.0).go(RIGHT, x + d.sway(wide)).go(UP, y + d.sway(tall))
+        let far = run * d.span(0.7, 1.2)
+        let down = drop * d.span(0.7, 1.2)
+        let ph = d.roll() * TAU
+        let beats = 96 + (i % 4) * 24
+        s.drift(first + (i % kinds).to_u32(), beats, beats / 12, 6, 0.0, true, 110.0, { u => from.go(RIGHT, far * u).go(UP, -down * u + 0.7 * sin(u * 11.0 + ph)) })
+        s.tiny()
+        s.late((d.roll() * f(beats)).to_u64())
+    }
+}
+
+pub fn Kit.blown_leaf(mut k: Kit, t: f32, color: u32, size: f32) {
+    let a = t * TAU
+    k.use(PETAL, color)
+    let e = RIGHT.mul(cos(a)).go(UP, sin(a))
+    k.leaf(e.mul(-size * 0.5), e, EYE.mul(-1.0).go(UP, 0.8 * sin(a)).norm(), size, size * 0.7)
+}

@@ -1,0 +1,93 @@
+namespace city
+
+fn Kit.makers_drawers(mut k: Kit, x0: f32, y0: f32, cols: u64, rows: u64, cw: f32, ch: f32) {
+    let x1 = x0 + f(cols) * cw
+    let y1 = y0 + f(rows) * ch
+    k.use(MAKERS_INWOOD, MAKERS_WALNUT)
+    k.box(x0 - 0.06, y0, 0.0, x1 + 0.06, y1 + 0.08, 0.40)
+    for j in 0..rows { for i in 0..cols {
+        let x = x0 + f(i) * cw
+        let y = y0 + f(j) * ch
+        let out = if k.dice.roll() < 0.08 { k.dice.span(0.12, 0.28) } else { 0.0 }
+        let z = 0.42 + out
+        k.use(MAKERS_INWOOD, if (i + j) % 3 == 0 { MAKERS_HONEY } else { MAKERS_PLY })
+        if out > 0.0 { k.box(x + 0.02, y + 0.02, 0.3, x + cw - 0.02, y + ch - 0.02, z) } else { k.makers_rect(x + 0.02, y + 0.02, x + cw - 0.02, y + ch - 0.02, z) }
+        k.use(MAKERS_INFLAT, nth([MAKERS_GOLD, MAKERS_MUSTARD, MAKERS_OCHRE, MAKERS_BRICKRED, MAKERS_TERRA, MAKERS_CREAM], (i + j) / 3))
+        k.makers_rect(x + cw * 0.25, y + ch * 0.35, x + cw * 0.75, y + ch * 0.75, z + 0.01)
+        if out > 0.0 { k.makers_rect(x + 0.05, y + ch - 0.01, x + cw - 0.05, y + ch, z); k.makers_mat(x + 0.05, 0.42, x + cw - 0.05, z - 0.03, y + ch - 0.01) }
+    } }
+}
+
+const MAKERS_SEEDTABLE: V2 = V2 { x: 3.6, y: 2.1 }
+
+fn Kit.makers_seeds(mut k: Kit) {
+    k.makers_drawers(0.3, 0.0, 12, 10, 0.32, 0.27)
+    let s = k.put(makers_side(2.45))
+    k.makers_drawers(0.1, 0.0, 6, 10, 0.32, 0.27)
+    k.at = s
+    for r in 0..4 {
+        let y = 0.5 + 0.55 * f(r)
+        k.makers_shelf(4.5, 6.2, y, 0.34)
+        for i in 0..6 { k.makers_jar(4.65 + 0.28 * f(i), y, 0.18, 0.11, 0.30 + 0.06 * f((i + r) % 2), nth([MAKERS_MUSTARD, MAKERS_GOLD, MAKERS_OAK, MAKERS_CREAM, MAKERS_TERRA], r + (i / 3)), nth([MAKERS_COPPER, MAKERS_CREAM], r)) }
+    }
+    k.ladder(v3(1.6, 0.0, 1.25), v3(1.6, 2.7, 0.45), 0.5)
+    let c = MAKERS_SEEDTABLE
+    let t = k.put(shift(c.x, 0.0, c.y))
+    k.makers_table(2.2, 0.85, 0.85, MAKERS_PLY, MAKERS_OAK)
+    for i in 0..2 {
+        let x = -0.6 + 0.75 * f(i)
+        k.use(MAKERS_INWOOD, MAKERS_OAK)
+        k.block(x, 0.85, 0.05, 0.6, 0.08, 0.45)
+        for a in 0..4 { for b in 0..3 {
+            let p = v3(x - 0.21 + 0.14 * f(a), 0.93, -0.09 + 0.14 * f(b))
+            k.blade(p, v3(0.5, 1.0, 0.2), 0.14, 0.08, MAKERS_LEAF2)
+            k.blade(p, v3(-0.5, 1.0, -0.1), 0.14, 0.08, MAKERS_LEAF3)
+        } }
+    }
+    k.makers_jar(0.75, 0.85, -0.15, 0.12, 0.34, MAKERS_GOLD, MAKERS_BRICKRED)
+    k.makers_jar(0.8, 0.85, 0.18, 0.1, 0.24, MAKERS_BRICKRED, MAKERS_CREAM)
+    k.at = t
+    k.makers_picture(5.35, 2.7, 1.1, 0.6, 2, MAKERS_TERRA, MAKERS_LEAF3)
+    k.makers_plant(5.8, 0.0, 2.4, 1.5, MAKERS_TERRA)
+    k.sack(1.1, 0.0, 2.5, 0.8, 0.4, MAKERS_PLY)
+    k.sack(1.8, 0.0, 2.6, 0.65, 1.4, WHEAT)
+    k.makers_move_in(MAKERS_M_FAN, shift(3.0, makers_cell_h(2), 1.5), 0.9, 1.1, MAKERS_MUSTARD, 0, 8, 1)
+}
+
+const MAKERS_WHEEL: V2 = V2 { x: 1.4, y: 2.1 }
+const MAKERS_LOOM: V2 = V2 { x: 4.3, y: 1.5 }
+
+fn Kit.makers_tapestry(mut k: Kit, x: f32, y: f32, w: f32, h: f32) {
+    k.use(MAKERS_INWOOD, MAKERS_WALNUT)
+    k.rod(v3(x - w * 0.5 - 0.1, y + h, 0.08), v3(x + w * 0.5 + 0.1, y + h, 0.08), 0.04, 6)
+    k.cloth(12, 16, 1.0, 0, { u, v =>
+        let d = abs(u - 0.5) * 2.0 + abs(v - 0.5) * 2.0
+        (MAKERS_INCLOTH, if v < 0.1 || v > 0.9 { MAKERS_RUST } else if d < 0.3 { MAKERS_GOLD } else if d < 0.55 { MAKERS_BRICKRED } else if d < 0.8 { MAKERS_CREAM } else { MAKERS_MUSTARD })
+    }, { u, v => v3(x + (u - 0.5) * w, y + v * h, 0.08 + 0.02 * sin(u * 12.0)) })
+    for i in 0..12 { let xx = x - w * 0.48 + w * 0.96 * f(i) / 11.0; k.mark([v3(xx, y, 0.08), v3(xx, y - 0.15, 0.08)], 2.0, 7) }
+}
+
+fn Kit.makers_crafts(mut k: Kit) {
+    for r in 0..3 {
+        let y = 0.9 + 0.6 * f(r)
+        k.makers_shelf(0.3, 2.9, y, 0.36)
+        for i in 0..6 { k.makers_crock(0.52 + 0.43 * f(i), y, 0.18, k.dice.span(0.85, 1.15), i + r, nth([MAKERS_TERRA, MAKERS_CREAM, MAKERS_MUSTARD, MAKERS_TERRA, MAKERS_CLAY, MAKERS_CREAM], i * 2 + r)) }
+    }
+    k.makers_tapestry(4.5, 1.3, 1.9, 1.6)
+    let s = k.put(makers_side(2.45))
+    k.makers_shelf(0.2, 2.2, 1.5, 0.32)
+    for i in 0..6 { k.use(MAKERS_INCLOTH, nth([MAKERS_MUSTARD, MAKERS_MUSTARD, MAKERS_CREAM, MAKERS_CREAM, MAKERS_TERRA, MAKERS_TERRA], i)); k.orb(v3(0.5 + 0.32 * f(i), 1.64, 0.17), 0.14) }
+    k.makers_picture(1.3, 2.0, 1.0, 0.8, 0, MAKERS_STRAW, MAKERS_OCHRE)
+    k.at = s
+    k.makers_crock(0.6, 0.0, 0.6, 2.4, 0, MAKERS_PETROL)
+    k.makers_crock(1.4, 0.0, 0.45, 1.8, 1, MAKERS_MUSTARD)
+    k.makers_rug(3.0, 0.9, 5.8, 2.8, [MAKERS_OCHRE, MAKERS_STRAW, MAKERS_OCHRE, MAKERS_STRAW])
+    k.use(WICKER, 0)
+    k.turned(5.75, 0.0, 2.55, [v2(0.22, 0.0), v2(0.3, 0.35), v2(0.0, 0.3)], 14)
+    for i in 0..4 { k.use(MAKERS_INCLOTH, nth([MAKERS_GOLD, MAKERS_TERRA, MAKERS_CREAM], i)); k.orb(v3(5.75, 0.4, 2.55).go(heading(f(i) * 1.6), 0.13), 0.13) }
+    let t = k.put(shift(2.75, 0.0, 0.75))
+    k.makers_table(1.0, 0.5, 0.7, MAKERS_PLY, MAKERS_OAK)
+    for i in 0..3 { k.makers_crock(-0.3 + 0.3 * f(i), 0.7, 0.0, 0.8, i, if i == 1 { MAKERS_TEAL } else { MAKERS_CLAY }) }
+    k.at = t
+    k.makers_move_in(MAKERS_M_FAN, shift(3.0, makers_cell_h(3), 1.5), 0.9, 1.1, MAKERS_OAK, 0, 8, 1)
+}

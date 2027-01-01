@@ -1,0 +1,147 @@
+namespace city
+
+const LIDO_GOLD2: u32 = 160
+const LIDO_GOLD: u32 = 161
+const LIDO_CREAM: u32 = 162
+const LIDO_SAND: u32 = 163
+const LIDO_WOOD: u32 = 164
+const LIDO_EARTH2: u32 = 165
+const LIDO_EARTH3: u32 = 166
+const LIDO_EARTH4: u32 = 167
+const LIDO_RED: u32 = 168
+const LIDO_RED2: u32 = 169
+const LIDO_CORAL: u32 = 170
+const LIDO_FLUME: u32 = 171
+const LIDO_DARK: u32 = 178
+const LIDO_CONCRETE: u32 = 180
+const LIDO_WHITE: u32 = 184
+const LIDO_LANE: u32 = 189
+const LIDO_CHROME: u32 = 190
+const LIDO_AQUA: u32 = 192
+const LIDO_TURQ: u32 = 193
+const LIDO_TEAL: u32 = 194
+const LIDO_DEEP: u32 = 195
+const LIDO_SEA: u32 = 196
+const LIDO_UNDER: u32 = 198
+const LIDO_TILE2: u32 = 199
+const LIDO_LEAF1: u32 = 200
+const LIDO_LEAF2: u32 = 201
+const LIDO_LEAF3: u32 = 202
+const LIDO_LEAF4: u32 = 203
+const LIDO_LEAF5: u32 = 204
+const LIDO_G: u32 = 60
+const LIDO_PAVE2: u32 = 81
+const LIDO_MOSAIC: u32 = 84
+const LIDO_WETGOLD: u32 = 88
+const LIDO_WATER: u32 = 140
+const LIDO_SECTION: u32 = 141
+const LIDO_WALL: u32 = 142
+const LIDO_PAINT: u32 = 143
+const LIDO_GLOSS: u32 = 144
+const LIDO_PAVE: u32 = 145
+const LIDO_CHECK: u32 = 146
+const LIDO_TILES: u32 = 147
+const LIDO_CLOTH: u32 = 148
+const LIDO_SPRAY: u32 = 149
+const LIDO_LAWN: u32 = 150
+const LIDO_EARTH: u32 = 151
+const LIDO_PANE: u32 = 152
+const LIDO_HOLLOW: u32 = 153
+const LIDO_FLAT: u32 = 154
+const LIDO_DECK: u32 = 155
+const LIDO_STEEL: u32 = 156
+const LIDO_SUNKEN: u32 = 157
+const LIDO_RUN: u32 = 158
+const LIDO_SOLAR: u32 = 160
+const LIDO_BELOW: u32 = 161
+const LIDO_CHECK2: u32 = 162
+const LIDO_SOFT: u32 = 163
+
+fn lido_paints() -> Vec<V3> {
+    let p = sun_paints()
+    mix_row(mut p, OWN_WARM, [v3(1.0, 0.78, 0.16), v3(0.98, 0.60, 0.06), v3(1.0, 0.94, 0.80), v3(0.98, 0.84, 0.58), v3(0.82, 0.50, 0.24), v3(0.66, 0.40, 0.26), v3(0.90, 0.68, 0.44), v3(0.56, 0.34, 0.26)])
+    mix_row(mut p, OWN_RED, [v3(0.92, 0.10, 0.05), v3(0.80, 0.10, 0.07), v3(1.0, 0.32, 0.22), v3(0.96, 0.16, 0.09)])
+    remix(mut p, LIDO_DARK, v3(0.10, 0.12, 0.20))
+    remix(mut p, LIDO_CONCRETE, v3(0.84, 0.82, 0.80))
+    mix_row(mut p, OWN_BLUE, [v3(1.0, 1.0, 1.0)])
+    mix_row(mut p, LIDO_LANE, [v3(0.02, 0.32, 0.60), v3(0.78, 0.84, 0.90)])
+    mix_row(mut p, OWN_TEAL, [v3(0.06, 0.74, 0.86), v3(0.02, 0.58, 0.66), v3(0.02, 0.36, 0.44), v3(0.02, 0.20, 0.27), v3(0.02, 0.44, 0.52), v3(0.86, 0.99, 1.0), v3(0.04, 0.46, 0.70), v3(0.62, 0.90, 0.94)])
+    mix_row(mut p, OWN_GREEN, [v3(0.62, 0.80, 0.12), v3(0.36, 0.68, 0.10), v3(0.16, 0.52, 0.12), v3(0.07, 0.36, 0.16), v3(0.04, 0.24, 0.18)])
+    mix_row(mut p, LIDO_G, [
+        v3(0.08, 0.80, 0.84), v3(0.02, 0.62, 0.78), v3(0.02, 0.42, 0.70),
+        v3(0.06, 0.74, 0.84), v3(0.02, 0.54, 0.76), v3(0.02, 0.34, 0.64),
+        v3(0.20, 0.54, 0.12), v3(0.52, 0.78, 0.16), v3(0.66, 0.80, 0.20),
+        v3(0.40, 0.88, 0.98), v3(0.14, 0.72, 0.94), v3(0.06, 0.56, 0.88),
+    ])
+    remix(mut p, LIDO_PAVE2, v3(0.96, 0.88, 0.74))
+    remix(mut p, LIDO_MOSAIC, v3(0.03, 0.34, 0.64))
+    remix(mut p, LIDO_WETGOLD, v3(0.62, 0.86, 0.62))
+    remix(mut p, PANEL, v3(0.12, 0.38, 0.46))
+    for c in [CRIMSON, SCARLET, POPPY, RUBY, MAGENTA] { remix(mut p, c, v3(0.92, 0.12, 0.06)) }
+    for c in [ORANGE, TANGERINE, CORAL, ROSE] { remix(mut p, c, v3(1.0, 0.34, 0.24)) }
+    for c in [YELLOW, LEMON, TILE_GOLD] { remix(mut p, c, v3(1.0, 0.94, 0.80)) }
+    for c in [COBALT, CERULEAN, TILE_BLUE, ULTRAMARINE, LAPIS, DENIM, VIOLET] { remix(mut p, c, v3(0.02, 0.40, 0.48)) }
+    for c in [NAVY, INDIGO] { remix(mut p, c, v3(0.02, 0.20, 0.27)) }
+    remix(mut p, TILE_TEAL, v3(0.02, 0.60, 0.70))
+    remix(mut p, DEEP_GREEN, v3(0.07, 0.36, 0.16))
+    remix(mut p, EMERALD, v3(0.10, 0.48, 0.24))
+    remix(mut p, GREEN, v3(0.26, 0.60, 0.12))
+    p
+}
+
+fn lido_graded(a: V3, from: u32, wobble: f32, like: Look) -> Look {
+    Look { lay: .Meadow, span: -1.0, w: wobble, bevel: 0.0, rough: 0.0, mixed: 0.0, wash: a, pair: LIDO_G + from, net: LIDO_G + from + 1, spot: LIDO_G + from + 2, lined: false, ..like }
+}
+
+fn lido_looks() -> Vec<Look> {
+    let l = sun_looks()
+    let blue = v3(0.44, 0.30, 0.08)
+    let warm = v3(0.10, 0.34, 0.22)
+    let wet = Look { pale: 1.5, rough: 0.0, lined: false, ink: 9, edge: 9, line: 0.5, most: 0.1, pencil: 0.0, cool: v3(0.40, 0.20, 0.04), sunny: 0.0, level: true }
+    set_look(mut l, LIDO_WATER, lido_graded(v3(0.34, 0.92, 0.88), 0, 0.7, wet))
+    set_look(mut l, LIDO_SECTION, lido_graded(v3(0.26, 0.90, 0.92), 3, 0.6, Look { pale: 3.0, cool: v3(0.06, 0.03, 0.0), ..wet }))
+    set_look(mut l, LIDO_RUN, lido_graded(v3(0.80, 0.98, 1.0), 9, 1.0, Look { pale: 2.5, cool: v3(0.10, 0.05, 0.0), ..wet }))
+    set_look(mut l, LIDO_WALL, Look { pale: 1.25, rough: 0.02, wash: v3(1.0, 0.99, 0.96), pitch: 12.0, ink: 8, edge: 8, line: 0.85, most: 0.25, pencil: 0.25, cool: blue, sunny: 0.5 })
+    set_look(mut l, LIDO_PAINT, Look { pale: 1.2, rough: 0.0, wash: v3(0.92, 0.10, 0.05), pitch: 10.0, ink: 10, tinted: true, most: 0.35, line: 0.8, pencil: 0.35, ember: warm, cool: blue })
+    set_look(mut l, LIDO_GLOSS, Look { pale: 1.3, rough: 0.0, wash: v3(0.92, 0.10, 0.05), pitch: 10.0, ink: 10, edge: 10, tinted: true, most: 0.3, line: 0.85, pencil: 0.2, ember: v3(0.12, 0.40, 0.20), cool: blue })
+    set_look(mut l, LIDO_PAVE, Look { lay: .Tiles, w: 1.0, h: 1.0, bevel: 0.015, pale: 1.25, rough: 0.02, wash: v3(1.0, 0.95, 0.86), pair: LIDO_PAVE2, pitch: 12.0, ink: 7, edge: 7, line: 0.6, most: 0.25, pencil: 0.3, cool: blue })
+    set_look(mut l, LIDO_CHECK, Look { lay: .Tiles, w: 0.4, h: 0.4, bevel: 0.01, pale: 1.25, rough: 0.0, wash: v3(1.0, 1.0, 1.0), pair: LIDO_AQUA, ink: 9, edge: 9, most: 0.3, pencil: 0.2, cool: blue })
+    set_look(mut l, LIDO_CHECK2, Look { lay: .Tiles, w: 0.5, h: 0.5, bevel: 0.01, pale: 1.25, rough: 0.0, wash: v3(1.0, 0.98, 0.92), pair: LIDO_RED, ink: 10, edge: 10, most: 0.3, pencil: 0.2, cool: blue, ember: warm })
+    set_look(mut l, LIDO_TILES, Look { lay: .Mullion, w: 0.3, h: 0.3, bevel: 0.0, pale: 1.25, rough: 0.0, mixed: 0.08, wash: v3(0.04, 0.62, 0.74), ink: 9, edge: 9, line: 0.7, most: 0.3, crisp: true, pencil: 0.2, cool: blue, sunny: 0.2 })
+    set_look(mut l, LIDO_CLOTH, Look { pale: 1.3, rough: 0.0, wash: v3(1.0, 0.99, 0.96), pitch: 8.0, line: 0.8, crease: 0.3, ink: 8, thin: 0.9, tinted: true, most: 0.3, pencil: 0.35, ember: warm, cool: blue })
+    set_look(mut l, LIDO_SPRAY, Look { pale: 1.6, thin: 0.4, rough: 0.0, wash: v3(0.95, 1.0, 1.0), lined: false, ink: 9, edge: 9, line: 0.35, most: 0.05, pencil: 0.0, cool: v3(0.30, 0.12, 0.03), sunny: 0.0 })
+    set_look(mut l, LIDO_LAWN, Look { w: 5.0, wash: v3(0.34, 0.68, 0.12), pair: LIDO_G + 6, net: LIDO_G + 7, spot: LIDO_G + 8, pale: 1.05, ..look_of(l, MEADOW) })
+    set_look(mut l, LIDO_EARTH, Look { lay: .Strata, w: 4.0, h: 0.55, bevel: 0.0, pale: 1.15, rough: 0.25, mixed: 0.08, wash: v3(0.82, 0.56, 0.36), pair: LIDO_EARTH2, net: LIDO_EARTH3, spot: LIDO_EARTH4, ink: 7, level: true, most: 0.5, pencil: 0.9, cool: v3(0.26, 0.30, 0.14) })
+    set_look(mut l, LIDO_PANE, Look { lay: .Mullion, w: 0.7, h: 0.9, bevel: 0.0, pale: 1.3, rough: 0.0, mixed: 0.15, wash: v3(0.14, 0.52, 0.62), ink: 9, edge: 9, line: 0.8, most: 0.3, crisp: true, pencil: 0.4, sunny: 0.2 })
+    set_look(mut l, LIDO_HOLLOW, Look { pale: 0.8, rough: 0.0, wash: v3(0.06, 0.20, 0.26), ink: 9, edge: 9, line: 0.6, most: 0.4, pencil: 0.3, lined: false })
+    set_look(mut l, LIDO_FLAT, Look { pale: 1.4, rough: 0.0, wash: v3(0.9, 0.9, 0.9), lined: false, ink: 8, edge: 8, line: 0.5, most: 0.25, pencil: 0.25, ember: warm, cool: blue })
+    set_look(mut l, LIDO_DECK, Look { wash: v3(0.92, 0.66, 0.40), pale: 1.15, most: 0.45, ember: warm, ..look_of(l, DECK) })
+    set_look(mut l, LIDO_STEEL, Look { pale: 1.2, rough: 0.0, wash: v3(0.78, 0.84, 0.90), pitch: 7.0, ink: 8, tinted: true, most: 0.45, line: 0.8, pencil: 0.2, ember: warm })
+    set_look(mut l, LIDO_SUNKEN, Look { pale: 1.5, rough: 0.0, wash: v3(0.02, 0.26, 0.58), lined: false, ink: 9, edge: 9, line: 0.15, most: 0.05, pencil: 0.0, cool: v3(0.30, 0.16, 0.04), sunny: 0.0 })
+    set_look(mut l, LIDO_SOLAR, Look { wash: v3(0.06, 0.26, 0.34), pale: 1.15, w: 0.5, h: 0.5, ink: 9, edge: 9, ..look_of(l, SOLAR) })
+    set_look(mut l, LIDO_BELOW, Look { pale: 2.4, rough: 0.0, wash: v3(0.3, 0.7, 0.9), lined: false, ink: 9, edge: 9, line: 0.6, most: 0.2, pencil: 0.0, cool: v3(0.2, 0.12, 0.03), sunny: 0.0 })
+    set_look(mut l, LIDO_SOFT, Look { pale: 1.25, rough: 0.0, wash: v3(0.9, 0.9, 0.9), pitch: 7.0, line: 0.75, crease: 0.3, ink: 8, tinted: true, most: 0.4, pencil: 0.3, ember: warm, cool: blue })
+
+    set_look(mut l, SOLAR, look_of(l, LIDO_SOLAR))
+    set_look(mut l, FOAM, look_of(l, LIDO_SPRAY))
+    set_look(mut l, FALL, Look { pale: 2.2, rough: 0.0, along: true, wash: v3(0.66, 0.94, 1.0), pitch: 8.0, ink: 9, edge: 9, line: 0.45, most: 0.1, pencil: 0.0, cool: v3(0.14, 0.06, 0.02), sunny: 0.0, thin: 0.6 })
+    set_look(mut l, TIMBER, Look { pale: 1.1, ember: warm, ..look_of(l, TIMBER) })
+    set_look(mut l, ENAMEL, Look { ember: warm, pale: 1.2, ..look_of(l, ENAMEL) })
+    set_look(mut l, CANVAS, Look { ember: warm, pale: 1.2, ..look_of(l, CANVAS) })
+    set_look(mut l, SAIL, Look { ember: warm, pale: 1.25, ..look_of(l, SAIL) })
+    set_look(mut l, CLOTH, Look { ember: warm, pale: 1.1, ..look_of(l, CLOTH) })
+    set_look(mut l, INLAY, Look { pale: 1.25, ember: warm, ..look_of(l, INLAY) })
+    set_look(mut l, FRUIT, Look { pale: 1.3, ..look_of(l, FRUIT) })
+    set_look(mut l, CANOPY, Look { pale: 1.05, most: 0.5, ..look_of(l, CANOPY) })
+    set_look(mut l, LEAF, Look { pale: 1.05, most: 0.5, ..look_of(l, LEAF) })
+    set_look(mut l, HEART, Look { pale: 0.6, ..look_of(l, HEART) })
+    set_look(mut l, FABRIC, Look { pale: 1.15, most: 0.55, ember: warm, ..look_of(l, FABRIC) })
+    set_look(mut l, FLESH, Look { pale: 1.2, ..look_of(l, FLESH) })
+    set_look(mut l, SOD, Look { wash: v3(0.30, 0.62, 0.14), pale: 1.1, ..look_of(l, SOD) })
+    set_look(mut l, ROCK, Look { wash: v3(0.90, 0.78, 0.64), pale: 1.05, most: 0.5, ..look_of(l, ROCK) })
+    l
+}
+
+fn lido_greens() -> Vec<u32> { [LIDO_LEAF1, LIDO_LEAF2, LIDO_LEAF3, LIDO_LEAF3, LIDO_LEAF4, LIDO_LEAF5] }
+fn lido_deep_greens() -> Vec<u32> { [LIDO_LEAF2, LIDO_LEAF3, LIDO_LEAF4, LIDO_LEAF4, LIDO_LEAF5] }
+fn lido_bloom(i: u64) -> u32 { nth([LIDO_CORAL, LIDO_WHITE], i) }

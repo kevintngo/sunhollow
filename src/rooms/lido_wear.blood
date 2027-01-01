@@ -1,0 +1,90 @@
+namespace city
+
+fn lido_bather(n: u32, suit: u32) -> (Body, Wear) {
+    let woman = is_woman(n)
+    let b = Body { girth: 0.95 + 0.15 * unit(hash(n * 3)), ..grown_body(n, woman) }
+    let w = base_wear(n, woman)
+    let style: Hair = if woman { if n % 2 == 0 { .Bun } else { .Bob } } else if n % 3 == 0 { .Curls } else { .Short }
+    if woman || n % 4 == 1 {
+        return (b, Wear { garb: .Shirt, main: suit, under: suit, legs: suit, band: if n % 3 == 0 { LIDO_WHITE } else { 0 }, arms: 5, shorts: true, shoes: w.skin, style, beard: .No, ..w })
+    }
+    (b, Wear { garb: .Shirt, main: w.skin, under: w.skin, legs: suit, band: 0, arms: 5, shorts: true, shoes: w.skin, style, beard: .No, ..w })
+}
+
+fn lido_kid(n: u32, suit: u32) -> (Body, Wear) {
+    let (b, w) = kid(n, suit, suit)
+    (Body { tall: b.tall + 0.08, ..b }, Wear { garb: .Shirt, under: suit, main: suit, legs: suit, arms: if n % 2 == 0 { 4 } else { 5 }, shorts: true, bib: false, shoes: w.skin, hose: 0, band: 0, ..w })
+}
+
+fn lido_guardwear(n: u32) -> (Body, Wear) {
+    let (b, w) = lido_bather(n, LIDO_RED)
+    (b, Wear { under: LIDO_WHITE, main: LIDO_WHITE, legs: LIDO_RED, band: 0, arms: 4, hat: .Cap, hat_dye: LIDO_RED, ..w })
+}
+
+fn lido_old(n: u32, suit: u32) -> (Body, Wear) {
+    let (b, w) = lido_bather(n, suit)
+    (b, Wear { hair: SILVER, style: if b.woman { .Bun } else { .Bald }, ..w })
+}
+
+fn Stage.lido_dress(mut s: Stage, p: (Body, Wear), cap: u32) -> u32 needs { std.tasks.Tasks } {
+    if cap == 0 { return s.dress(p) }
+    let who = somebody(p.0, Wear { style: .Short, hair: cap, ..p.1 }, s.seed + s.folk.len().to_u32() * 13 + 5)
+    let back = who.head.put(sized(who.body.head_size()))
+    who.head.use(LIDO_GLOSS, cap)
+    who.head.sheet(16, 6, { u, v =>
+        let a = u * TAU
+        let low = mix(1.25, 2.0, 0.5 - 0.5 * cos(a))
+        scalp(v * low, a, 1.0, 1.16)
+    })
+    who.head.use(LIDO_GLOSS, LIDO_DARK)
+    for m in [-1.0f32, 1.0] { who.head.ball(v3(m * 0.13, 0.02, 0.36), v3(0.09, 0.065, 0.05), 8) }
+    who.head.at = back
+    s.folk.push(who)
+    s.folk.len().to_u32() - 1
+}
+
+fn Kit.lido_body(mut k: Kit, stage: Stage, i: u32, p: Pose, place: Xf) -> (Bones, Xf) {
+    let who = stage.folk[i.to_u64()]
+    let from = k.tris.len()
+    let q = k.person(who, p, place)
+    let skin = who.wear.skin
+    let suit = who.wear.legs
+    let brief = who.wear.under == suit && who.wear.arms == 5
+    let frame = place.then(sized(who.body.tall / 1.75))
+    let world = k.at.then(frame)
+    let h0 = world.point(q.hip[0])
+    let h1 = world.point(q.hip[1])
+    let k0 = world.point(q.knee[0])
+    let k1 = world.point(q.knee[1])
+    for j in from..k.tris.len() {
+        let t = k.tris[j]
+        if (t.look == FABRIC || t.look == LEATHER) && t.dye == skin { k.tris[j] = Tri { look: FLESH, ..t }; continue }
+        if brief && t.look == FABRIC && t.dye == suit {
+            let c = t.a.add(t.b).add(t.c).mul(0.3333)
+            let e0 = k0.sub(h0)
+            let e1 = k1.sub(h1)
+            let u0 = c.sub(h0).dot(e0) / e0.dot(e0)
+            let u1 = c.sub(h1).dot(e1) / e1.dot(e1)
+            let d0 = c.sub(h0.go(e0, u0)).len()
+            let d1 = c.sub(h1.go(e1, u1)).len()
+            let u = if d0 < d1 { u0 } else { u1 }
+            if u > 0.3 && u < 1.0 && min(d0, d1) < 0.22 { k.tris[j] = Tri { look: FLESH, dye: skin, ..t } }
+        }
+    }
+    (q, frame)
+}
+
+fn Kit.lido_sink(mut k: Kit, from: u64, dots: u64) {
+    let y = k.at.o.y - 0.04
+    let n = from
+    for i in from..k.tris.len() {
+        let q = k.tris[i]
+        if q.a.y < y && q.b.y < y && q.c.y < y { continue }
+        k.tris[n] = Tri { a: v3(q.a.x, max(q.a.y, y), q.a.z), b: v3(q.b.x, max(q.b.y, y), q.b.z), c: v3(q.c.x, max(q.c.y, y), q.c.z), ..q }
+        n += 1
+    }
+    k.tris.truncate(n)
+    for i in dots..k.dots.len() { if k.dots[i].y < y { k.dots[i] = v3(k.dots[i].x, y, k.dots[i].z) } }
+}
+
+fn lido_big(stage: Stage, i: u32) -> f32 { stage.folk[i.to_u64()].body.tall / 1.75 }

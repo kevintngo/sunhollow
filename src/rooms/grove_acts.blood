@@ -1,0 +1,134 @@
+namespace city
+
+fn Kit.grove_sorter(mut k: Kit, who: Who, t: f32, h: f32, reach_: f32, c: u32) {
+    let s = 1.75 / who.body.tall
+    let g = to_and_fro(t)
+    let lift = 0.16 * sin(fract(t * 2.0) * PI)
+    let x = mix(0.32, -0.32, g)
+    let y = (h + 0.12 + lift) * s
+    let z = reach_ * s
+    let pose = Pose { hips: v3(x * 0.15, -0.02, 0.0), chest: v3(x * 0.9, 0.28, 0.0), head: v3(x * 0.6, 0.3, 0.0), beat: t * TAU,
+        foot_l: v3(0.14, 0.085, 0.03), foot_r: v3(-0.14, 0.085, -0.03),
+        left: arm_to(x + 0.09, y, z, 1), right: arm_to(x - 0.09, y, z, 1) }
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(1.0 / s))
+    if t < 0.5 { k.grove_mango(grip_at(q, 0).lerp(grip_at(q, 1), 0.5).add(v3(0.0, 0.0, 0.05)), 0.11, c) }
+    k.at = b
+}
+
+fn Kit.grove_poler(mut k: Kit, who: Who, t: f32, tip: V3) {
+    let big = who.body.tall / 1.75
+    let jab = sin(t * TAU * 2.0) * 0.12
+    let sweep = sin(t * TAU) * 0.35
+    let end = tip.add(v3(sweep, jab, 0.0))
+    let low = v3(-0.12, 0.95 + jab * 0.5, 0.22)
+    let e = end.mul(1.0 / big).sub(low).norm()
+    let high = low.go(e, 0.55)
+    let pose = Pose { hips: v3(0.0, -0.03, 0.0), chest: v3(0.1 * sin(t * TAU), -0.10, 0.0), head: v3(0.0, -0.5, 0.0), beat: t * TAU,
+        foot_l: v3(0.14, 0.085, 0.2), foot_r: v3(-0.14, 0.085, -0.2),
+        left: arm_to(high.x, high.y, high.z, 1), right: arm_to(low.x, low.y, low.z, 1) }
+    let q = k.person(who, pose, Xf {})
+    let a = grip_at(q, 1).mul(big)
+    let d = end.sub(a).norm()
+    k.use(GROVE_POLE, 0)
+    k.tube([a.go(d, -0.7), end], [0.035, 0.025], 6)
+    k.use(GROVE_PAINT, GROVE_STEEL)
+    k.hoop_level(end.add(v3(0.0, 0.0, 0.15)), 0.2, 0.025)
+    k.use(GROVE_CLOTH, GROVE_CREAM)
+    k.turned(end.x, end.y - 0.4, end.z + 0.15, [v2(0.0, 0.0), v2(0.12, 0.1), v2(0.2, 0.4)], 10)
+    k.grove_mango(end.add(v3(0.0, 0.02, 0.15)), 0.12, GROVE_MANGO)
+}
+
+fn Kit.grove_presser(mut k: Kit, who: Who, t: f32) {
+    let s = 1.75 / who.body.tall
+    let a = t * TAU * 2.0
+    let c = v3(0.0, 1.25, 0.42)
+    let hand = c.add(v3(0.0, 0.2 * cos(a), 0.2 * sin(a)))
+    let pose = Pose { hips: v3(0.0, -0.04 + 0.02 * cos(a), 0.0), chest: v3(0.0, 0.22 + 0.08 * sin(a), 0.0), head: v3(0.0, 0.15, 0.0), beat: a,
+        foot_l: v3(0.15, 0.085, 0.15), foot_r: v3(-0.15, 0.085, -0.15),
+        left: arm_to(0.16, hand.y * s, hand.z * s, 1), right: arm_to(-0.16, hand.y * s, hand.z * s, 1) }
+    let _ = k.person(who, pose, Xf {})
+    for m in [-0.26f32, 0.26] {
+        let b = k.put(shift(m, c.y, c.z).then(turn_y(PI * 0.5)))
+        k.grove_drive(0.3, a, GROVE_RUST)
+        k.at = b
+    }
+    k.use(GROVE_PAINT, GROVE_STEEL)
+    k.rod(hand.add(v3(-0.26, 0.0, 0.0)), hand.add(v3(0.26, 0.0, 0.0)), 0.03, 5)
+    k.rod(c.add(v3(-0.3, 0.0, 0.0)), c.add(v3(0.3, 0.0, 0.0)), 0.03, 5)
+    k.rod(c, v3(0.0, 0.7, 0.5), 0.04, 5)
+    let z: f32 = 0.95
+    let down = 1.55 - 0.2 * to_and_fro(t)
+    k.rod(v3(0.0, down, z), v3(0.0, down + 1.0, z), 0.04, 6)
+    k.use(GROVE_POLE, GROVE_TEAK)
+    k.drum(0.0, down - 0.06, z, 0.36, 0.08)
+    let b = k.put(shift(0.0, down + 1.0, z).then(turn_x(PI * 0.5)))
+    k.grove_drive(0.36, a * 0.5, GROVE_GOLD)
+    k.at = b
+    k.use(GROVE_FRUIT, GROVE_MANGO)
+    k.tube([v3(0.95, 0.66, z), v3(1.05, 0.58, z), v3(1.08, 0.4, z)], [0.035 + 0.01 * sin(a * 2.0)], 6)
+}
+
+fn Kit.grove_tosser(mut k: Kit, who: Who, ph: f32, place: Xf) {
+    let thr = max(cos(ph * TAU), 0.0)
+    let y = 1.05 + 0.35 * thr * thr
+    let pose = Pose { chest: v3(0.0, 0.12 - 0.15 * thr, 0.0), head: v3(0.0, -0.15, 0.0), ..stand(ph, 1.0).arms(arm_to(0.12, y, 0.38, 2), arm_to(-0.12, y, 0.38, 2)) }
+    let _ = k.person(who, pose, place)
+}
+
+fn Kit.grove_toss(mut k: Kit, stage: Stage, first: u64, t: f32, gap: f32) {
+    k.grove_tosser(stage.folk[first], t, Xf {})
+    k.grove_tosser(stage.folk[first + 1], fract(t + 0.5), spot(0.0, 0.0, gap, PI))
+    for i in 0..2 {
+        let u = fract(t + 0.5 * f(i))
+        let go = if u < 0.5 { u * 2.0 } else { 2.0 - u * 2.0 }
+        let arc = sin(go * PI)
+        let side: f32 = if u < 0.5 { 0.18 } else { -0.18 }
+        k.grove_ripe(v3(side * arc, 1.2 + (1.6 - 0.5 * f(i)) * arc, mix(0.42, gap - 0.42, go)), 0.18, i * 2)
+    }
+}
+
+fn Kit.grove_porter(mut k: Kit, who: Who, t: f32, load: u64) {
+    let big = who.body.tall / 1.75
+    let base = stroll(t, 1.0)
+    let o = base.hips.y
+    if load == 0 {
+        let pose = Pose { head: V3 {}, chest: v3(0.0, 0.0, 0.0), ..base.arms(arm_to(0.25, 1.84 + o, 0.02, 1), base.right) }
+        let q = k.person(who, pose, Xf {})
+        let b = k.put(sized(big))
+        k.grove_basket(v3(q.head.o.x, q.head.o.y + 0.13, q.head.o.z), 0.27, true)
+        k.at = b
+    } else {
+        let pose = Pose { chest: v3(0.0, 0.12, 0.05), ..base.arms(base.left, arm_to(-0.2, 1.5 + o, 0.2, 1)) }
+        let _ = k.person(who, pose, Xf {})
+        let b = k.put(sized(big).then(shift(-0.24, 1.66 + o, 0.55)).then(turn_x(PI * 0.5 - 0.15)))
+        k.grove_bunch(V3 {}, 1.05, GROVE_BANANA, false)
+        k.at = b
+    }
+}
+
+fn Kit.grove_puller(mut k: Kit, who: Who, t: f32) {
+    let big = who.body.tall / 1.75
+    let up = between_(t, 0.35, 0.95, 0.2)
+    let y = mix(0.55, 1.15, up)
+    let z = mix(0.6, 0.35, up)
+    let pose = Pose { chest: v3(0.0, mix(0.6, 0.2, up), 0.0), head: v3(0.0, mix(0.2, -0.1, up), 0.0), ..crouching(t).arms(arm_to(0.13, y, z, 1), arm_to(-0.13, y, z, 1)) }
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(big))
+    k.grove_pineapple(grip_at(q, 0).lerp(grip_at(q, 1), 0.5).add(v3(0.0, -0.18, 0.05)), 1.0, GROVE_GOLD)
+    k.at = b
+}
+
+fn Kit.grove_slicer(mut k: Kit, who: Who, t: f32, h: f32) {
+    let s = 1.75 / who.body.tall
+    let chop = abs(sin(t * TAU * 2.0))
+    let y = h * s
+    let pose = Pose { chest: v3(0.0, 0.22, 0.0), head: v3(0.0, 0.35, 0.0), ..stand(t, 1.0).arms(arm_to(0.12, y + 0.08, 0.42, 1), arm_to(-0.08, y + 0.12 + 0.16 * chop, 0.40, 1)) }
+    let q = k.person(who, pose, Xf {})
+    let b = k.put(sized(1.0 / s))
+    let r = grip_at(q, 1)
+    k.use(GROVE_PAINT, GROVE_STEEL)
+    k.box(r.x - 0.01, r.y - 0.06, r.z, r.x + 0.01, r.y + 0.01, r.z + 0.24)
+    k.grove_mango(grip_at(q, 0).add(v3(-0.06, -0.02, 0.08)), 0.09, GROVE_TANGER)
+    k.at = b
+}
