@@ -1,24 +1,23 @@
 'use strict'
 
 const ISLANDS = {
-  commons: { title: "Jacaranda Commons", paint: '#8a5ce0', about: "A spring morning of market stalls, music on the square and a tram gliding over the orchard." },
-  courts: { title: "Home Turf", paint: '#1f9a6a', about: "Sprinters circle a five-a-side match below a rooftop basketball court and a towering climbing wall." },
-  tulip: { title: "Tulip Polder", paint: '#e8502a', about: "Windmills turn over ribbons of tulips while a flower barge slips under the drawbridge." },
-  lido: { title: "High Dive Lido", paint: '#1fb5c9', about: "Divers leap from a sculpted tower and riders shoot down the flume at a busy open-air pool." },
-  hillside: { title: "Marigold Hill", paint: '#f09a1a', about: "Painted houses climb beside a mosaic stair and a wooden funicular while neighbors dance salsa below." },
-  dyeworks: { title: "Indigo Vats", paint: '#3f45c0', about: "Great lengths of dyed cloth rise on a timber tower above terraces of indigo and saffron vats." },
-  savanna: { title: "Baobab Reach", paint: '#d99a2b', about: "Elephants bathe and herds roam below a giant baobab while drums play outside a thatched lodge." },
-  caldera: { title: "Cobalt Steps", paint: '#2456cc', about: "Whitewashed houses and cobalt domes tumble down a cliff to a busy promenade and a sea pool." },
-  carnival: { title: "Solstice Fair", paint: '#f0a80a', about: "A midsummer fair where a giant sun wheel turns above a carousel, a brass band and dancing crowds." },
-  grove: { title: "Mango Hollow", paint: '#2f9a4a', about: "Bananas ride a cableway to a bamboo packing hall while mangoes tumble down the chute." },
-  altiplano: { title: "Crimson Heights", paint: '#c8203a', about: "Cable cars climb over crimson quinoa terraces while dancers whirl in an Andean market square." },
-  makers: { title: "Mustard Works", paint: '#d9a020', about: "A cutaway makers' hall of carpentry, printing and seed drawers beside a wind-driven granary tower." },
-  oasis: { title: "Sunwell Oasis", paint: '#e07a50', about: "A camel caravan crosses the sand below a jade spring, adobe terraces and a sun-crowned tower." },
-  geyser: { title: "Cinder Springs", paint: '#0fa9c4', about: "A geyser erupts over turquoise terraces where bathers play ball and a ropeway hauls eggs up to cook." },
-  vineyard: { title: "Vintage Terraces", paint: '#8a1638', about: "Harvest day on steep wine terraces, where treaders stomp in step and the great press turns." },
-  farm: { title: "Kite Meadow Farm", paint: '#c9a227', about: "Lunch under the oak while great wind kites sweep over the pasture and the harvest cart rolls by." },
-  gorge: { title: "Emberfall Gorge", paint: '#e8501e', about: "A waterfall turns the cider mill on harvest day, among blazing maples, apple sorters and sack races." },
-  sakura: { title: "Blossom Vale", paint: '#eb458c', about: "Drums and dancers fill a cherry valley where rice is planted below a solar pagoda." }
+  commons: { title: "Jacaranda Commons", paint: '#916ba8', about: "A spring morning of market stalls, music on the square and a tram gliding over the orchard." },
+  courts: { title: "Home Turf", paint: '#ba7749', about: "Sprinters circle a five-a-side match below a rooftop basketball court and a towering climbing wall." },
+  tulip: { title: "Tulip Polder", paint: '#b34644', about: "Windmills turn over ribbons of tulips while a flower barge slips under the drawbridge." },
+  lido: { title: "High Dive Lido", paint: '#51a394', about: "Divers leap from a sculpted tower and riders shoot down the flume at a busy open-air pool." },
+  hillside: { title: "Marigold Hill", paint: '#d6a53c', about: "Painted houses climb beside a mosaic stair and a wooden funicular while neighbors dance salsa below." },
+  dyeworks: { title: "Indigo Vats", paint: '#526aa3', about: "Great lengths of dyed cloth rise on a timber tower above terraces of indigo and saffron vats." },
+  caldera: { title: "Cobalt Steps", paint: '#526aa3', about: "Whitewashed houses and cobalt domes tumble down a cliff to a busy promenade and a sea pool." },
+  carnival: { title: "Solstice Fair", paint: '#d6a53c', about: "A midsummer fair where a giant sun wheel turns above a carousel, a brass band and dancing crowds." },
+  grove: { title: "Mango Hollow", paint: '#739657', about: "Bananas ride a cableway to a bamboo packing hall while mangoes tumble down the chute." },
+  altiplano: { title: "Crimson Heights", paint: '#b34644', about: "Cable cars climb over crimson quinoa terraces while dancers whirl in an Andean market square." },
+  makers: { title: "Mustard Works", paint: '#d6a53c', about: "A cutaway makers' hall of carpentry, printing and seed drawers beside a wind-driven granary tower." },
+  oasis: { title: "Sunwell Oasis", paint: '#ba7749', about: "A camel caravan crosses the sand below a jade spring, adobe terraces and a sun-crowned tower." },
+  geyser: { title: "Cinder Springs", paint: '#51a394', about: "A geyser erupts over turquoise terraces where bathers play ball and a ropeway hauls eggs up to cook." },
+  vineyard: { title: "Vintage Terraces", paint: '#b34644', about: "Harvest day on steep wine terraces, where treaders stomp in step and the great press turns." },
+  farm: { title: "Kite Meadow Farm", paint: '#739657', about: "Lunch under the oak while great wind kites sweep over the pasture and the harvest cart rolls by." },
+  gorge: { title: "Emberfall Gorge", paint: '#b34644', about: "A waterfall turns the cider mill on harvest day, among blazing maples, apple sorters and sack races." },
+  sakura: { title: "Blossom Vale", paint: '#cb8089', about: "Drums and dancers fill a cherry valley where rice is planted below a solar pagoda." }
 }
 
 ;(() => {
