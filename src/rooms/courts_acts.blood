@@ -129,8 +129,8 @@ fn Kit.courts_waver(mut k: Kit, who: Who, t: f32, one: u32, two: u32) {
     let tip = lo.go(dir, 2.6)
     k.use(COURTS_TIMBER, COURTS_WOOD)
     k.rod(lo.go(dir, -0.2), tip, 0.025, 5)
-    k.cloth(12, 6, 1.0, 0, { u, v => (COURTS_CLOTH, if abs(v - 0.5) < 0.2 { two } else { one }) }, { u, v =>
+    k.cloth(24, 12, 1.0, 0, { u, v => (COURTS_CLOTH, if chevroned(u, v, 3.0) { two } else { one }) }, { u, v =>
         let ph = a - u * 3.5
-        tip.go(dir, -v * 0.95).add(v3(1.4 * u, -0.2 * u * u - 0.25 * u * sin(ph), 0.35 * u * cos(ph)))
+        tip.go(dir, -(0.45 * u + v * (1.0 - 0.9 * u)) * 0.95).add(v3(1.8 * u, -0.2 * u * u - 0.25 * u * sin(ph), 0.35 * u * cos(ph)))
     })
 }

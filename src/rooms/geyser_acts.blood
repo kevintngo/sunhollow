@@ -22,8 +22,9 @@ fn geyser_hand(n: u32, top: u32, bib: u32) -> (Body, Wear) {
 
 fn Stage.geyser_bather(mut s: Stage, n: u32, suit: u32, towel: u32, child: bool) -> u32 needs { std.tasks.Tasks } {
     let (b, w) = if child { geyser_kid(n, suit, suit) } else { casual(n, suit, suit) }
-    let wear = if b.woman { Wear { garb: .Gown, main: suit, under: suit, band: suit, arms: 5, long: 1.0, style: .Bun, shoes: w.skin, ..w } }
-        else { Wear { garb: .Shirt, main: w.skin, under: w.skin, band: 0, legs: suit, arms: 5, shorts: true, shoes: w.skin, ..w } }
+    let trim_ = if suit == GEYSER_CHALK { GEYSER_ABYSS } else { GEYSER_CHALK }
+    let wear = if b.woman && !child { Wear { garb: .Gown, main: suit, under: suit, band: trim_, arms: 5, long: 1.0, style: .Bun, shoes: w.skin, ..w } }
+        else { Wear { garb: .Shirt, main: suit, under: suit, band: trim_, legs: suit, arms: 4, shorts: true, shoes: w.skin, ..w } }
     let who = somebody(b, wear, s.seed + n)
     if towel > 0 {
         let back = who.head.put(sized(who.body.head_size()).then(shift(0.0, 0.46, -0.02)).then(turn_x(-0.12)))

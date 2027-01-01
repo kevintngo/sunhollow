@@ -176,7 +176,7 @@ fn Kit.gorge_games(mut k: Kit) {
     }
     k.wire([b.go(d, 0.45).go(s, -1.05).add(v3(0.0, 0.9, 0.0)), b.go(d, 0.45).add(v3(0.0, 0.82, 0.0)), b.go(d, 0.45).go(s, 1.05).add(v3(0.0, 0.9, 0.0))], 4.0, 10, 1.0)
     let ends: [V3; 2] = [ground_at(0.3, 10.2), ground_at(4.6, 10.6)]
-    for i in 0..2 { k.gorge_flagpole(ends[i], 3.0, if i == 0 { GORGE_COBALT } else { GORGE_VERMILION }, GORGE_GOLD) }
+    for i in 0..2 { k.gorge_flagpole(ends[i], 3.0, if i == 0 { GORGE_JADE } else { GORGE_VERMILION }, GORGE_CREAM) }
     k.bunting(ends[0].add(v3(0.0, 2.6, 0.0)), ends[1].add(v3(0.0, 2.6, 0.0)), 0.4, [GORGE_VERMILION, GORGE_GOLD, GORGE_COBALT, GORGE_JADE], 5)
 
     let t = gorge_tub_at()

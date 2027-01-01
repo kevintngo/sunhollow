@@ -1,0 +1,85 @@
+namespace city
+
+fn sakura_lookout_at() -> Xf { vspot(SAKURA_HILL.x + 0.1, SAKURA_TOP, SAKURA_HILL.y + 0.1, 0.37) }
+
+@derive(Copy)
+struct SakuraEave { a: V3, b: V3, c: V3, d: V3, kick: f32 }
+
+fn SakuraEave.at(q: SakuraEave, u: f32, v: f32) -> V3 {
+    let p = q.a.lerp(q.b, u).lerp(q.d.lerp(q.c, u), v)
+    let s = abs(u * 2.0 - 1.0)
+    let corner = s * s * s
+    let rise = q.d.y - q.a.y
+    let sag = -rise * 0.42 * sin(v * PI) * (1.0 - 0.3 * v)
+    let out = p.sub(q.a.lerp(q.b, 0.5)).per(v3(1.0, 0.0, 1.0)).mul(0.10 * corner * sq(1.0 - v))
+    p.add(out).add(v3(0.0, sag + q.kick * corner * power(1.0 - v, 1.6), 0.0))
+}
+
+fn sakura_leg(i: u64, y: f32) -> V3 {
+    let r = mix(1.9, 1.15, min((y - 0.62) / 8.0, 1.0))
+    heading(f(i) / 6.0 * TAU + 0.5).mul(r).add(v3(0.0, y, 0.0))
+}
+
+fn Kit.sakura_deck(mut k: Kit, y: f32, r: f32) {
+    k.use(SAKURA_WOOD, SAKURA_JADEDEEP)
+    k.lathe([v2(0.0, y - 0.3), v2(r - 0.1, y - 0.3), v2(r, y - 0.2), v2(r, y), v2(0.0, y)], 40)
+    k.use(SAKURA_DECK, 0)
+    k.floor(ring2(0.0, 0.0, r - 0.08, 40), y + 0.01)
+    k.use(SAKURA_LACQUER, SAKURA_P5)
+    k.hoop_level(v3(0.0, y + 0.95, 0.0), r - 0.08, 0.06)
+    k.hoop_level(v3(0.0, y + 0.5, 0.0), r - 0.08, 0.03)
+    for i in 0..24 { let o = heading(f(i) / 24.0 * TAU).mul(r - 0.08); k.rod(o.add(v3(0.0, y, 0.0)), o.add(v3(0.0, y + 0.95, 0.0)), 0.03, 5) }
+    k.use(SAKURA_WOOD, 0)
+    for i in 0..6 { k.beam(sakura_leg(i, y - 1.5), heading(f(i) / 6.0 * TAU + 0.5).mul(r - 0.3).add(v3(0.0, y - 0.25, 0.0)), 0.14, 0.14) }
+}
+
+fn Kit.sakura_lookout(mut k: Kit) {
+    let back = k.put(sakura_lookout_at())
+    k.use(STONE, 0)
+    k.slab(ring2(0.0, 0.0, 3.0, 40), -0.5, 0.5)
+    k.use(PAVING, 0)
+    k.slab(ring2(0.0, 0.0, 3.1, 40), 0.5, 0.62)
+    k.use(STONE, 0)
+    for j in 0..3 { k.box(-0.9, -0.3, 2.8, 0.9, 0.62 - 0.2 * f(j + 1), 3.1 + 0.35 * f(j + 1)) }
+    k.use(SAKURA_SHOJI, 0)
+    k.drum(0.0, 0.62, 0.0, 0.75, 8.2)
+    k.use(SAKURA_WOOD, 0)
+    for i in 0..6 {
+        k.tube([sakura_leg(i, 0.5), sakura_leg(i, 8.6), sakura_leg(i, 11.2)], [0.2, 0.15, 0.12], 8)
+        for j in 0..3 {
+            let y0 = 0.8 + 2.6 * f(j)
+            k.beam(sakura_leg(i, y0), sakura_leg(i + 1, y0 + 2.4), 0.1, 0.1)
+        }
+    }
+    k.use(SAKURA_DECK, 0)
+    for i in 0..48 {
+        let o = heading(f(i) * 0.3)
+        let y = v3(0.0, 0.8 + f(i) * 0.16, 0.0)
+        k.beam(o.mul(0.7).add(y), o.mul(1.3).add(y), 0.36, 0.08)
+    }
+    k.use(SAKURA_LACQUER, SAKURA_P5)
+    k.tube([heading(f(i) * 0.3).mul(1.3).add(v3(0.0, 1.7 + f(i) * 0.16, 0.0)) for i in 0..48], [0.04], 5)
+    k.sakura_deck(4.6, 2.9)
+    k.sakura_deck(8.6, 2.6)
+    for i in 0..12 {
+        let o = heading(f(i) / 12.0 * TAU)
+        k.use(SAKURA_LEAF, 0)
+        k.ball(o.mul(2.8).add(v3(0.0, 4.75, 0.0)), v3(0.42, 0.3, 0.42), 10)
+        k.use(SAKURA_BLOOM, nth([SAKURA_P2, SAKURA_P3, SAKURA_P4], i))
+        k.ball(o.mul(2.9).add(v3(0.0, 4.98, 0.0)), v3(0.28, 0.2, 0.28), 8)
+    }
+    k.use(SAKURA_WOOD, SAKURA_JADEDEEP)
+    k.lathe([v2(0.0, 11.0), v2(1.4, 11.0), v2(3.3, 11.5), v2(3.3, 11.65), v2(1.4, 11.3), v2(0.0, 11.3)], 40)
+    for i in 0..10 {
+        let a = f(i) / 10.0 * TAU
+        let b = a + TAU / 10.0 - 0.06
+        let lo = v3(0.0, 11.34, 0.0)
+        let hi = v3(0.0, 11.68, 0.0)
+        k.solar(heading(a).mul(1.5).add(lo), heading(b).mul(1.5).add(lo), heading(b).mul(3.2).add(hi), heading(a).mul(3.2).add(hi))
+    }
+    k.use(SAKURA_PLASTER, 0)
+    k.tube([v3(0.0, 11.2, 0.0), v3(0.0, 12.2, 0.0)], [0.3, 0.14], 12)
+    k.moving(M_HELIX, shift(0.0, 12.1, 0.0), 1.3, 4.4, SAKURA_P4, SAKURA_IVORY, 12, 1, 80.0)
+    k.stands_on(SAKURA_TOP)
+    k.at = back
+}

@@ -161,6 +161,8 @@ fn scheme_of(name: str) -> Scheme {
                 Band { from: 20.0, to: 110.0, pigment: PIG_CLAY, strong: 1.2, gate: 0.07, turn: 8.0 }
             ],
             swaps: [
+                Swap { which: [GEYSER_SUIT], to: Band { pigment: PIG_CRIMSON } },
+                Swap { which: [GEYSER_SUIT2], to: Band { pigment: PIG_LAPIS } },
                 Swap { which: [GEYSER_G + 9, GEYSER_G + 10, GEYSER_G + 11], to: Band { pigment: PIG_CLAY, strong: 1.4, lift: 0.04, turn: 12.0 } }
             ],
             lift: 0.08

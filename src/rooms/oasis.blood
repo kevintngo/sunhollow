@@ -53,7 +53,7 @@ pub fn oasis() -> Room {
     k.oasis_arch(vat(-1.6, 0.0, -11.6), vat(-11.2, 0.0, -4.0), 12.2, 1.2, 4)
 
     let heart = k.oasis_tower(vat(OASIS_TOWER_R, OASIS_SUMMIT, OASIS_TOWER_T), OASIS_TOWER_H)
-    k.moving(OASIS_M_HALO, shift(heart.x, heart.y, heart.z), 2.1, 0.0, 0, 0, 16, 1, 70.0)
+    k.moving(OASIS_M_HALO, shift(heart.x, heart.y, heart.z), 1.3, 0.0, 0, 0, 16, 1, 70.0)
     k.stands_on(OASIS_SUMMIT)
 
     k.oasis_waters(shore)

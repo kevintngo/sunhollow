@@ -74,34 +74,6 @@ fn altiplano_gate_at() -> Xf {
     altiplano_frame(altiplano_at_r(r, ALTIPLANO_STAIR_A, 0.0), ALTIPLANO_STAIR_A * 0.6)
 }
 
-fn Kit.altiplano_inti(mut k: Kit, c: V3, r: f32) {
-    let b = k.put(shift(c.x, c.y, c.z))
-    k.use(ALTIPLANO_GILT, 0)
-    for i in 0..12 {
-        let a = f(i) / 12.0 * TAU
-        let l = if i % 2 == 0 { r * 1.25 } else { r * 0.98 }
-        let o = v2(cos(a), sin(a))
-        let s = v2(-o.y, o.x)
-        k.prism([o.mul(r * 0.5).sub(s.mul(r * 0.16)), o.mul(l), o.mul(r * 0.5).add(s.mul(r * 0.16))], 0.0, 0.06)
-    }
-    k.prism(ring2(0.0, 0.0, r * 0.62, 28), 0.0, 0.12)
-    k.use(ALTIPLANO_PAINT, ALTIPLANO_CRIMSON)
-    k.prism(ring2(0.0, 0.0, r * 0.46, 28), 0.1, 0.15)
-    k.use(ALTIPLANO_GILT, 0)
-    k.prism(ring2(0.0, 0.0, r * 0.32, 24), 0.13, 0.2)
-    k.at = b
-}
-
-fn altiplano_chakana(c: V2, r: f32) -> Vec<V2> {
-    let q: [(f32, f32); 6] = [(1.0, 0.34), (0.67, 0.34), (0.67, 0.67), (0.34, 0.67), (0.34, 1.0), (-0.34, 1.0)]
-    let out: Vec<V2> = []
-    for s in 0..4 {
-        let a = f(s) * PI * 0.5
-        for p in q { out.push(c.add(v2(p.0 * cos(a) - p.1 * sin(a), p.0 * sin(a) + p.1 * cos(a)).mul(r))) }
-    }
-    out
-}
-
 fn Kit.altiplano_gate(mut k: Kit) {
     let b = k.put(altiplano_gate_at().then(sized(1.05)))
     let door: f32 = 1.15
@@ -132,12 +104,8 @@ fn Kit.altiplano_gate(mut k: Kit) {
     k.altiplano_block([v2(-2.1, tall + 0.45), v2(2.1, tall + 0.45), v2(2.05, tall + 1.15), v2(-2.05, tall + 1.15)], -deep - 0.3, 0.04, 0.05)
     k.altiplano_pier(2.1, half - 0.1 - 0.3, 0.0, -0.08, tall + 0.45, tall + 1.15, deep + 0.3, 21)
     k.altiplano_pier(-half + 0.4, -2.1, 0.08, 0.0, tall + 0.45, tall + 1.15, deep + 0.3, 22)
-    k.altiplano_pier(-2.6, 2.6, 0.08, -0.08, tall + 1.15, tall + 1.75, deep + 0.2, 23)
-    k.altiplano_pier(-1.7, 1.7, 0.08, -0.08, tall + 1.75, tall + 2.35, deep + 0.1, 24)
-    k.altiplano_pier(-0.9, 0.9, 0.08, -0.08, tall + 2.35, tall + 2.9, deep, 25)
-    k.use(ALTIPLANO_PAINT, ALTIPLANO_CRIMSON)
-    k.prism(altiplano_chakana(v2(0.0, tall + 1.75), 1.0), 0.08, 0.16)
-    k.altiplano_inti(v3(0.0, tall + 1.75, 0.16), 0.62)
+    k.altiplano_frieze(v3(-1.9, tall + 0.55, 0.14), v3(1.9, tall + 0.55, 0.14), 0.5, v3(0.0, 0.0, 1.0), 0)
+    for i in 0..5 { k.altiplano_cantuta(v3(-2.4 + 1.2 * f(i), tall + 1.15, -0.8), 0.6, if i % 2 == 0 { ALTIPLANO_CRIMSON } else { ALTIPLANO_MARIGOLD }) }
     k.at = j
     for m in [1.0f32, -1.0] {
         k.use(ALTIPLANO_TIMBER, ALTIPLANO_WOOD)

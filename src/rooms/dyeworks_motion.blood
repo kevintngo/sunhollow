@@ -1,7 +1,6 @@
 namespace city
 
 const DYEWORKS_M_HANG: u32 = 700
-const DYEWORKS_M_SUN: u32 = 710
 const DYEWORKS_M_WHEEL: u32 = 711
 const DYEWORKS_M_PULLEY: u32 = 712
 const DYEWORKS_M_WEB: u32 = 713
@@ -24,20 +23,6 @@ fn Kit.dyeworks_spun(mut k: Kit, m: Mover, t: f32) {
         return
     }
     match m.what {
-        DYEWORKS_M_SUN => {
-            let r = m.s
-            k.use(DYEWORKS_GILT, 0)
-            k.ball(V3 {}, v3(r * 0.5, r * 0.5, r * 0.16), 20)
-            let _ = k.put(turn_z(t * TAU / 6.0))
-            for i in 0..12 {
-                let a = f(i) / 12.0 * TAU
-                let l = if i % 2 == 0 { r } else { r * 0.78 }
-                let o = v2(cos(a), sin(a))
-                let s = v2(-o.y, o.x)
-                k.use(if i % 2 == 0 { DYEWORKS_GILT } else { DYEWORKS_SILKW }, if i % 2 == 0 { 0 } else { DYEWORKS_SAFFRON })
-                k.prism([o.mul(r * 0.56).add(s.mul(r * 0.1)), o.mul(l), o.mul(r * 0.56).sub(s.mul(r * 0.1))], -0.04, 0.04)
-            }
-        }
         DYEWORKS_M_WHEEL => k.dyeworks_wheel(m.s, m.more, t)
         DYEWORKS_M_PULLEY => {
             let _ = k.put(turn_z(-m.more * t * TAU / 3.0))

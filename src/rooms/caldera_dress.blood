@@ -80,8 +80,7 @@ fn Kit.caldera_dress(mut k: Kit, tiers: [CalderaTier]) {
     k.post(pole.x, pole.y, pole.z, 0.05, 5.6)
     k.use(CALDERA_GILT, 0)
     k.orb(pole.add(v3(0.0, 5.65, 0.0)), 0.09)
-    k.moving(CALDERA_M_FLAG, spot(pole.x, pole.y + 5.55, pole.z, 0.785), 1.9, 1.2, 0, 0, 12, 2, 90.0)
-    k.stands_on(CALDERA_T3)
+    k.pennant(v3(pole.x, pole.y + 5.55, pole.z), 2.6, 0.9, CALDERA_BLOOM2, CALDERA_WHITE)
 
     k.wire([slung(caldera_kite_tie(), caldera_kite_knot(), 0.4, f(i) / 16.0) for i in 0..17], 1.6, 11, 0.8)
     k.moving(CALDERA_M_KITE, facing_eye(caldera_kite_knot()), 1.0, 0.0, 0, 0, 16, 2, 80.0)

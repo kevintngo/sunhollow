@@ -36,10 +36,10 @@ fn geyser_folk() -> Stage needs { std.tasks.Tasks } {
     let s = Stage.new(660)
     let _ = s.dress(geyser_hand(3, GEYSER_IVORY, GEYSER_TEAL))
     let _ = s.dress(hatted(casual(4, GEYSER_AMBER, GEYSER_DUSK), .Cap, GEYSER_TEAL, 0))
-    let suits: [u32; 6] = [GEYSER_COPPER, GEYSER_ABYSS, GEYSER_AMBER, GEYSER_RUST, GEYSER_APRICOT, GEYSER_COPPER]
+    let suits: [u32; 6] = [GEYSER_SUIT, GEYSER_SUIT2, GEYSER_CHALK, GEYSER_SUIT2, GEYSER_SUIT, GEYSER_IRON]
     for i in 0..GEYSER_BATHERS {
         let kind = geyser_bath_spot(i).2
-        let _ = s.geyser_bather(20 + i.to_u32(), suits[i % 6], if i % 3 == 0 && kind != 6 { GEYSER_CHALK } else if i % 5 == 1 && kind != 6 { GEYSER_APRICOT } else { 0 }, kind == 2 || kind == 4)
+        let _ = s.geyser_bather(20 + i.to_u32(), suits[i % 6], if i % 3 == 0 && kind != 6 { GEYSER_CHALK } else if i % 5 == 1 && kind != 6 { GEYSER_TEAL } else { 0 }, kind == 2 || kind == 4)
     }
     let _ = s.dress(geyser_hand(40, GEYSER_IVORY, GEYSER_ABYSS))
 
@@ -97,17 +97,17 @@ fn geyser_folk() -> Stage needs { std.tasks.Tasks } {
     s.tour(walker, GEYSER_WALK_Y, holding(.Stroll, .Crate, GEYSER_CREAM), legs)
 
     let w1 = [geyser_on_walk(1, 0.2 + f(i) * 0.15) for i in 0..6]
-    let runner = s.dress(geyser_kid(55, GEYSER_AMBER, GEYSER_ABYSS))
+    let runner = s.dress(geyser_kid(55, GEYSER_SUIT, GEYSER_ABYSS))
     let run: Vec<Leg> = [go_to(p.x, p.z) for p in w1]
     for i in 1..5 { run.push(go_to(w1[5 - i].x + 0.15, w1[5 - i].z + 0.15)) }
     s.tour(runner, GEYSER_WALK_Y, doing(.Dash), run)
-    s.chase(s.dress(geyser_kid(56, GEYSER_TURQ, GEYSER_RUST)), 14, doing(.Dash))
+    s.chase(s.dress(geyser_kid(56, GEYSER_TURQ, GEYSER_SUIT2)), 14, doing(.Dash))
 
     let spring = vat(GEYSER_SPRING.x, 0.0, GEYSER_SPRING.y)
     let l0 = vat(-6.2, GEYSER_WALK_Y, 9.4)
     s.geyser_here(hatted(casual(57, GEYSER_AQUA, GEYSER_DUSK), .Beret, GEYSER_COPPER, 0), l0, toward(l0, spring) + 0.3, holding(.Paint, .Easel, GEYSER_TURQ))
     let r0 = vat(3.0, GEYSER_WALK_Y, 8.6)
-    s.geyser_here(geyser_kid(59, GEYSER_APRICOT, GEYSER_TEAL), r0, toward(r0, spring), doing(.Point))
+    s.geyser_here(geyser_kid(59, GEYSER_CHALK, GEYSER_TEAL), r0, toward(r0, spring), doing(.Point))
 
     let e0 = geyser_anvil_at()
     s.geyser_here(geyser_hand(63, GEYSER_AMBER, GEYSER_ABYSS), e0.o, e0.turn(), Doing { act: .Hammer, far: 0.9 })

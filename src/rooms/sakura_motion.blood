@@ -6,9 +6,7 @@ const SAKURA_M_KNOCK: u32 = 602
 const SAKURA_M_CARP: u32 = 603
 const SAKURA_M_FUKI: u32 = 604
 const SAKURA_M_SPINNER: u32 = 605
-const SAKURA_M_SUN: u32 = 606
 const SAKURA_M_SWIRL: u32 = 607
-const SAKURA_M_BELL: u32 = 608
 const SAKURA_M_LEAP: u32 = 609
 const SAKURA_M_TRESS: u32 = 610
 const SAKURA_M_NOBORI: u32 = 611
@@ -178,21 +176,6 @@ fn Kit.sakura_spun(mut k: Kit, m: Mover, t: f32) {
                 k.at = b
             }
         }
-        SAKURA_M_SUN => {
-            let r = m.s
-            k.use(SAKURA_LACQUER, SAKURA_KOI)
-            k.ball(V3 {}, v3(r * 0.5, r * 0.5, r * 0.3), 16)
-            k.use(SAKURA_GILT, 0)
-            k.hoop_up(V3 {}, r * 0.62, 0.05)
-            let _ = k.put(turn_z(t * TAU / 6.0))
-            for i in 0..12 {
-                let b = k.put(turn_z(f(i) / 12.0 * TAU))
-                let l = if i % 2 == 0 { r * 1.25 } else { r * 0.98 }
-                k.use(if i % 2 == 0 { SAKURA_GILT } else { SAKURA_LACQUER }, if i % 2 == 0 { 0 } else { SAKURA_VERMILION })
-                k.prism([v2(-0.11 * r, 0.66 * r), v2(0.11 * r, 0.66 * r), v2(0.0, l)], -0.03, 0.03)
-                k.at = b
-            }
-        }
         SAKURA_M_SWIRL => {
             for i in 0..44 {
                 let h = hash2(m.seed, i.to_u32())
@@ -204,16 +187,6 @@ fn Kit.sakura_spun(mut k: Kit, m: Mover, t: f32) {
                 if g < 0.15 { continue }
                 k.sakura_flying(p, a * 2.0 + f(i), 0.24 * g, nth([SAKURA_P3, SAKURA_P1, SAKURA_P4, SAKURA_P2, SAKURA_P0], i))
             }
-        }
-        SAKURA_M_BELL => {
-            let _ = k.put(turn_y(0.785).then(turn_z(0.18 * w)))
-            k.wire([V3 {}, v3(0.0, -m.more, 0.0)], 1.4, 11, 1.0)
-            k.use(ENAMEL, m.one)
-            k.turned(0.0, -m.more - 0.2, 0.0, [v2(0.16, 0.0), v2(0.15, 0.1), v2(0.08, 0.19), v2(0.0, 0.21)], 12)
-            let _ = k.put(shift(0.0, -m.more - 0.15, 0.0).then(turn_z(0.3 * sin(t * TAU - 1.0))))
-            k.wire([V3 {}, v3(0.0, -0.25, 0.0)], 1.2, 11, 1.0)
-            k.use(SAKURA_SILK, m.two)
-            k.sheet(1, 4, { u, v => v3((u - 0.5) * 0.16, -0.25 - 0.5 * v, 0.06 * sin(v * 3.0 - t * TAU * 2.0) * v) })
         }
         SAKURA_M_LEAP => {
             let u = t / 0.5
@@ -263,10 +236,9 @@ fn Kit.sakura_spun(mut k: Kit, m: Mover, t: f32) {
             }
         }
         SAKURA_M_NOBORI => {
-            k.cloth(4, 14, 1.0, 0, { u, v =>
-                let c = if v < 0.08 || v > 0.93 { m.two } else if abs(u - 0.5) < 0.3 && ((v > 0.2 && v < 0.36) || (v > 0.5 && v < 0.57) || (v > 0.64 && v < 0.71)) { m.two } else { m.one }
-                (SAKURA_SILK, c)
-            }, { u, v => v3(u * m.s, -v * m.more, 0.16 * u * sin(v * 7.0 - t * TAU + u * 2.0) + 0.05 * u) })
+            k.cloth(12, 36, 1.0, 0, { u, v => (SAKURA_SILK, if chevroned(v, u, 4.0) { m.two } else { m.one }) }, { u, v =>
+                v3((0.5 + (u - 0.5) * (1.0 - 0.85 * v)) * m.s + 0.2 * v * v, -v * m.more, 0.16 * (0.3 + v) * sin(v * 7.0 - t * TAU + u * 2.0) * min(v * 5.0, 1.0))
+            })
         }
         SAKURA_M_EDDY => {
             for i in 0..30 {

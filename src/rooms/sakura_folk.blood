@@ -172,7 +172,7 @@ fn sakura_gathering(mut s: Stage) needs { std.tasks.Tasks } {
     let r2 = sakura_tier_spot(1, 0.80, 0.5, -0.7)
     s.sakura_here(sakura_worker(61, SAKURA_DEEPBLUE, SAKURA_INDIGO), r2.o, r2.turn(), Doing { act: .Plant, dye: SAKURA_G1 })
 
-    let pg = sakura_pagoda_at()
+    let pg = sakura_lookout_at()
     s.sakura_here(sakura_old(65, SAKURA_GOLD, SAKURA_WINE), pg.point(v3(-1.3, 0.62, 2.15)), pg.turn() - 0.5, doing(.Sweep))
     s.sakura_here(sakura_kimono(66, SAKURA_DEEPBLUE, SAKURA_VERMILION), pg.point(v3(0.6, 0.62, 2.4)), pg.turn() - 0.3, Doing { act: .Fan, dye: SAKURA_VERMILION })
 }

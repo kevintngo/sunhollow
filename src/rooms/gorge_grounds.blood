@@ -41,13 +41,13 @@ fn Kit.gorge_grounds(mut k: Kit, tiers: [GorgeTier], shore: Shore) {
     for i in 0..paths.len() { k.gorge_path(paths[i], if i == 1 { 0.5 } else { 0.6 }, 0.015 + 0.004 * f(i)) }
 
     k.gorge_bridge(gorge_bridge_a(), gorge_bridge_b(), 1.6, GORGE_RISE)
-    k.gorge_flagpole(ground_at(-4.6, 6.1), 3.2, GORGE_VERMILION, GORGE_GOLD)
-    k.gorge_flagpole(ground_at(2.0, 7.1), 3.2, GORGE_COBALT, GORGE_GOLD)
+    k.gorge_flagpole(ground_at(-4.6, 6.1), 3.2, GORGE_VERMILION, GORGE_CREAM)
+    k.gorge_flagpole(ground_at(2.0, 7.1), 3.2, GORGE_JADE, GORGE_CREAM)
 
     let lb = k.put(gorge_lookout_at())
     k.gorge_lookout()
     k.at = lb
-    k.pennant(gorge_lookout_at().point(v3(1.0, 3.85, -0.9)), 1.8, 0.65, GORGE_VERMILION, GORGE_GOLD)
+    k.pennant(gorge_lookout_at().point(v3(1.0, 3.85, -0.9)), 1.8, 0.65, GORGE_VERMILION, GORGE_CREAM)
     let kite = gorge_kite_at()
     k.wire([slung(gorge_kite_tie(), kite, 0.5, f(i) / 12.0) for i in 0..13], 1.8, 11, 0.9)
     k.moving(GORGE_M_KITE, spot(kite.x, kite.y, kite.z, 0.785), 2.6, 0.0, GORGE_COBALT, GORGE_GOLD, 12, 2, 70.0)

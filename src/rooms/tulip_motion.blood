@@ -8,7 +8,6 @@ const TULIP_M_GUST: u32 = 804
 const TULIP_M_NOD: u32 = 805
 const TULIP_M_HOIST: u32 = 806
 const TULIP_M_VANE: u32 = 807
-const TULIP_M_FLAG: u32 = 808
 const TULIP_M_BANNER: u32 = 809
 const TULIP_C_BARGE: u32 = 0
 const TULIP_C_TRAM: u32 = 1
@@ -125,11 +124,6 @@ fn Kit.tulip_spun(mut k: Kit, m: Mover, t: f32) {
             k.tulip_cup(v3(-0.1, 0.02, 0.0), UPWARD, 0.16, TULIP_SCARLET, 0.0)
             k.use(TULIP_GILT, 0)
             k.prism([v2(-0.7, 0.18), v2(-0.4, 0.0), v2(-0.7, -0.18)], -0.02, 0.02)
-        }
-        TULIP_M_FLAG => {
-            k.cloth(12, 6, 1.0, 0, { u, v => (TULIP_RIBBON, if v < 0.34 { m.one } else if v < 0.67 { TULIP_WHITE } else { m.two }) }, { u, v =>
-                RIGHT.mul(u * m.s).go(TOWARD, 0.16 * m.s * u * sin(u * 6.0 - t * TAU)).add(v3(0.0, -v * m.more - 0.12 * u * m.s + 0.06 * u * sin(u * 5.0 - t * TAU), 0.0))
-            })
         }
         _ => {}
     }

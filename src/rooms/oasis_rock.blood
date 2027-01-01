@@ -50,7 +50,6 @@ const OASIS_HOLLOW: u32 = 150
 const OASIS_FLESHY: u32 = 151
 const OASIS_TRAIL: u32 = 152
 const OASIS_LAWN: u32 = 153
-const OASIS_DOME: u32 = 154
 const OASIS_LEE: u32 = 155
 const OASIS_WEAVE: u32 = 156
 const OASIS_SEAM: u32 = 157
@@ -114,7 +113,6 @@ fn oasis_looks(mut p: Vec<V3>) -> Vec<Look> {
     set_look(mut l, OASIS_FLESHY, Look { pale: 1.0, rough: 0.0, wash: v3(0.40, 0.60, 0.36), pitch: 8.0, ink: 9, edge: 9, line: 0.8, most: 0.45, tinted: true, pencil: 0.5, cool: v3(0.44, 0.30, 0.18) })
     set_look(mut l, OASIS_TRAIL, Look { wash: v3(1.0, 0.84, 0.62), cool: v3(0.26, 0.36, 0.22), pencil: 0.25, ..look_of(l, DIRT) })
     set_look(mut l, OASIS_LAWN, Look { wash: v3(0.56, 0.70, 0.30), pair: OASIS_PALM1, net: OASIS_PALM0, spot: WHEAT, ..look_of(l, MEADOW) })
-    set_look(mut l, OASIS_DOME, Look { lay: .Scale, w: 0.36, h: 0.32, bevel: 0.0, pale: 1.0, rough: 0.0, motley: 0.4, wash: v3(0.08, 0.62, 0.68), pitch: 9.0, ink: 9, edge: 9, line: 0.8, most: 0.45, pencil: 0.5 })
     set_look(mut l, WATER, Look { wash: v3(0.06, 0.62, 0.63), ..look_of(l, WATER) })
     set_look(mut l, ROCK, Look { wash: v3(0.92, 0.52, 0.38), motley: 0.5, most: 0.55, ink: 7, cool: v3(0.22, 0.38, 0.24), ..look_of(l, ROCK) })
     set_look(mut l, STONE, Look { wash: v3(0.98, 0.82, 0.68), most: 0.55, ..look_of(l, STONE) })

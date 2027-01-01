@@ -10,11 +10,8 @@ pub fn sakura() -> Room {
     k.sakura_hill()
     k.sakura_falls()
     k.sakura_great_tree()
-    k.sakura_pagoda()
+    k.sakura_lookout()
     k.sakura_grounds(shore)
-    let s = sakura_spire()
-    k.moving(SAKURA_M_SUN, spot(s.x, s.y, s.z, 0.785), 1.0, 0.0, 0, 0, 12, 2, 80.0)
-    k.stands_on(SAKURA_TOP)
 
     let looks = sakura_looks()
     let paints = sakura_paints()

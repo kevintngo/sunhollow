@@ -95,9 +95,9 @@ fn Kit.caldera_house(mut k: Kit, q: CalderaHouse) {
             k.at = b
         }
         2 => {
-            k.caldera_parapet(-a, -e, a, e, top, 0.25)
-            let r = min(a, e) * 0.78
-            k.caldera_dome(v3(0.0, top, 0.0), r, r * 0.55, false)
+            k.caldera_parapet(-a, -e, a, e, top, 0.4)
+            k.caldera_canopy(-a + 0.35, -e + 0.35, a - 0.35, e - 0.35, top, 1.9)
+            k.caldera_table(v3(0.0, top, 0.0), q.trim, 0)
         }
         3 => {
             k.caldera_parapet(-a, -e, a, e, top, 0.5)

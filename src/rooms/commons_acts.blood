@@ -6,11 +6,11 @@ fn cm_sporty(n: u32, top: u32, legs: u32, child: bool) -> (Body, Wear) {
 }
 
 fn Stage.cm_cast(mut s: Stage) needs { std.tasks.Tasks } {
-    let (b0, w0) = cm_sporty(52, CM_CORAL, CM_PLUM, true)
+    let (b0, w0) = cm_sporty(52, CM_VIOLET, CM_PLUM, true)
     let _ = s.who(Body { tall: 1.4, ..b0 }, w0)
     let (b1, w1) = cm_sporty(58, CHALK, CM_DEEP, true)
     let _ = s.who(Body { tall: 1.4, ..b1 }, w1)
-    let _ = s.dress(hatted(cm_sporty(65, CM_CORAL, CM_PLUM, false), .Cap, CM_DEEP, 0))
+    let _ = s.dress(hatted(cm_sporty(65, CM_VIOLET, CM_PLUM, false), .Cap, CM_DEEP, 0))
     let _ = s.dress(straw_hat(sundress(66, CM_DEEP, LINEN), CM_VIOLET))
     let _ = s.dress(casual(96, CM_CORAL, CM_SLATE))
 }

@@ -17,7 +17,7 @@ fn Kit.lido_spun(mut k: Kit, m: Mover, t: f32) {
             k.at = shift(k.at.o.x, k.at.o.y, k.at.o.z).then(turn_y(std.f32.atan2(-way.z, way.x)))
             let ph = unit(m.seed) * TAU
             let g = LidoFlag { long: m.s, tall: m.more, ph: ph - t * TAU }
-            k.cloth(16, 12, 1.0, 0, { u, v => (LIDO_CLOTH, if abs(v - 0.5 - 0.16 * sin(u * 9.0)) < 0.15 { m.two } else { m.one }) }, { u, v => g.at(u, v) })
+            k.cloth(24, 12, 1.0, 0, { u, v => (LIDO_CLOTH, if chevroned(u, v, 3.0) { m.two } else { m.one }) }, { u, v => g.at(u, v) })
         }
         LIDO_M_FLAGS => {
             let n = umax((m.s / 0.5).to_u64(), 2)
@@ -105,7 +105,7 @@ struct LidoFlag { long: f32, tall: f32, ph: f32 }
 
 fn LidoFlag.at(g: LidoFlag, u: f32, v: f32) -> V3 {
     let a = u * 7.0 + g.ph + v * 0.8
-    v3(u * g.long * 0.95, -v * g.tall - 0.12 * u + 0.08 * u * sin(a), 0.22 * u * sin(a))
+    v3(u * g.long * 1.2, -(0.45 * u + v * (1.0 - 0.9 * u)) * g.tall - 0.12 * u + 0.08 * u * sin(a), 0.22 * u * sin(a))
 }
 
 @derive(Copy)

@@ -20,11 +20,4 @@ fn Kit.courts_spun(mut k: Kit, m: Mover, t: f32) {
     }
 }
 
-fn Kit.courts_flag(mut k: Kit, long: f32, tall: f32, one: u32, two: u32, t: f32) {
-    let way = v3(0.94, 0.0, -0.34)
-    let side = UPWARD.cross(way)
-    k.cloth(12, 6, 1.0, 0, { u, v => (COURTS_CLOTH, if abs(v - 0.5) < 0.5 * (1.0 - u * 2.2) || v > 0.83 { two } else { one }) }, { u, v =>
-        let ph = u * 7.0 - t * TAU
-        way.mul(long * u).go(side, 0.16 * long * u * sin(ph)).add(v3(0.0, -tall * v - 0.08 * long * u + 0.05 * long * u * sin(ph + 1.0), 0.0))
-    })
-}
+fn Kit.courts_flag(mut k: Kit, long: f32, tall: f32, one: u32, two: u32, t: f32) { k.streamer(v3(0.0, -tall * 0.5, 0.0), WIND, long * 1.4, tall, one, two, 7, t) }

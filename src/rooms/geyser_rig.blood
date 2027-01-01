@@ -206,17 +206,16 @@ fn Kit.geyser_spun4(mut k: Kit, m: Mover, t: f32) {
                 let q = slung(a, b, sag, u1)
                 let ph = t * TAU - f(i) * 0.9
                 let col = nth(cols, i + n0)
-                let col2 = nth(cols, i + n0 + 1)
-                k.cloth(2, 4, 1.0, 0, { _, v => (CANVAS, if v > 0.75 { col2 } else { col }) }, { u, v =>
+                k.cloth(2, 4, 1.0, 0, { _, _ => (CANVAS, col) }, { u, v =>
                     let flap = (0.14 + 0.16 * sin(ph)) * v
                     let mid = p.lerp(q, 0.5)
-                    let e = p.lerp(q, u).lerp(mid.go(RIGHT, (u - 0.5) * 0.64 * way), 0.6)
+                    let e = p.lerp(q, u).lerp(mid.go(RIGHT, (u - 0.5) * 0.64 * way), 0.6).lerp(mid, v * 0.95)
                     e.add(v3(0.0, -0.8 * v, 0.0)).go(RIGHT, flap).go(TOWARD, 0.15 * v * sin(ph + u * 2.0 + v * 3.0))
                 })
             }
         }
         GEYSER_M_STREAMER => {
-            k.cloth(10, 4, 1.0, 0, { u, v => (CANVAS, if u < 0.3 || (v > 0.25 && v < 0.75 && u < 0.6) { m.two } else { m.one }) }, { u, v =>
+            k.cloth(30, 10, 1.0, 0, { u, v => (CANVAS, if chevroned(u, v, 3.0) { m.two } else { m.one }) }, { u, v =>
                 let s = v * 2.0 - 1.0
                 let reach_ = u * m.s * (1.0 - 0.18 * (1.0 - abs(s)) * u)
                 let half = m.more * 0.5 * (1.0 - 0.55 * u)

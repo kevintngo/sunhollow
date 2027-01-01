@@ -136,7 +136,7 @@ fn Kit.cm_roofs(mut k: Kit) {
     let c = vat(0.8, top, -12.9)
     k.use(LIMEWASH, 0)
     k.drum(c.x, top - 0.1, c.z, 3.15, 0.6)
-    k.use(ZELLIGE, 0)
+    k.use(ENAMEL, CM_VIOLET)
     k.turned(c.x, top + 0.05, c.z, [v2(3.18, 0.0), v2(3.18, 0.36)], 40)
     k.use(MEADOW, 0)
     k.drum(c.x, top + 0.5, c.z, 3.0, 0.03)

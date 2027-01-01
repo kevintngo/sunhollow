@@ -1,6 +1,9 @@
 namespace city
 
-fn lido_bather(n: u32, suit: u32) -> (Body, Wear) {
+fn lido_suit(n: u32, suit: u32) -> u32 { if suit == LIDO_CORAL { nth([LIDO_DEEP, LIDO_RED, LIDO_WHITE], n.to_u64()) } else { suit } }
+
+fn lido_bather(n: u32, asked: u32) -> (Body, Wear) {
+    let suit = lido_suit(n, asked)
     let woman = is_woman(n)
     let b = Body { girth: 0.95 + 0.15 * unit(hash(n * 3)), ..grown_body(n, woman) }
     let w = base_wear(n, woman)
@@ -11,9 +14,10 @@ fn lido_bather(n: u32, suit: u32) -> (Body, Wear) {
     (b, Wear { garb: .Shirt, main: w.skin, under: w.skin, legs: suit, band: 0, arms: 5, shorts: true, shoes: w.skin, style, beard: .No, ..w })
 }
 
-fn lido_kid(n: u32, suit: u32) -> (Body, Wear) {
+fn lido_kid(n: u32, asked: u32) -> (Body, Wear) {
+    let suit = lido_suit(n, asked)
     let (b, w) = kid(n, suit, suit)
-    (Body { tall: b.tall + 0.08, ..b }, Wear { garb: .Shirt, under: suit, main: suit, legs: suit, arms: if n % 2 == 0 { 4 } else { 5 }, shorts: true, bib: false, shoes: w.skin, hose: 0, band: 0, ..w })
+    (Body { tall: b.tall + 0.08, ..b }, Wear { garb: .Shirt, under: suit, main: suit, legs: suit, arms: 4, shorts: true, bib: false, shoes: w.skin, hose: 0, band: 0, ..w })
 }
 
 fn lido_guardwear(n: u32) -> (Body, Wear) {

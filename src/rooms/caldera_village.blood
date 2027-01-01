@@ -17,8 +17,8 @@ fn Kit.caldera_quay(mut k: Kit, tiers: [CalderaTier]) {
 }
 
 fn Kit.caldera_village(mut k: Kit, tiers: [CalderaTier]) {
-    k.caldera_chapel()
-    k.caldera_tower()
+    k.caldera_villa()
+    k.caldera_lighthouse()
     k.caldera_mill()
     k.caldera_viaduct(tiers)
     for h in caldera_houses() { k.caldera_house(h) }
@@ -96,7 +96,10 @@ fn Kit.caldera_loggia(mut k: Kit) {
         if i == 1 {
             k.use(CALDERA_TILE, 0)
             k.decal(doorway(x, 0.0, half, spring), 0.015)
-            k.sun_disc(v3(x, 1.75, 0.03), 0.36)
+            k.use(CALDERA_PAINT, CALDERA_WHITE)
+            k.decal(ring2(x, 1.75, 0.3, 20), 0.03)
+            k.use(CALDERA_PAINT, CALDERA_COBALT)
+            k.decal(ring2(x, 1.75, 0.18, 16), 0.04)
             k.use(CALDERA_LIME, 0)
             k.box(x - half, 0.0, 0.0, x + half, 0.7, 0.55)
             k.use(CALDERA_POOLWATER, 0)

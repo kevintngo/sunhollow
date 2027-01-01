@@ -73,11 +73,11 @@ fn Kit.tulip_grounds(mut k: Kit) {
     }
     k.tulip_crate(mf.point(v3(-1.3, 0.0, 2.75)), TULIP_MILL_TURN - 0.4, TULIP_SCARLET, HONEYWOOD)
     k.tulip_pyramid(mf.point(v3(1.35, 0.0, 2.75)), 1.1)
-    k.pennant(mf.point(v3(0.0, 17.05, 0.0)), 2.4, 0.7, TULIP_SCARLET, TULIP_GOLD)
+    k.pennant(mf.point(v3(0.0, 17.05, 0.0)), 2.4, 0.7, TULIP_SCARLET, TULIP_WHITE)
     let m2 = tulip_mill2_frame().o
     k.use(TULIP_TRIM, TULIP_DEEPBLUE)
     k.post(m2.x, m2.y + 6.8, m2.z, 0.04, 1.2)
-    k.moving(TULIP_M_FLAG, shift(m2.x, m2.y + 8.0, m2.z), 1.4, 0.8, TULIP_SCARLET, TULIP_DELFT, 12, 2, 80.0)
+    k.pennant(v3(m2.x, m2.y + 8.0, m2.z), 1.9, 0.7, TULIP_DELFT, TULIP_WHITE)
 
     let g = v3(TULIP_GREEN.x, 0.05, TULIP_GREEN.y)
     k.cloth(12, 40, 1.0, 0, { u, v => (TULIP_TRIM, if fract(u * 2.0 + v * 8.0) < 0.5 { TULIP_SCARLET } else { TULIP_WHITE }) }, { u, v => g.add(v3(cos(u * TAU) * 0.11, v * TULIP_POLE, -sin(u * TAU) * 0.11)) })

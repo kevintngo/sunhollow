@@ -1,7 +1,6 @@
 namespace city
 
 const HILLSIDE_M_AWNING: u32 = 900
-const HILLSIDE_M_BELL: u32 = 901
 const HILLSIDE_M_PAPEL: u32 = 902
 const HILLSIDE_M_FOUNTAIN: u32 = 903
 const HILLSIDE_M_SPINNER: u32 = 904
@@ -54,10 +53,6 @@ fn Kit.hillside_spun(mut k: Kit, m: Mover, t: f32) {
                 a.lerp(b, u).go(out, v).add(v3(0.0, 0.08 * sin(v * PI) * sin(t * TAU + u * 4.0) + 0.05 * v * w, 0.0)) })
             k.cloth(n * 4, 2, 1.0, 0, { u, _ => (HILLSIDE_CLOTH, if (u * f(n)).to_u64() % 2 == 0 { one } else { two }) }, { u, v =>
                 a.lerp(b, u).add(out).add(v3(0.0, 0.05 * w - v * (0.16 + 0.1 * sin(fract(u * f(n)) * PI)), v * 0.1 * sin(t * TAU * 2.0 + u * 9.0))) })
-        }
-        HILLSIDE_M_BELL => {
-            let _ = k.put(turn_z(0.38 * sin(t * TAU + m.more * 2.0)))
-            k.hillside_bell(m.s)
         }
         HILLSIDE_M_PAPEL => {
             let a = v3(-m.s * 0.5, -m.more * 0.5, 0.0)

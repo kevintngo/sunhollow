@@ -189,7 +189,7 @@ fn Kit.sakura_stage(mut k: Kit) {
         if i == 1 || i == 2 {
             let a0 = posts[i]
             let b0 = posts[i + 1]
-            k.cloth(12, 2, 1.0, 0, { u, _ => (SAKURA_SILK, if (u * 6.0).to_u64() % 2 == 0 { SAKURA_VERMILION } else { SAKURA_IVORY }) }, { u, v => a0.lerp(b0, u).add(v3(0.0, 0.1 + 1.5 * v, 0.0)) })
+            k.cloth(12, 2, 1.0, 0, { u, _ => (SAKURA_SILK, if (u * 6.0).to_u64() % 2 == 0 { SAKURA_P4 } else { SAKURA_P1 }) }, { u, v => a0.lerp(b0, u).add(v3(0.0, 0.1 + 1.5 * v, 0.0)) })
         }
     }
 }

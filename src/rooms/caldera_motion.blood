@@ -1,9 +1,7 @@
 namespace city
 
-const CALDERA_M_BELLS: u32 = 1100
 const CALDERA_M_MILL: u32 = 1101
 const CALDERA_M_AWNING: u32 = 1102
-const CALDERA_M_FLAG: u32 = 1103
 const CALDERA_M_TURBINE: u32 = 1104
 const CALDERA_M_SPINNER: u32 = 1105
 const CALDERA_M_WEED: u32 = 1106
@@ -33,15 +31,6 @@ fn caldera_on_line(line: [V2], u: f32) -> (V2, V2) {
 fn Kit.caldera_spun(mut k: Kit, m: Mover, t: f32) {
     match m.what {
         CALDERA_M_MILL => k.caldera_millsails(m.s, t * TAU / 4.0)
-        CALDERA_M_BELLS => {
-            let bells = caldera_bells()
-            for i in 0..3 {
-                let p = bells[i]
-                let b = k.put(shift(p.x, p.y, p.z).then(turn_x(0.6 * sin(t * TAU + f(i) * 2.0))))
-                k.caldera_bell(if i < 2 { 0.55 } else { 0.68 })
-                k.at = b
-            }
-        }
         CALDERA_M_AWNING => {
             let n = (m.s / 0.42).to_u64()
             let g = CalderaAwning { long: m.s, out: m.more, t }
@@ -49,11 +38,6 @@ fn Kit.caldera_spun(mut k: Kit, m: Mover, t: f32) {
             k.cloth(n * 4, 2, 1.0, 0, { u, _ => (CALDERA_CLOTH, if (u * f(n)).to_u64() % 2 == 0 { m.one } else { m.two }) }, { u, v =>
                 let flap = 0.10 * sin(u * 14.0 - t * TAU * 2.0) * v
                 g.at(u, 1.0).add(v3(0.0, -v * (0.2 + 0.12 * sin(fract(u * f(n)) * PI)), flap + 0.05 * v))
-            })
-        }
-        CALDERA_M_FLAG => {
-            k.cloth(14, 7, 1.0, 0, { u, v => (CALDERA_CLOTH, if u < 0.43 && v < 0.57 { if u > 0.14 && u < 0.29 && v > 0.14 && v < 0.43 { CALDERA_GOLD } else { CALDERA_COBALT } } else if (v * 7.0).to_u64() % 2 == 0 { CALDERA_COBALT } else { CALDERA_WHITE }) }, { u, v =>
-                v3(u * m.s, -v * m.more - 0.15 * u * u + 0.06 * u * sin(u * 6.0 - t * TAU), 0.22 * u * sin(u * 7.0 - t * TAU + v))
             })
         }
         CALDERA_M_TURBINE => {

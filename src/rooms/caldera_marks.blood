@@ -1,117 +1,56 @@
 namespace city
 
-fn caldera_chapel_at() -> Xf { vspot(-3.60, CALDERA_T3, -9.00, -0.45) }
-fn caldera_tower_at() -> Xf { vspot(-0.40, CALDERA_T3, -12.80, -0.45) }
-fn caldera_mill_at() -> Xf { vspot(-10.60, CALDERA_T3, -4.60, 0.15) }
+fn Kit.caldera_villa(mut k: Kit) {
+    k.caldera_house(CalderaHouse { r: -3.60, t: -9.00, y: CALDERA_T3, turn: -0.45, w: 5.0, d: 4.2, h: 2.9, roof: 6, foot: 1.5, seed: 40 })
+    let back = k.put(vspot(-3.60, CALDERA_T3, -9.00, -0.45))
+    k.caldera_house(CalderaHouse { r: -0.9, t: -0.7, y: 2.9, turn: -0.785, w: 3.0, d: 2.6, h: 2.7, roof: 2, foot: 0.0, bloom: 1, seed: 41 })
+    k.caldera_table(v3(1.5, 2.9, 1.1), CALDERA_COBALT, 2)
+    k.caldera_lemon(v3(-1.6, 2.9, 1.4), 0.6, 5)
+    k.caldera_cascade(v3(2.4, 3.3, 2.1), v3(0.8, 3.3, 2.1), v3(0.0, 0.0, 1.0), 1.2)
+    k.at = back
+}
 
-fn Kit.caldera_chapel(mut k: Kit) {
-    let back = k.put(caldera_chapel_at().then(sized(0.92)))
-    let a: f32 = 2.1
-    let h: f32 = 3.6
-    k.use(CALDERA_LIME, 0)
-    k.caldera_cube(-a, -a, a, a, -1.5, h)
-    k.caldera_parapet(-a, -a, a, a, h, 0.3)
-    for i in 0..4 {
-        let b = k.put(turn_y(f(i) * PI * 0.5))
-        k.use(CALDERA_LIME, 0)
-        let reach_: f32 = if i == 0 { 1.0 } else { 0.7 }
-        k.caldera_cube(-1.3, a - 0.3, 1.3, a + reach_, -1.5, h - 0.5)
-        k.caldera_vault(-1.3, a - 0.4, 1.3, a + reach_, h - 0.5, 0.95)
-        let c = k.put(shift(0.0, 0.0, a + reach_))
-        if i == 0 {
-            k.use(CALDERA_PAINT, CALDERA_COBALT)
-            k.prism(doorway(0.0, 0.0, 0.85, 1.9), 0.0, 0.05)
-            k.use(CALDERA_LIME, 0)
-            k.prism(doorway(0.0, 0.0, 0.74, 1.9), 0.0, 0.08)
-            k.use(CALDERA_PAINT, CALDERA_ULTRA)
-            k.decal(doorway(0.0, 0.0, 0.62, 1.9), 0.1)
-            k.faint_mark([v3(0.0, 0.05, 0.11), v3(0.0, 2.5, 0.11)], 2.0, 8, 1.0)
-            k.use(CALDERA_GILT, 0)
-            for m in [1.0f32, -1.0] { k.orb(v3(m * 0.12, 1.1, 0.13), 0.05); k.decal(star_plan(v2(m * 0.31, 1.7), 0.16, 0.08, 8), 0.115) }
-            k.sun_disc(v3(0.0, 3.42, -0.07), 0.46)
-            k.use(CALDERA_STEP, 0)
-            k.box(-1.2, -0.5, 0.0, 1.2, 0.02, 0.5)
-            k.box(-1.5, -0.5, 0.0, 1.5, -0.0, 0.9)
-            for m in [1.0f32, -1.0] { k.caldera_pot(v3(m * 1.15, 0.0, 0.4), 1.3, CALDERA_BLOOM2) }
-        } else {
-            k.caldera_window(0.0, 1.2, 0.8, 1.6, CALDERA_COBALT, 1)
-            k.use(CALDERA_PAINT, CALDERA_COBALT)
-            k.decal(ring2(0.0, 3.45, 0.3, 18), -0.06)
-        }
+fn Kit.caldera_lighthouse(mut k: Kit) {
+    let back = k.put(vspot(-0.40, CALDERA_T3, -12.80, -0.45))
+    k.use(CALDERA_WALL, 0)
+    k.lathe([v2(1.6, -2.5), v2(1.55, 0.5), v2(0.0, 0.5)], 28)
+    let h: f32 = 7.2
+    for i in 0..6 {
+        let y0 = 0.5 + (h - 0.5) * f(i) / 6.0
+        let y1 = 0.5 + (h - 0.5) * f(i + 1) / 6.0
+        if i % 2 == 1 { k.use(CALDERA_PAINT, CALDERA_COBALT) } else { k.use(CALDERA_LIME, 0) }
+        k.lathe([v2(mix(1.35, 0.85, (y0 - 0.5) / (h - 0.5)), y0), v2(mix(1.35, 0.85, (y1 - 0.5) / (h - 0.5)), y1)], 32)
+    }
+    let b = k.put(shift(0.0, 0.5, 1.33))
+    k.caldera_door(0.0, 0.0, CALDERA_NAVY)
+    k.at = b
+    for i in 0..2 {
+        let y = 3.0 + 2.23 * f(i)
+        let c = k.put(turn_y(0.5 - f(i)).then(shift(0.0, 0.0, mix(1.35, 0.85, (y + 0.3) / (h - 0.5)))))
+        k.caldera_window(0.0, y, 0.36, 0.6, CALDERA_NAVY, 1)
         k.at = c
-        k.at = b
-    }
-    for c in [v2(1.0, 1.0), v2(-1.0, 1.0), v2(1.0, -1.0), v2(-1.0, -1.0)] {
-        k.use(CALDERA_LIME, 0)
-        k.drum(c.x * 1.75, h, c.y * 1.75, 0.3, 0.5)
-        k.use(CALDERA_DOME, 0)
-        k.turned(c.x * 1.75, h + 0.5, c.y * 1.75, [v2(0.32 * cos(f(i) / 6.0 * 1.57), 0.36 * sin(f(i) / 6.0 * 1.57)) for i in 0..7], 16)
-        k.use(CALDERA_GILT, 0)
-        k.orb(v3(c.x * 1.75, h + 0.92, c.y * 1.75), 0.07)
     }
     k.use(CALDERA_LIME, 0)
-    k.turned(0.0, h, 0.0, [v2(2.05, 0.0), v2(2.05, 0.35), v2(1.9, 0.45)], 8)
-    k.caldera_dome(v3(0.0, h + 0.4, 0.0), 1.85, 1.1, true)
-    k.use(CALDERA_TILE, 0)
-    k.skirt(rounded(-a - 0.015, -a - 0.015, a + 0.015, a + 0.015, 0.17), h - 0.45, h - 0.1, true)
-    k.at = back
-}
-
-fn caldera_bells() -> Vec<V3> { [v3(-0.6, 5.6, 1.05), v3(0.6, 5.6, 1.05), v3(0.0, 7.75, 0.62)] }
-
-fn Kit.caldera_tower(mut k: Kit) {
-    let back = k.put(caldera_tower_at())
-    k.use(CALDERA_LIME, 0)
-    k.caldera_cube(-1.3, -1.3, 1.3, 1.3, -2.0, 3.8)
-    k.box(-1.45, 3.7, -1.45, 1.45, 3.95, 1.45)
-    k.use(CALDERA_TILE, 0)
-    k.skirt(rounded(-1.315, -1.315, 1.315, 1.315, 0.17), 3.2, 3.6, true)
-    for side in 0..3 {
-        let m = caldera_face(-1.3, -1.3, 1.3, 1.3, side)
-        if !k.caldera_seen(m) { continue }
-        let b = k.put(m)
-        k.caldera_window(0.0, 1.0, 0.6, 1.4, CALDERA_COBALT, 1)
-        k.at = b
-    }
-    k.use(CALDERA_LIME, 0)
-    for i in 0..4 {
-        let b = k.put(turn_y(f(i) * PI * 0.5))
-        k.caldera_arcade(-1.2, 1.2, 3.95, 2.3, 2, 1.2, 0.3)
-        k.at = b
-    }
-    k.box(-1.35, 6.2, -1.35, 1.35, 6.45, 1.35)
-    for i in 0..4 {
-        let b = k.put(turn_y(f(i) * PI * 0.5))
-        k.caldera_arcade(-0.75, 0.75, 6.45, 1.9, 1, 0.75, 0.25)
-        k.at = b
-    }
-    k.box(-0.9, 8.3, -0.9, 0.9, 8.5, 0.9)
-    for c in [v2(1.0, 1.0), v2(-1.0, 1.0), v2(1.0, -1.0), v2(-1.0, -1.0)] {
-        k.use(CALDERA_LIME, 0)
-        k.turned(c.x * 1.15, 6.45, c.y * 1.15, [v2(0.16, 0.0), v2(0.16, 0.3), v2(0.2, 0.4), v2(0.0, 0.75)], 14)
-    }
+    k.lathe([v2(0.85, h - 0.3), v2(1.3, h), v2(1.3, h + 0.15), v2(0.0, h + 0.15)], 32)
+    k.use(CALDERA_PAINT, CALDERA_NAVY)
+    k.hoop_level(v3(0.0, h + 0.95, 0.0), 1.24, 0.035)
+    for i in 0..16 { let o = heading(f(i) / 16.0 * TAU).mul(1.24); k.rod(o.add(v3(0.0, h + 0.15, 0.0)), o.add(v3(0.0, h + 0.95, 0.0)), 0.025, 4) }
+    k.drum(0.0, h + 0.15, 0.0, 0.72, 0.4)
+    for i in 0..8 { let o = heading(f(i) / 8.0 * TAU).mul(0.66); k.rod(o.add(v3(0.0, h + 0.5, 0.0)), o.add(v3(0.0, h + 1.6, 0.0)), 0.035, 5) }
+    k.use(CALDERA_PANE, 0)
+    k.drum(0.0, h + 0.55, 0.0, 0.62, 1.05)
+    k.use(CALDERA_GILT, 0)
+    k.orb(v3(0.0, h + 1.05, 0.0), 0.66)
     k.use(CALDERA_DOME, 0)
-    k.turned(0.0, 8.5, 0.0, [v2(0.8 * cos(f(i) / 10.0 * 1.57), 0.95 * sin(f(i) / 10.0 * 1.57)) for i in 0..11], 28)
-    k.caldera_finial(v3(0.0, 9.4, 0.0), 0.32)
-    let bells = caldera_bells()
-    for i in 0..3 {
-        let p = bells[i]
-        k.use(TIMBER, WALNUT)
-        let w: f32 = if i < 2 { 0.42 } else { 0.56 }
-        k.box(p.x - w, p.y, p.z - 0.05, p.x + w, p.y + 0.1, p.z + 0.05)
-    }
-    k.moving(CALDERA_M_BELLS, Xf {}, 1.0, 0.0, 0, 0, 12, 2, 90.0)
-    k.stands_on(CALDERA_T3 + 3.0)
+    k.lathe([v2(0.0, h + 1.58), v2(0.95, h + 1.58), v2(0.95, h + 1.68), v2(0.12, h + 2.5), v2(0.0, h + 2.5)], 32)
+    k.use(CALDERA_GILT, 0)
+    k.orb(v3(0.0, h + 2.6, 0.0), 0.16)
     k.at = back
-}
-
-fn Kit.caldera_bell(mut k: Kit, s: f32) {
-    k.use(CALDERA_GILT, CALDERA_BRONZE)
-    k.turned(0.0, -s, 0.0, [v2(0.0, 0.1 * s), v2(0.55 * s, 0.0), v2(0.52 * s, 0.1 * s), v2(0.36 * s, 0.35 * s), v2(0.30 * s, 0.75 * s), v2(0.18 * s, 0.95 * s), v2(0.0, s)], 16)
-    k.orb(v3(0.0, -s * 1.02, 0.0), 0.1 * s)
 }
 
 const CALDERA_MILL_H: f32 = 5.2
+
+fn caldera_mill_at() -> Xf { vspot(-10.60, CALDERA_T3, -4.60, 0.15) }
 
 fn Kit.caldera_mill(mut k: Kit) {
     let back = k.put(caldera_mill_at())

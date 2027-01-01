@@ -239,20 +239,6 @@ fn Kit.sakura_great_tree(mut k: Kit) {
             k.sakura_tress(p, out, d.span(1.6, 3.4), 0.32, [SAKURA_P1, SAKURA_P2, SAKURA_P3, SAKURA_P4])
         }
     }
-    let rc = sakura_t(-0.75, 2.4, 0.25)
-    let rope = [rc.add(heading(f(i) / 28.0 * TAU).mul(1.30)).add(v3(0.0, -0.15 * sin(f(i) / 28.0 * TAU * 3.0), 0.0)) for i in 0..29]
-    k.use(WICKER, SAKURA_STRAW)
-    k.tube(rope, [0.14], 8)
-    for i in 0..6 {
-        let a = -0.5 + f(i) * 0.5
-        let p = rc.add(heading(a).mul(1.45)).add(v3(0.0, -0.15 * sin(a * 3.0) - 0.08, 0.0))
-        let s = v3(-sin(a), 0.0, cos(a))
-        k.use(SAKURA_SILK, WHITE)
-        for j in 0..3 {
-            let o = p.add(v3(0.0, -0.17 * f(j), 0.0)).go(s, if j % 2 == 0 { 0.0 } else { 0.09 })
-            k.flat([o, o.go(s, 0.13), o.go(s, 0.17).add(v3(0.0, -0.17, 0.0)), o.go(s, 0.04).add(v3(0.0, -0.17, 0.0))])
-        }
-    }
 }
 
 fn Kit.sakura_cherry(mut k: Kit, foot: V3, tall: f32, wide: f32, kind: u64, lean: V3, seed: u32) {

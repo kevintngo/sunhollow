@@ -27,8 +27,8 @@ fn caldera_old(n: u32, top: u32, legs: u32) -> (Body, Wear) {
 
 fn caldera_bather(n: u32, c: u32) -> (Body, Wear) {
     let (b, w) = casual(n, c, c)
-    if b.woman { return (b, Wear { arms: 5, shorts: true, shoes: w.skin, band: 0, style: .Bun, ..w }) }
-    (b, Wear { arms: 5, shorts: true, shoes: w.skin, band: 0, under: w.skin, main: w.skin, ..w })
+    if b.woman { return (b, Wear { arms: 5, shorts: true, shoes: w.skin, band: CALDERA_WHITE, style: .Bun, ..w }) }
+    (b, Wear { arms: 4, shorts: true, shoes: w.skin, band: CALDERA_WHITE, ..w })
 }
 
 fn caldera_child(n: u32, top: u32, legs: u32) -> (Body, Wear) {
@@ -76,17 +76,17 @@ fn caldera_folk() -> Stage needs { std.tasks.Tasks } {
     let _ = s.dress(caldera_vested(7, CALDERA_NAVY, CALDERA_RED))
     let _ = s.dress(caldera_skirt(8, CALDERA_RED, CALDERA_GOLD))
     let _ = s.dress(caldera_skirt(9, CALDERA_COBALT, CALDERA_WHITE))
-    let _ = s.dress(caldera_bather(11, CALDERA_RED))
-    let _ = s.dress(caldera_bather(12, CALDERA_LEMON))
-    let _ = s.dress(caldera_bather(16, CALDERA_RED))
-    let _ = s.dress(caldera_bather(13, CALDERA_ORANGE))
+    let _ = s.dress(caldera_bather(11, CALDERA_COBALT))
+    let _ = s.dress(caldera_bather(12, CALDERA_NAVY))
+    let _ = s.dress(caldera_bather(16, CALDERA_ULTRA))
+    let _ = s.dress(caldera_bather(13, CALDERA_COBALT))
     let _ = s.dress(straw_hat(caldera_old(15, CALDERA_AZURE, CALDERA_DONKEY2), CALDERA_RED))
     let _ = s.dress(caldera_vested(20, CALDERA_RED, CALDERA_NAVY))
-    let _ = s.dress(caldera_child(25, CALDERA_RED, CALDERA_WHITE))
+    let _ = s.dress(caldera_child(25, CALDERA_COBALT, CALDERA_WHITE))
     let _ = s.dress(hatted(caldera_old(60, CALDERA_WHITE, CALDERA_NAVY), .Cap, CALDERA_COBALT, 0))
     let _ = s.dress(straw_hat(caldera_bather(61, CALDERA_TEAL), CALDERA_RED))
     let _ = s.dress(caldera_bather(63, CALDERA_COBALT))
-    let _ = s.dress(caldera_bather(64, CALDERA_ORANGE))
+    let _ = s.dress(caldera_bather(64, CALDERA_NAVY))
     let _ = s.dress(aproned(caldera_shirt(65, CALDERA_WHITE, CALDERA_NAVY), CALDERA_LEAF3))
     let _ = s.dress(caldera_bather(66, CALDERA_NAVY))
 
@@ -153,5 +153,5 @@ fn caldera_on_quay(mut s: Stage) needs { std.tasks.Tasks } {
     legs.push(vstop(12.3, 0.2, caldera_turn(-0.5), holding(.Chat, .Basket, CALDERA_LEMON), 1))
     s.tour(s.dress(straw_hat(caldera_dress(49, CALDERA_COBALT, CALDERA_WHITE), CALDERA_RED)), y, holding(.Stroll, .Basket, CALDERA_LEMON), legs)
 
-    s.here(caldera_child(50, CALDERA_LEMON, CALDERA_COBALT), vat(-10.0, y, 4.6), caldera_turn(0.4), doing(.Juggle))
+    s.here(caldera_child(50, CALDERA_WHITE, CALDERA_COBALT), vat(-10.0, y, 4.6), caldera_turn(0.4), doing(.Juggle))
 }

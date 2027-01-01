@@ -134,9 +134,9 @@ fn grove_carried(mut k: Kit, i: u64, t: f32, stage: Stage) {
     } else if id == GROVE_C_MACAW || id == GROVE_C_MACAW2 {
         k.grove_macaw(t, id == GROVE_C_MACAW2, 1.7)
     } else if id == GROVE_C_PORTER {
-        k.grove_porter(stage.folk[GROVE_F_PORTER], t, 0)
+        k.grove_stroller(stage, GROVE_F_PORTER.to_u32(), t, true)
     } else if id == GROVE_C_PORTER2 {
-        k.grove_porter(stage.folk[GROVE_F_PORTER + 1], t, 1)
+        k.grove_stroller(stage, GROVE_F_PORTER.to_u32() + 1, t, false)
     } else if id == GROVE_C_DROP {
         k.grove_mango(v3(0.0, 0.15, 0.0), 0.17, hue)
     } else {

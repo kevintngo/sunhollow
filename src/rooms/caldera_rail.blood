@@ -57,10 +57,9 @@ fn Kit.caldera_viaduct(mut k: Kit, tiers: [CalderaTier]) {
         k.caldera_arcade(-1.0, 1.0, 0.0, 2.6, 1, 1.1, 0.3)
         for x in [-0.85f32, 0.85] { k.block(x, 0.0, 0.35, 0.25, 2.6, 0.25) }
         k.box(-1.1, 2.6, 0.15, 1.1, 2.8, 1.2)
-        k.use(CALDERA_DOME, 0)
-        k.turned(0.0, 2.8, 0.68, [v2(0.55 * cos(f(i) / 8.0 * 1.57), 0.6 * sin(f(i) / 8.0 * 1.57)) for i in 0..9], 20)
-        k.use(CALDERA_GILT, 0)
-        k.orb(v3(0.0, 3.48, 0.68), 0.1)
+        k.use(CALDERA_PAINT, CALDERA_COBALT)
+        k.box(-1.15, 2.8, 0.1, 1.15, 2.92, 1.25)
+        k.caldera_pot(v3(0.7, 2.92, 0.7), 0.9, CALDERA_BLOOM2)
         k.at = c
     }
     k.at = back

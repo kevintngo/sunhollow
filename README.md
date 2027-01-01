@@ -14,17 +14,17 @@ Seventeen solarpunk islands in colored pencil, ink and watercolor, full of peopl
 | High Dive Lido | `lido` | Divers leap from a sculpted tower and riders shoot down the flume at a busy open-air pool. |
 | Marigold Hill | `hillside` | Painted houses climb beside a mosaic stair and a wooden funicular while neighbors dance salsa below. |
 | Indigo Vats | `dyeworks` | Great lengths of dyed cloth rise on a timber tower above terraces of indigo and saffron vats. |
-| Cobalt Steps | `caldera` | Whitewashed houses and cobalt domes tumble down a cliff to a busy promenade and a sea pool. |
+| Cobalt Steps | `caldera` | Whitewashed houses below a striped lighthouse tumble down a cliff to a busy promenade and a sea pool. |
 | Solstice Fair | `carnival` | A midsummer fair where a giant sun wheel turns above a carousel, a brass band and dancing crowds. |
 | Mango Hollow | `grove` | Bananas ride a cableway to a bamboo packing hall while mangoes tumble down the chute. |
 | Crimson Heights | `altiplano` | Cable cars climb over crimson quinoa terraces while dancers whirl in an Andean market square. |
 | Mustard Works | `makers` | A cutaway makers' hall of carpentry, printing and seed drawers beside a wind-driven granary tower. |
-| Sunwell Oasis | `oasis` | A camel caravan crosses the sand below a jade spring, adobe terraces and a sun-crowned tower. |
+| Sunwell Oasis | `oasis` | A camel caravan crosses the sand below a jade spring, adobe terraces and a solar tower. |
 | Cinder Springs | `geyser` | A geyser erupts over turquoise terraces where bathers play ball and a ropeway hauls eggs up to cook. |
 | Vintage Terraces | `vineyard` | Harvest day on steep wine terraces, where treaders stomp in step and the great press turns. |
 | Kite Meadow Farm | `farm` | Lunch under the oak while great wind kites sweep over the pasture and the harvest cart rolls by. |
 | Emberfall Gorge | `gorge` | A waterfall turns the cider mill on harvest day, among blazing maples, apple sorters and sack races. |
-| Blossom Vale | `sakura` | Drums and dancers fill a cherry valley where rice is planted below a solar pagoda. |
+| Blossom Vale | `sakura` | Drums and dancers fill a cherry valley where rice is planted below a timber lookout tower. |
 
 ## What is where
 
