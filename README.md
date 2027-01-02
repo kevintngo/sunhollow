@@ -36,7 +36,7 @@ Seventeen solarpunk islands in colored pencil, ink and watercolor, full of peopl
 - `src/music/`: the film's score and the instruments that play it.
 - `page/`: the finished drawings, packed for the browser. `city.js`, `moving.js` and `guide.js` load them, place them and handle input. The inking runs as Blood compiled to WebAssembly.
 - `pictures/`: every island as a large square picture, and the whole sheet. `pictures/for-x/` has the same as JPEGs under 5 MB, ready to post.
-- `film/`: the 80-second square film, its music, and the scripts that record it.
+- `film/`: the 60-second square film, its music, and the scripts that record it.
 
 The PNG pictures, the film and its music are too large for the repository, so they are not in it. The commands below make them again.
 
@@ -62,7 +62,7 @@ A new island needs a line in `places`, `make`, `move_part` and `move_carried` in
 
     ./build.sh film
 
-`film/shots.mjs` lists the shots: which island, where to look, how long, and when. A bar of the music lasts two and a half seconds, and there are 32 bars. Recording needs Google Chrome, Node and Apple's Swift compiler.
+`film/shots.mjs` lists the shots: which island, where to look, how long, and when. A bar of the music lasts two and a half seconds, and there are 24 bars. Recording needs Google Chrome, Node and Apple's Swift compiler.
 
 ## License
 

@@ -39,9 +39,6 @@ await run(`document.body.classList.add('filming')`)
 const places = await run('city.places()')
 const M = 90
 const edge = { left: Math.min(...places.map(p => p.x)), top: Math.min(...places.map(p => p.y)), right: Math.max(...places.map(p => p.x + p.w)), bottom: Math.max(...places.map(p => p.y + p.h)) }
-const mid = { x: (edge.left + edge.right) / 2, y: (edge.top + edge.bottom) / 2 }
-const reach = Math.max(...places.map(p => Math.hypot(p.x + p.w / 2 - mid.x, p.y + p.h / 2 - mid.y))) || 1
-for (const p of places) p.far = Math.hypot(p.x + p.w / 2 - mid.x, p.y + p.h / 2 - mid.y) / reach
 
 function aim(s) {
   if (!s.isle) {
@@ -61,11 +58,10 @@ for (const [i, s] of shots.entries()) {
   const many = Math.round(s.bars * BAR), first = number
   number += many
   if (only ? !only.split(',').some(o => o === s.name || o === s.isle) : i % parts !== part - 1) continue
-  const grown = k => JSON.stringify(places.map(p => Math.min(1, Math.max(0, s.grow(k, p)))))
   const v = aim(s), from = s.from ?? 20
-  await run(`city.alone(${JSON.stringify(s.isle ?? null)}); city.finish(${s.grow ? grown(0) : 1}); city.hold(${from}); city.look(${v.x}, ${v.y}, ${v.zoom})`)
+  await run(`city.alone(${JSON.stringify(s.isle ?? null)}); city.finish(1); city.hold(${from}); city.look(${v.x}, ${v.y}, ${v.zoom})`)
   for (let k = 0; k < many; k += every) {
-    await run(`city.hold(${from + k})${s.grow ? `; city.finish(${grown(k)}, false)` : ''}`)
+    await run(`city.hold(${from + k})`)
     if (!await run(settle)) late++
     const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 95 })
     fs.writeFileSync(path.join(out, `${String(first + k).padStart(5, '0')}.jpg`), Buffer.from(shot.result.data, 'base64'))

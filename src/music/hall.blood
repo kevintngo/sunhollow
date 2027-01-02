@@ -93,7 +93,7 @@ fn Hall.keep(mut h: Hall, path: str, long: f32) -> f32 needs { std.sys.Fs } fail
     let peak: f32 = 0.0
     let sum: f64 = 0.0
     for i in 0..n {
-        let end = city.step(long, long - 2.0, city.f(i) / RATE)
+        let end = city.step(long, long - 1.2, city.f(i) / RATE)
         h.left[i] = (h.left[i] + wet_left[i]) * end
         h.right[i] = (h.right[i] + wet_right[i]) * end
         peak = city.max(peak, city.max(city.abs(h.left[i]), city.abs(h.right[i])))

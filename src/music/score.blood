@@ -2,7 +2,7 @@ namespace city.score
 
 const BEAT: f32 = 0.625
 const BAR: f32 = 2.5
-const LONG: f32 = 80.0
+const LONG: f32 = 60.0
 
 @derive(Copy)
 struct Note { at: f32, long: f32, pitch: f32 }
@@ -46,7 +46,7 @@ fn read_part(text: str, bar: f32) -> Vec<Note> {
             }
             beats = whole
         }
-        if !rest { notes.push(Note { at: (bar - 1.0) * BAR + beat * BEAT, long: beats * BEAT, pitch: p }) }
+        if !rest { notes.push(Note { at: time_of(bar) + beat * BEAT, long: beats * BEAT, pitch: p }) }
         beat += beats
     }
     notes
@@ -65,13 +65,13 @@ const UNDER: str = "
     G4:3 B4:1 | A4:3 C#5:1 | B4:2 D5:2 | C#5:2 B4:1 A4:1 |"
 
 const EVENING: str = "
-    F#4:1.5 B4:0.5 D5:1.5 C#5:0.5 | B4:3 A4:1 | A4:1.5 F#4:0.5 A4:1 D5:1 | C#5:3 -:1 |
+    F#4:1.5 B4:0.5 D5:1.5 C#5:0.5 | B4:3 A4:1 |
     B4:1.5 D5:0.5 G5:2 | F#5:1 E5:1 D5:1 B4:1 | D5:2 E5:2 | E5:2 A5:2 |"
 
 const FINALE: str = "
-    F#5:1 A5:1 D6:1.5 C#6:0.5 | B5:1 D6:1 E6:1.5 D6:0.5 | F#6:1.5 E6:0.5 E6:1 C#6:1 | D6:1.5 B5:0.5 C#6:1 E6:1 | D6:6"
+    F#5:1 A5:1 D6:1 C#6:1 | D6:3.5"
 
-const FINALE_UNDER: str = "A4:2 F#4:2 | G4:2 B4:2 | D5:2 C#5:2 | B4:2 A4:1 G4:1 | F#4:6"
+const FINALE_UNDER: str = "A4:2 G4:2 | F#4:3.5"
 
 struct Chord { bar: f32, beats: f32, low: f32, up: [f32; 4] }
 
@@ -84,13 +84,12 @@ fn chord(bar: f32, beats: f32, text: str) -> Chord {
 }
 
 fn chords() -> Vec<Chord> {
-    let list: [(f32, f32, str); 34] = [
-        (1.0, 4.0, "D2 A3 D4 E4 F#4"), (2.0, 4.0, "D2 G3 B3 D4 F#4"),
+    let list: [(f32, f32, str); 26] = [
         (3.0, 4.0, "D2 A3 D4 F#4 A4"), (4.0, 4.0, "C#2 A3 C#4 E4 A4"), (5.0, 4.0, "B1 F#3 B3 D4 F#4"), (6.0, 4.0, "G1 G3 B3 D4 G4"), (7.0, 4.0, "F#2 A3 D4 F#4 A4"), (8.0, 4.0, "G1 G3 B3 D4 G4"), (9.0, 4.0, "E2 G3 B3 D4 E4"), (10.0, 4.0, "A1 A3 C#4 E4 A4"),
         (11.0, 4.0, "G1 G3 B3 D4 G4"), (12.0, 4.0, "A1 A3 C#4 E4 A4"), (13.0, 4.0, "F#2 A3 C#4 E4 F#4"), (14.0, 4.0, "B1 F#3 B3 D4 F#4"), (15.0, 4.0, "E2 G3 B3 D4 E4"), (16.0, 4.0, "F#2 A3 C#4 E4 F#4"), (17.0, 4.0, "G1 G3 B3 D4 G4"), (18.0, 4.0, "A1 A3 C#4 E4 A4"),
-        (19.0, 4.0, "B1 F#3 A3 C#4 D4"), (20.0, 4.0, "G1 F#3 B3 D4 F#4"), (21.0, 4.0, "D2 F#3 A3 C#4 E4"), (22.0, 4.0, "A1 E3 A3 B3 C#4"), (23.0, 4.0, "G1 G3 B3 D4 F#4"), (24.0, 4.0, "E2 G3 B3 D4 E4"),
-        (25.0, 4.0, "G1 G3 B3 D4 G4"), (26.0, 2.0, "A1 A3 D4 E4 A4"), (26.5, 2.0, "A1 A3 C#4 E4 A4"),
-        (27.0, 4.0, "D2 A3 D4 F#4 A4"), (28.0, 4.0, "G1 G3 B3 D4 G4"), (29.0, 2.0, "B1 F#3 B3 D4 F#4"), (29.5, 2.0, "A1 A3 C#4 E4 A4"), (30.0, 2.0, "G1 G3 B3 D4 G4"), (30.5, 2.0, "A1 A3 C#4 E4 A4"), (31.0, 8.0, "D2 A3 D4 F#4 A4"),
+        (19.0, 4.0, "B1 F#3 A3 C#4 D4"), (20.0, 4.0, "G1 F#3 B3 D4 F#4"), (21.0, 4.0, "G1 G3 B3 D4 F#4"), (22.0, 4.0, "E2 G3 B3 D4 E4"),
+        (23.0, 4.0, "G1 G3 B3 D4 G4"), (24.0, 2.0, "A1 A3 D4 E4 A4"), (24.5, 2.0, "A1 A3 C#4 E4 A4"),
+        (25.0, 2.0, "D2 A3 D4 F#4 A4"), (25.5, 2.0, "A1 A3 C#4 E4 A4"), (26.0, 4.0, "D2 A3 D4 F#4 A4"),
     ]
     [chord(q.0, q.1, q.2) for q in list]
 }
@@ -104,11 +103,11 @@ fn level(list: [(f32, f32)], bar: f32) -> f32 {
     list[list.len() - 1].1
 }
 
-fn bar_of(t: f32) -> f32 { t / BAR + 1.0 }
-fn time_of(bar: f32) -> f32 { (bar - 1.0) * BAR }
+fn bar_of(t: f32) -> f32 { t / BAR + 3.0 }
+fn time_of(bar: f32) -> f32 { (bar - 3.0) * BAR }
 
-const TUNE_LEVELS: [(f32, f32); 10] = [(3.0, 0.62), (7.0, 0.74), (10.5, 0.62), (11.0, 0.78), (13.0, 0.9), (18.5, 0.72), (19.0, 0.7), (25.0, 0.72), (27.0, 1.0), (32.0, 0.6)]
-const BAND_LEVELS: [(f32, f32); 12] = [(1.0, 0.5), (3.0, 0.6), (10.0, 0.7), (11.0, 0.85), (18.5, 0.85), (19.0, 0.55), (24.0, 0.6), (25.0, 0.65), (26.9, 0.95), (27.0, 1.0), (31.0, 0.9), (33.0, 0.5)]
+const TUNE_LEVELS: [(f32, f32); 10] = [(3.0, 0.62), (7.0, 0.74), (10.5, 0.62), (11.0, 0.78), (13.0, 0.9), (18.5, 0.72), (19.0, 0.7), (23.0, 0.72), (25.0, 1.0), (27.0, 0.7)]
+const BAND_LEVELS: [(f32, f32); 12] = [(1.0, 0.5), (3.0, 0.6), (10.0, 0.7), (11.0, 0.85), (18.5, 0.85), (19.0, 0.55), (22.0, 0.6), (23.0, 0.65), (24.9, 0.95), (25.0, 1.0), (26.0, 0.9), (27.0, 0.5)]
 
 fn Hall.sing(mut h: Hall, w: Wave, text: str, bar: f32, low: bool, gain: f32, side: f32, shift_: f32) {
     let notes = read_part(text, bar)
@@ -134,16 +133,16 @@ fn Hall.harp(mut h: Hall, all: [Chord]) {
         let t0 = time_of(c.bar)
         let tones: [f32; 8] = [c.low + 12.0, c.up[0], c.up[1], c.up[2], c.up[3], c.up[1] + 12.0, c.up[2] + 12.0, c.up[3] + 12.0]
         let lv = level(BAND_LEVELS, c.bar)
-        if c.bar >= 31.0 {
-            for i in 0..8 { h.lay(pluck(tones[i], 5.0, 0.6, d.seed()), t0 + city.f(i) * 0.07, 0.10, -0.3 + city.f(i) * 0.08, 0.4) }
+        if c.bar >= 26.0 {
+            for i in 0..8 { h.lay(pluck(tones[i], 2.5, 0.6, d.seed()), t0 + city.f(i) * 0.07, 0.10, -0.3 + city.f(i) * 0.08, 0.4) }
             continue
         }
-        let night = c.bar >= 19.0 && c.bar < 25.0
+        let night = c.bar >= 19.0 && c.bar < 23.0
         let count = (c.beats * (if night { 1.0 } else { 2.0 })).to_u64()
         for i in 0..count {
             let k = if night { slow[i % 4] } else if c.bar >= 11.0 { wide[i % 8] } else { flow[i % 8] }
             let at = t0 + city.f(i) * BEAT * (if night { 1.0 } else { 0.5 })
-            if c.bar == 26.5 { continue }
+            if c.bar == 24.5 { continue }
             let accent: f32 = if i == 0 { 1.0 } else if i % 2 == 0 { 0.82 } else { 0.68 }
             let p = tones[k] + (if night { 12.0 } else { 0.0 })
             let ring_on = t0 + c.beats * BEAT - at + 0.2
@@ -158,7 +157,7 @@ fn Hall.harp(mut h: Hall, all: [Chord]) {
         if s[i] == 32 { i += 1; continue }
         let (p, j) = named(s, i)
         i = j
-        h.lay(pluck(p, 1.0, 0.7, d.seed()), time_of(26.5) + q * (1.25 / 18.0), 0.06 + 0.004 * q, -0.5 + q * 0.055, 0.4)
+        h.lay(pluck(p, 1.0, 0.7, d.seed()), time_of(24.5) + q * (1.25 / 18.0), 0.06 + 0.004 * q, -0.5 + q * 0.055, 0.4)
         q += 1.0
     }
 }
@@ -168,7 +167,7 @@ fn Hall.mallets(mut h: Hall, w: Wave, all: [Chord]) {
     let figure: [(f32, u64); 6] = [(0.0, 0), (0.75, 2), (1.5, 1), (2.0, 3), (2.75, 2), (3.5, 1)]
     let answer: [(f32, u64); 5] = [(0.5, 3), (1.0, 2), (2.5, 3), (3.0, 1), (3.5, 2)]
     for c in all {
-        if c.bar < 7.0 || (c.bar >= 19.0 && c.bar < 25.0) || c.bar >= 31.0 { continue }
+        if c.bar < 7.0 || (c.bar >= 19.0 && c.bar < 23.0) || c.bar >= 26.0 { continue }
         let t0 = time_of(c.bar)
         let lv = level(BAND_LEVELS, c.bar)
         let early = c.bar < 11.0
@@ -184,13 +183,11 @@ fn Hall.mallets(mut h: Hall, w: Wave, all: [Chord]) {
 
 fn Hall.bells(mut h: Hall, w: Wave) {
     let d = city.dice(5)
-    let opening = read_part("-:1 A5:0.5 D6:0.5 E6:1 F#6:1 | -:1 B5:0.5 D6:0.5 F#6:1 E6:1 |", 1.0)
-    let stars = read_part("-:2 F#6:1 A6:1 | D6:2 -:2 | -:2 E6:1 C#6:1 | E6:1 A6:1 B6:2 | -:2 D6:1 F#6:1 | G6:2 -:1 B6:1 |", 19.0)
-    let close_ = read_part("D6:1 F#6:1 A6:1 D7:1 |", 31.0)
-    for n in opening { h.lay(bell(w, n.pitch, 0.6), n.at, 0.045, d.sway(0.5), 0.6) }
+    let stars = read_part("-:2 F#6:1 A6:1 | D6:2 -:2 | -:2 D6:1 F#6:1 | G6:2 -:1 B6:1 |", 19.0)
+    let close_ = read_part("D6:0.5 F#6:0.5 A6:0.5 D7:1", 26.0)
     for n in stars { h.lay(bell(w, n.pitch - 12.0, 0.5), n.at, 0.05, d.sway(0.6), 0.7) }
     for n in close_ { h.lay(bell(w, n.pitch, 0.5), n.at, 0.04, d.sway(0.5), 0.7) }
-    for b in [11.0f32, 15.0, 27.0] { for p in ["D6", "A6"] { h.lay(bell(w, pitch_of(p), 0.8), time_of(b), 0.035, 0.3, 0.6) } }
+    for b in [11.0f32, 15.0, 25.0] { for p in ["D6", "A6"] { h.lay(bell(w, pitch_of(p), 0.8), time_of(b), 0.035, 0.3, 0.6) } }
 }
 
 fn Hall.bows(mut h: Hall, w: Wave, all: [Chord]) {
@@ -198,15 +195,15 @@ fn Hall.bows(mut h: Hall, w: Wave, all: [Chord]) {
     for c in all {
         let t0 = time_of(c.bar)
         let long = c.beats * BEAT
-        let swell: f32 = if c.bar < 3.0 { 0.8 } else if c.bar < 11.0 { 0.7 } else if c.bar < 19.0 { 0.8 } else if c.bar < 25.0 { 1.0 } else { 1.0 }
+        let swell: f32 = if c.bar < 3.0 { 0.8 } else if c.bar < 11.0 { 0.7 } else if c.bar < 19.0 { 0.8 } else if c.bar < 23.0 { 1.0 } else { 1.0 }
         let a = level(BAND_LEVELS, c.bar) * swell
         let b = level(BAND_LEVELS, c.bar + c.beats / 4.0) * swell
-        let bright: f32 = if c.bar >= 19.0 && c.bar < 25.0 { 500.0 } else if c.bar >= 27.0 { 1500.0 } else { 900.0 }
+        let bright: f32 = if c.bar >= 19.0 && c.bar < 23.0 { 500.0 } else if c.bar >= 25.0 { 1500.0 } else { 900.0 }
         for k in 0..4 {
             h.lay(strings(w, c.up[k], long, a, b, 0.45, 0.7, bright, d.seed()), t0 - 0.1, 0.075, -0.6 + 0.4 * city.f(k), 0.5)
         }
         if c.bar >= 11.0 { h.lay(strings(w, c.low + 12.0, long, a, b, 0.3, 0.6, 500.0, d.seed()), t0 - 0.05, 0.09, 0.1, 0.35) }
-        if c.bar >= 27.0 { h.lay(strings(w, c.up[2] + 12.0, long, a, b, 0.4, 0.8, 1400.0, d.seed()), t0 - 0.05, 0.05, 0.5, 0.55) }
+        if c.bar >= 25.0 { h.lay(strings(w, c.up[2] + 12.0, long, a, b, 0.4, 0.8, 1400.0, d.seed()), t0 - 0.05, 0.05, 0.5, 0.55) }
     }
 }
 
@@ -217,8 +214,8 @@ fn Hall.lows(mut h: Hall, w: Wave, all: [Chord]) {
         let p = if c.low < 36.0 { c.low + 12.0 } else { c.low }
         let lv = level(BAND_LEVELS, c.bar)
         let g = 0.20 * lv
-        if c.bar >= 31.0 { h.lay(bass(w, p, 3.5), t0, g, 0.0, 0.1); continue }
-        if c.bar >= 19.0 && c.bar < 25.0 { h.lay(bass(w, p, 2.2), t0, g * 0.8, 0.0, 0.1); continue }
+        if c.bar >= 26.0 { h.lay(bass(w, p, 2.2), t0, g, 0.0, 0.1); continue }
+        if c.bar >= 19.0 && c.bar < 23.0 { h.lay(bass(w, p, 2.2), t0, g * 0.8, 0.0, 0.1); continue }
         if c.beats < 4.0 { h.lay(bass(w, p, 1.1), t0, g, 0.0, 0.1); continue }
         if c.bar < 11.0 {
             h.lay(bass(w, p, 1.4), t0, g * 0.85, 0.0, 0.1)
@@ -234,9 +231,9 @@ fn Hall.lows(mut h: Hall, w: Wave, all: [Chord]) {
 
 fn Hall.drums(mut h: Hall, w: Wave) {
     let d = city.dice(21)
-    for bar in 5..31 {
+    for bar in 5..26 {
         let b = city.f(bar)
-        if bar >= 19 && bar < 25 { continue }
+        if bar >= 19 && bar < 23 { continue }
         let t0 = time_of(b)
         let lv = level(BAND_LEVELS, b)
         let full = bar >= 11
@@ -250,11 +247,11 @@ fn Hall.drums(mut h: Hall, w: Wave) {
             let deep = q.1 < 100.0
             h.lay(drum(w, q.1, if deep { 0.16 } else { 0.07 }, if deep { 0.3 } else { 0.9 }, d.seed()), t0 + q.0 * BEAT, 0.17 * q.2 * lv, if deep { 0.0 } else { -0.25 }, 0.15)
         }
-        if bar == 18 || bar == 26 || bar == 14 {
+        if bar == 18 || bar == 24 || bar == 14 {
             for i in 0..6 { h.lay(drum(w, 260.0 - city.f(i) * 28.0, 0.09, 0.8, d.seed()), t0 + (2.5 + city.f(i) * 0.25) * BEAT, (0.05 + 0.012 * city.f(i)) * lv, 0.4 - 0.16 * city.f(i), 0.2) }
         }
     }
-    h.lay(drum(w, 73.4, 0.4, 0.4, 9), time_of(31.0), 0.2, 0.0, 0.3)
+    h.lay(drum(w, 73.4, 0.4, 0.4, 9), time_of(26.0), 0.2, 0.0, 0.3)
 }
 
 pub fn main() fails { std.sys.IoError } {
@@ -269,9 +266,9 @@ pub fn main() fails { std.sys.IoError } {
             h.sing(w, MIDDAY, 11.0, false, 0.12, -0.08, 0.0)
             h.sing(w, UNDER, 11.0, true, 0.075, 0.3, 0.0)
             h.sing(w, EVENING, 19.0, true, 0.12, -0.05, 0.0)
-            h.sing(w, FINALE, 27.0, false, 0.12, -0.08, 0.0)
-            h.sing(w, FINALE, 27.0, true, 0.07, 0.15, -12.0)
-            h.sing(w, FINALE_UNDER, 27.0, true, 0.07, 0.35, 0.0)
+            h.sing(w, FINALE, 25.0, false, 0.12, -0.08, 0.0)
+            h.sing(w, FINALE, 25.0, true, 0.07, 0.15, -12.0)
+            h.sing(w, FINALE_UNDER, 25.0, true, 0.07, 0.35, 0.0)
         }
         if only == "" || only == "harp" { h.harp(all) }
         if only == "" || only == "mallets" { h.mallets(w, all) }
